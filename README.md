@@ -13,8 +13,8 @@ Firmware.
 
 | Abschnitt | Inhalt | Status |
 | --- | --- | --- |
-| 1 | Grundgerüst, Funkprotokoll, gemeinsame Logik, Tests, CI | in Arbeit |
-| 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren | geplant |
+| 1 | Grundgerüst, Funkprotokoll, gemeinsame Logik, Tests, CI | fertig |
+| 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren, Konsole | in Arbeit |
 | 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | geplant |
 | 4 | Weboberfläche, Konfiguration, Anleitung | geplant |
 
@@ -26,6 +26,8 @@ lib/tally_core/   Hardware-unabhängige Logik (Funkprotokoll, Zuordnung,
 src/bridge/       Firmware der Bridge (Olimex ESP32-POE-ISO-EA)
 src/receiver/     Firmware der Empfänger (Seeed XIAO ESP32-S3)
 test/             Unit-Tests für tally_core, laufen auf dem PC
+tools/sim/        Simulatoren für ATEM, vMix und OBS + Ende-zu-Ende-Tests
+tools/host_bridge PC-Version der Quellen-Anbindung (für Simulatoren und echte Mischer)
 docs/             Protokoll und Prüfliste für den Hardwaretest
 ```
 
@@ -48,7 +50,30 @@ cmake -B build && cmake --build build && ctest --test-dir build
 
 GitHub Actions baut bei jedem Push beide Firmwares und führt alle Tests aus.
 
+## Bridge einrichten (serielle Konsole)
+
+Bis die Weboberfläche fertig ist, wird die Bridge über die serielle Konsole
+eingestellt (`pio device monitor -e bridge`, 115200 Baud). Beispiel:
+
+```
+source atem 192.168.10.240        # oder: source vmix <ip> / source obs <ip>
+password geheim                   # nur OBS, falls Passwort gesetzt
+assign 1 input 1                  # Empfänger 1 folgt Eingang 1 (Haupt-M/E)
+assign 5 input 5 me 2             # Empfänger 5 folgt Eingang 5 auf M/E 2
+assign 6 input 3 aux 1            # Empfänger 6 rot, wenn Eingang 3 auf Aux 1 liegt
+assign 7 scene Cam 7|Cam 7 nah    # OBS: Empfänger 7 folgt diesen Szenen
+save                              # dauerhaft speichern
+status                            # Netzwerk, Quelle, aktuelles Tally
+```
+
+Ohne Einstellung folgt Empfänger n dem Eingang n.
+
+## Ohne Mischer testen
+
+Siehe [Simulatoren](docs/simulators.md).
+
 ## Dokumentation
 
 - [Funkprotokoll](docs/protocol.md)
+- [Simulatoren](docs/simulators.md)
 - [Prüfliste für den ersten Hardwaretest](docs/hardware-checklist.md)

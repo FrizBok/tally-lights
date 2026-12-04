@@ -11,11 +11,15 @@ include(FetchContent)
 FetchContent_Declare(unity
   GIT_REPOSITORY https://github.com/ThrowTheSwitch/Unity.git
   GIT_TAG v2.6.1)
-FetchContent_MakeAvailable(unity)
+FetchContent_Declare(arduinojson
+  GIT_REPOSITORY https://github.com/bblanchon/ArduinoJson.git
+  GIT_TAG v7.4.3)
+FetchContent_MakeAvailable(unity arduinojson)
 
-file(GLOB CORE_SOURCES ${CMAKE_SOURCE_DIR}/lib/tally_core/src/*.cpp)
+file(GLOB_RECURSE CORE_SOURCES ${CMAKE_SOURCE_DIR}/lib/tally_core/src/*.cpp)
 add_library(tally_core STATIC ${CORE_SOURCES})
 target_include_directories(tally_core PUBLIC ${CMAKE_SOURCE_DIR}/lib/tally_core/src)
+target_link_libraries(tally_core PUBLIC ArduinoJson)
 target_compile_options(tally_core PRIVATE -Wall -Wextra -Werror)
 
 enable_testing()
@@ -28,3 +32,10 @@ foreach(dir ${TEST_DIRS})
   target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
   add_test(NAME ${name} COMMAND ${name})
 endforeach()
+
+# PC version of the bridge's source handling, for the simulators in tools/sim.
+if(UNIX)
+  add_executable(host_bridge tools/host_bridge/host_bridge.cpp)
+  target_link_libraries(host_bridge PRIVATE tally_core)
+  target_compile_options(host_bridge PRIVATE -Wall -Wextra -Werror)
+endif()

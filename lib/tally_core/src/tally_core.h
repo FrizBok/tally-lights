@@ -7,3 +7,8 @@
 #include "tally_mapping.h"
 #include "tally_types.h"
 #include "version.h"
+#include "bridge_config.h"
+#include "sources/atem_session.h"
+#include "sources/obs_session.h"
+#include "sources/source_session.h"
+#include "sources/vmix_session.h"
