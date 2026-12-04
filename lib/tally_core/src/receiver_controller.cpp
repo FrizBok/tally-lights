@@ -122,6 +122,20 @@ void ReceiverController::setBattery(std::uint16_t millivolts, bool usbPower) {
   usbPower_ = usbPower;
 }
 
+void ReceiverController::setPackPower(std::uint16_t usbMv, std::uint16_t capMv,
+                                      std::uint32_t nowMs) {
+  pack_.update(usbMv, capMv, nowMs);
+  lastPowerMs_ = nowMs;
+}
+
+bool ReceiverController::usingPack() const { return settings_.powerMode == PowerMode::UsbPack; }
+
+std::uint8_t ReceiverController::frontBrightness() const {
+  return usingPack() ? pack_.frontBrightness(settings_.brightness) : settings_.brightness;
+}
+
+bool ReceiverController::shouldSleep() const { return usingPack() && pack_.shouldSleep(); }
+
 IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
   IndicatorInput in;
   in.nowMs = nowMs;
@@ -132,6 +146,7 @@ IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
   in.frontShowsPreview = settings_.frontShowsPreview;
   IndicatorOutput out = indicatorFor(in);
   if (selecting_) out.front = color::kOff;  // never show tally while choosing
+  if (usingPack() && !pack_.ledsAllowed()) out.front = out.back = color::kOff;
   return out;
 }
 
@@ -148,6 +163,16 @@ DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
   d.usbPower = usbPower_;
   d.rssi = rssi_;
   d.brightness = settings_.brightness;
+  d.powerMode = settings_.powerMode;
+  if (usingPack()) {
+    d.onBuffer = pack_.onBuffer();
+    d.ledsOff = !pack_.ledsAllowed();
+    d.bufferSeconds = d.ledsOff ? pack_.secondsUntilSleep() : pack_.secondsUntilLedsOff();
+    d.packMinutesUsed = pack_.packAgeMs(lastPowerMs_) / 60000u;
+    d.batteryPercent = pack_.packPercent(lastPowerMs_, settings_.packMinutes);
+    d.packLow = d.batteryPercent != 255 && d.batteryPercent <= 20;
+    d.usbPower = !d.onBuffer;
+  }
   return d;
 }
 
@@ -169,6 +194,17 @@ std::size_t ReceiverController::pollStatus(std::uint32_t nowMs, std::uint8_t* ou
   s.batteryPercent = batteryMv_ ? batteryPercentFromMillivolts(batteryMv_) : 255;
   s.rssi = rssi_;
   s.flags = usbPower_ ? StatusFrame::kFlagUsbPower : 0;
+  if (usingPack()) {
+    s.batteryMillivolts = pack_.capMillivolts();
+    s.batteryPercent = pack_.packPercent(nowMs, settings_.packMinutes);
+    s.flags = StatusFrame::kFlagUsbPack;
+    if (pack_.onBuffer()) {
+      s.flags |= StatusFrame::kFlagOnBuffer;
+      nextStatusMs_ = nowMs + kStatusIntervalMs / 2;  // report the buffer more often
+    } else {
+      s.flags |= StatusFrame::kFlagUsbPower;
+    }
+  }
   if (link_.lostFrames() != lostAtLastStatus_ || !link_.linkAlive(nowMs)) {
     s.flags |= StatusFrame::kFlagLinkLost;
   }

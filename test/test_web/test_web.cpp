@@ -40,6 +40,7 @@ static void test_status_json() {
   st.batteryPercent = 77;
   st.firmwareVersion = 0x0003;
   reg.onStatus({1, 2, 3, 4, 5, 6}, st, -55, 9000);
+  st.flags = StatusFrame::kFlagUsbPack | StatusFrame::kFlagOnBuffer;
   reg.onStatus({1, 2, 3, 4, 5, 7}, st, -60, 9500);
 
   BridgeStatus s;
@@ -64,6 +65,10 @@ static void test_status_json() {
   TEST_ASSERT_EQUAL(77, doc["receivers"][0]["batteryPercent"].as<int>());
   TEST_ASSERT_EQUAL_STRING("0.3", doc["receivers"][0]["firmware"]);
   TEST_ASSERT_EQUAL(1, doc["receivers"][0]["seenAgo"].as<int>());
+  TEST_ASSERT_EQUAL_STRING("battery", doc["receivers"][0]["power"]);
+  TEST_ASSERT_FALSE(doc["receivers"][0]["onBuffer"].as<bool>());
+  TEST_ASSERT_EQUAL_STRING("pack", doc["receivers"][1]["power"]);
+  TEST_ASSERT_TRUE(doc["receivers"][1]["onBuffer"].as<bool>());
 }
 
 int main() {

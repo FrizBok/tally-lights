@@ -6,7 +6,8 @@ interface without hardware:
 
 Tally cuts every 2 s; four receivers report status. Receiver 4 goes
 offline after 6 s and a spare without a number shows up after 8 s, to try
-swapping a tally during a show. POST /api/config prints the received
+swapping a tally during a show. Receiver 2 is an AA-pack receiver whose
+pack is pulled from 12 to 20 s of every 40 s. POST /api/config prints the received
 command lines and accepts them; /api/command handles renumber and replace.
 """
 
@@ -37,6 +38,7 @@ RECEIVERS = [
     for i, p in enumerate([(92, -48, -51), (64, -63, -60), (15, -88, -84), (100, -55, -57)])
 ]
 RECEIVERS[3]["gone"] = 6
+RECEIVERS[1]["pack"] = (12, 20)  # AA-pack receiver, pack pulled 12-20 s of every 40 s
 RECEIVERS.append({"mac": "24:6F:28:AA:00:05", "id": 0, "profile": (98, -52, -50), "appears": 8, "gone": None})
 
 
@@ -80,15 +82,18 @@ def status() -> dict:
         if t < r["appears"]:
             continue
         batt, rx, tx = r["profile"]
+        pack = r.get("pack")
+        on_buffer = bool(pack) and pack[0] <= t % 40 < pack[1]
         receivers.append({"mac": r["mac"], "id": r["id"], "online": online,
+                          "power": "pack" if pack else "battery", "onBuffer": on_buffer,
                           "duplicate": False, "batteryMv": 3600 + batt * 6, "batteryPercent": batt,
                           "usb": batt == 100, "rssiRx": rx, "rssiTx": tx, "linkIssues": rx < -85,
-                          "brightness": 96, "firmware": "0.5",
+                          "brightness": 96, "firmware": "0.6",
                           "seenAgo": int(t % 2) if online else int(t - r["gone"])})
     for r in receivers:
         r["duplicate"] = r["id"] != 0 and r["online"] and sum(
             1 for o in receivers if o["online"] and o["id"] == r["id"]) > 1
-    return {"firmware": "0.4", "ethernet": "192.168.10.20", "uptime": int(t),
+    return {"firmware": "0.6", "ethernet": "192.168.10.20", "uptime": int(t),
             "source": {"type": CONFIG["source"]["type"], "connected": True,
                        "status": "ATEM: connected to ATEM Mini Pro at 192.168.10.240"},
             "radio": {"ok": True, "channel": CONFIG["channel"], "network": CONFIG["network"]},

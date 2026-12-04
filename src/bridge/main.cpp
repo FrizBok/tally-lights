@@ -81,16 +81,20 @@ void printReceivers() {
     Serial.println("no receivers heard yet");
     return;
   }
-  Serial.println("slot  mac                battery    signal(rx/tx)  fw    seen");
+  Serial.println("slot  mac                battery/pack  signal(rx/tx)  fw    seen");
   for (const auto& r : receivers.all()) {
     const bool duplicate = tally::isValidReceiverId(r.id) && receivers.withId(r.id, now).size() > 1;
     Serial.printf("%-5s %s  %4umV %3u%%%s %4d/%4d dBm  %u.%u  %lus ago%s%s\n",
                   r.id ? std::to_string(r.id).c_str() : "--", tally::macToString(r.mac).c_str(),
                   r.batteryMillivolts, r.batteryPercent == 255 ? 0 : r.batteryPercent,
-                  (r.flags & tally::StatusFrame::kFlagUsbPower) ? " USB" : "    ",
+                  (r.flags & tally::StatusFrame::kFlagUsbPack) ? " PCK"
+                  : (r.flags & tally::StatusFrame::kFlagUsbPower) ? " USB" : "    ",
                   r.rssiAtReceiver, r.rssiAtBridge, r.firmwareVersion >> 8,
                   r.firmwareVersion & 0xFF, static_cast<unsigned long>((now - r.lastSeenMs) / 1000),
                   r.online(now) ? "" : " OFFLINE", duplicate ? " DUPLICATE NUMBER" : "");
+    if ((r.flags & tally::StatusFrame::kFlagOnBuffer) && r.online(now)) {
+      Serial.println("      ^ ON BUFFER: AA pack pulled, swap now");
+    }
   }
 }
 

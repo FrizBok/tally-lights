@@ -70,7 +70,7 @@
   <div id="swap"></div>
   <div id="rxMsg" class="muted"></div>
   <div class="scroll"><table>
-    <thead><tr><th>Nr.</th><th>Akku</th><th>Signal Empf./Bridge</th><th>Helligkeit</th><th>Firmware</th>
+    <thead><tr><th>Nr.</th><th>Akku / Pack</th><th>Signal Empf./Bridge</th><th>Helligkeit</th><th>Firmware</th>
       <th>Zuletzt</th><th>MAC</th><th></th></tr></thead>
     <tbody id="receivers"><tr><td colspan="8" class="muted">Noch kein Empfänger gehört.</td></tr></tbody>
   </table></div>
@@ -150,6 +150,10 @@ function renderReceivers(list) {
       ${btns || '<span class="muted">Nummer in der Tabelle wählen.</span>'}
       <button class="ghost" type="button" onclick="identify('${r.mac}')">Blinken</button></div>`);
   }
+  for (const r of online.filter(r => r.onBuffer)) {
+    notices.push(`<div class="notice bad"><b>${r.id ? 'Nr. ' + r.id : r.mac}: AA-Pack gezogen.</b>
+      <span>Läuft auf dem Puffer, neues Pack innerhalb von etwa 30 s einstecken.</span></div>`);
+  }
   const dups = [...new Set(online.filter(r => r.duplicate).map(r => r.id))];
   for (const n of dups) {
     notices.push(`<div class="notice bad"><b>Nr. ${n} ist doppelt vergeben.</b>
@@ -160,15 +164,18 @@ function renderReceivers(list) {
   const options = cur => ['<option value="0">–</option>'].concat(
     Array.from({length: 40}, (_, i) => `<option value="${i + 1}" ${i + 1 === cur ? 'selected' : ''}>${i + 1}</option>`)).join('');
   const rows = list.slice().sort((a, b) => (a.id || 99) - (b.id || 99)).map(r => {
-    const batt = r.batteryPercent === undefined ? '?' : r.batteryPercent + ' %';
-    const battCls = r.batteryPercent !== undefined && r.batteryPercent < 20 ? 'bad' : '';
+    const pack = r.power === 'pack';
+    const batt = r.onBuffer ? 'PUFFER'
+               : r.batteryPercent === undefined ? '?'
+               : (pack ? 'Pack ~' : '') + r.batteryPercent + ' %';
+    const battCls = r.onBuffer || (r.batteryPercent !== undefined && r.batteryPercent <= 20) ? 'bad' : '';
     const sigCls = Math.min(r.rssiRx, r.rssiTx) < -85 ? 'warn' : '';
     const num = r.online
       ? `<select class="num" title="Nummer ändern" onchange="renumber('${r.mac}', this.value)">${options(r.id)}</select>`
       : `<b>${r.id || '–'}</b>`;
     return `<tr class="${r.online ? '' : 'muted'} ${r.duplicate ? 'dup' : ''}">
       <td class="num">${num}${r.duplicate ? ' <span class="bad">doppelt!</span>' : ''}</td>
-      <td class="num ${battCls}">${batt}${r.usb ? ' · USB' : ''}</td>
+      <td class="num ${battCls}">${batt}${r.usb && !pack ? ' · USB' : ''}</td>
       <td class="num ${sigCls}">${r.rssiRx} / ${r.rssiTx} dBm${r.linkIssues ? ' <span class="warn">Aussetzer</span>' : ''}</td>
       <td class="num">${Math.round(r.brightness / 2.55)} %</td>
       <td>${r.firmware}</td>

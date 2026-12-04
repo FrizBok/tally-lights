@@ -1,5 +1,9 @@
 # Empfänger: Aufbau und Bedienung
 
+Diese Seite beschreibt Variante A mit eingebauter 18650-Zelle. Variante B
+ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
+[receiver-usb.md](receiver-usb.md).
+
 ## Verdrahtung (Prototyp auf Seeed XIAO ESP32-S3)
 
 | XIAO-Pin | GPIO | Anschluss |
@@ -50,6 +54,8 @@ info              Firmware, MAC, Nummer, Netz, Kanal, Paketstatistik
 id 5              Nummer setzen (0 = keine)
 network 1         Netz-ID, muss zur Bridge passen
 preview on|off    vorne auch Preview (grün) zeigen
+power battery|pack  Variante A (Akku) oder B (AA-Pack, siehe receiver-usb.md)
+packtime 300      Variante B: erwartete Pack-Laufzeit in Minuten
 ```
 
 ## Von der Bridge aus

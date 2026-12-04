@@ -84,6 +84,10 @@ struct StatusFrame {
   static constexpr std::uint8_t kFlagUsbPower = 0x01;
   static constexpr std::uint8_t kFlagCharging = 0x02;
   static constexpr std::uint8_t kFlagLinkLost = 0x04;  // seen recent gap
+  // Variant B (USB-C pack + supercap): batteryPercent is the pack estimate,
+  // batteryMillivolts the supercap voltage.
+  static constexpr std::uint8_t kFlagUsbPack = 0x08;
+  static constexpr std::uint8_t kFlagOnBuffer = 0x10;  // pack pulled, on supercap
 };
 
 constexpr std::size_t kStatusPayloadSize = 9;

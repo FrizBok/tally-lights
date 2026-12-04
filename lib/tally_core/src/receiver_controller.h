@@ -7,6 +7,7 @@
 
 #include "indicator.h"
 #include "link_timing.h"
+#include "pack_power.h"
 #include "radio_protocol.h"
 #include "receiver_registry.h"
 #include "version.h"
@@ -18,6 +19,8 @@ struct ReceiverSettings {
   std::uint8_t brightness = 96;  // front LED, 0..255
   bool frontShowsPreview = false;
   std::uint16_t networkId = 1;
+  PowerMode powerMode = PowerMode::Battery;
+  std::uint16_t packMinutes = 300;  // expected runtime of one AA pack
 };
 
 // Li-ion cell voltage to charge percent (rough, at low load).
@@ -34,6 +37,13 @@ struct DisplayModel {
   bool usbPower = false;
   std::int8_t rssi = 0;
   std::uint8_t brightness = 0;
+  // Variant B only.
+  PowerMode powerMode = PowerMode::Battery;
+  bool onBuffer = false;
+  bool ledsOff = false;              // buffer too low for the LEDs
+  std::uint16_t bufferSeconds = 0;   // until LEDs off, or until sleep once they are
+  std::uint32_t packMinutesUsed = 0;
+  bool packLow = false;              // 20 % or less of the expected runtime left
 };
 
 class ReceiverController {
@@ -51,6 +61,13 @@ class ReceiverController {
   // Call every loop with the debounced button state.
   void onButton(bool pressed, std::uint32_t nowMs);
   void setBattery(std::uint16_t millivolts, bool usbPower);
+  // Variant B: measured USB input and supercap voltage.
+  void setPackPower(std::uint16_t usbMv, std::uint16_t capMv, std::uint32_t nowMs);
+  // Front brightness after power limits; the firmware applies this one.
+  std::uint8_t frontBrightness() const;
+  // Variant B: buffer nearly empty, go to deep sleep until USB returns.
+  bool shouldSleep() const;
+  const PackPowerMonitor& packPower() const { return pack_; }
 
   IndicatorOutput leds(std::uint32_t nowMs) const;
   DisplayModel display(std::uint32_t nowMs) const;
@@ -59,16 +76,21 @@ class ReceiverController {
   std::size_t pollStatus(std::uint32_t nowMs, std::uint8_t* out, std::size_t capacity);
 
   // True once after the settings changed and should be saved to flash.
+  // Held back while running on the supercap buffer.
   bool takeSettingsChanged() {
-    const bool c = settingsChanged_;
+    if (!settingsChanged_ || !flashWritesAllowed()) return false;
     settingsChanged_ = false;
-    return c;
+    return true;
+  }
+  bool flashWritesAllowed() const {
+    return settings_.powerMode != PowerMode::UsbPack || pack_.flashWritesAllowed();
   }
   const ReceiverSettings& settings() const { return settings_; }
   const LinkMonitor& link() const { return link_; }
 
  private:
   void handleCommand(const CommandFrame& cmd, std::uint32_t nowMs);
+  bool usingPack() const;
   void onShortPress(std::uint32_t nowMs);
   void onLongPress(std::uint32_t nowMs);
 
@@ -80,6 +102,8 @@ class ReceiverController {
   std::int8_t rssi_ = 0;
   std::uint16_t batteryMv_ = 0;
   bool usbPower_ = false;
+  PackPowerMonitor pack_;
+  std::uint32_t lastPowerMs_ = 0;
   std::uint32_t identifyUntil_ = 0;
   bool identifying_ = false;
   bool settingsChanged_ = false;

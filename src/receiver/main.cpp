@@ -6,11 +6,16 @@
 //
 // Button: short press cycles the front brightness; hold 1.5 s to choose the
 // number (short presses count up, hold again to save).
-// Serial console (115200): id <n> | network <n> | preview on|off | info
+// Serial console (115200): id <n> | network <n> | preview on|off |
+//   power battery|pack | packtime <minutes> | info
+//
+// Power: variant A runs from an 18650 cell; variant B ("power pack") from a
+// USB-C AA pack with a supercap that bridges a pack swap (docs/receiver-usb.md).
 #include <Arduino.h>
 #include <Adafruit_NeoPixel.h>
 #include <U8g2lib.h>
 #include <Wire.h>
+#include <esp_sleep.h>
 
 #include <tally_core.h>
 
@@ -39,7 +44,7 @@ void showLeds(std::uint32_t now) {
   const tally::IndicatorOutput out = controller->leds(now);
   static tally::Rgb lastFront{1, 1, 1}, lastBack{1, 1, 1};
   static std::uint8_t lastBrightness = 0;
-  const std::uint8_t brightness = controller->settings().brightness;
+  const std::uint8_t brightness = controller->frontBrightness();
   if (out.front != lastFront || brightness != lastBrightness) {
     front.setBrightness(brightness);
     front.fill(front.Color(out.front.r, out.front.g, out.front.b));
@@ -85,26 +90,65 @@ void showDisplay(std::uint32_t now) {
   // Bottom line: battery and signal.
   display.setFont(u8g2_font_6x10_tf);
   char line[32];
-  if (d.batteryPercent == 255) {
+  if (d.powerMode == tally::PowerMode::UsbPack) {
+    if (d.onBuffer) {
+      // Blink so the operator notices; seconds until LEDs off (or sleep).
+      if ((now / 500) % 2 == 0) {
+        std::snprintf(line, sizeof line, d.ledsOff ? "LED AUS %us" : "PUFFER %us", d.bufferSeconds);
+      } else {
+        std::snprintf(line, sizeof line, "PACK EIN!");
+      }
+    } else {
+      std::snprintf(line, sizeof line, "Pack %lu:%02lu%s",
+                    static_cast<unsigned long>(d.packMinutesUsed / 60),
+                    static_cast<unsigned long>(d.packMinutesUsed % 60), d.packLow ? " TAUSCH" : "");
+    }
+  } else if (d.batteryPercent == 255) {
     std::snprintf(line, sizeof line, "Akku ?");
   } else {
     std::snprintf(line, sizeof line, "Akku %u%%%s", d.batteryPercent, d.usbPower ? " USB" : "");
   }
   display.drawStr(0, 63, line);
-  if (d.mode != tally::DisplayModel::Mode::NoSignal) {
+  if (d.mode != tally::DisplayModel::Mode::NoSignal && !d.onBuffer) {
     std::snprintf(line, sizeof line, "%d dBm", d.rssi);
     display.drawStr(80, 63, line);
   }
   display.sendBuffer();
 }
 
+std::uint16_t readMillivolts(int pin, float divider) {
+  std::uint32_t sum = 0;
+  for (int i = 0; i < 16; ++i) sum += analogReadMilliVolts(pin);
+  return static_cast<std::uint16_t>(sum / 16 * divider);
+}
+
+bool packMode() { return stored.settings.powerMode == tally::PowerMode::UsbPack; }
+
+// Variant B: buffer nearly empty. Everything dark, wake every 2 s to check
+// whether a pack is back (setup() then decides whether to stay asleep).
+void deepSleep() {
+  front.clear();
+  front.show();
+  back.clear();
+  back.show();
+  display.setPowerSave(1);
+  esp_sleep_enable_timer_wakeup(2ULL * 1000 * 1000);
+  esp_deep_sleep_start();
+}
+
 void readBattery(std::uint32_t now) {
   static std::uint32_t last = 0;
-  if (now - last < 1000 && last != 0) return;
+  // On the buffer every 250 ms, so the LEDs go dark before they misbehave.
+  const std::uint32_t interval = packMode() && controller->packPower().onBuffer() ? 250 : 1000;
+  if (now - last < interval && last != 0) return;
   last = now;
-  std::uint32_t sum = 0;
-  for (int i = 0; i < 16; ++i) sum += analogReadMilliVolts(pins::kBatteryAdc);
-  const auto mv = static_cast<std::uint16_t>(sum / 16 * hw::kBatteryDivider);
+  if (packMode()) {
+    controller->setPackPower(readMillivolts(pins::kUsbSenseAdc, hw::kUsbSenseDivider),
+                             readMillivolts(pins::kBatteryAdc, hw::kBatteryDivider), now);
+    if (controller->shouldSleep()) deepSleep();
+    return;
+  }
+  const std::uint16_t mv = readMillivolts(pins::kBatteryAdc, hw::kBatteryDivider);
   // Without a dedicated sense pin, a fully charged cell under the charger
   // is the best hint for external power.
   controller->setBattery(mv, mv >= hw::kChargingMillivolts);
@@ -129,6 +173,14 @@ void handleConsole(const std::string& line) {
                   controller->settings().id, controller->settings().networkId, scanner->channel(),
                   scanner->searching() ? " (searching)" : "", controller->settings().brightness,
                   controller->settings().frontShowsPreview ? "on" : "off");
+    if (packMode()) {
+      const tally::PackPowerMonitor& p = controller->packPower();
+      Serial.printf("power: pack (runtime %u min), %s, supercap %u mV, pack in for %lu min\n",
+                    controller->settings().packMinutes, p.onBuffer() ? "ON BUFFER" : "usb ok",
+                    p.capMillivolts(), static_cast<unsigned long>(p.packAgeMs(millis()) / 60000));
+    } else {
+      Serial.println("power: battery");
+    }
     Serial.printf("frames %lu, lost %lu, queue drops %lu\n",
                   static_cast<unsigned long>(controller->link().receivedFrames()),
                   static_cast<unsigned long>(controller->link().lostFrames()),
@@ -142,8 +194,18 @@ void handleConsole(const std::string& line) {
     s.networkId = static_cast<std::uint16_t>(value);
   } else if (cmd == "preview" && (std::string(arg) == "on" || std::string(arg) == "off")) {
     s.frontShowsPreview = std::string(arg) == "on";
+  } else if (cmd == "power" && (std::string(arg) == "battery" || std::string(arg) == "pack")) {
+    s.powerMode = std::string(arg) == "pack" ? tally::PowerMode::UsbPack : tally::PowerMode::Battery;
+  } else if (cmd == "packtime" && std::sscanf(arg, "%u", &value) == 1 && value >= 30 && value <= 2400) {
+    s.packMinutes = static_cast<std::uint16_t>(value);
   } else {
-    Serial.println("commands: info | id <0-40> | network <1-65535> | preview on|off");
+    Serial.println(
+        "commands: info | id <0-40> | network <1-65535> | preview on|off |\n"
+        "  power battery|pack | packtime <30-2400 minutes>");
+    return;
+  }
+  if (!controller->flashWritesAllowed()) {
+    Serial.println("on buffer: plug in a pack first");
     return;
   }
   stored.settings = s;
@@ -171,6 +233,18 @@ void setup() {
   Serial.begin(115200);
   pinMode(pins::kButton, INPUT_PULLUP);
   analogSetPinAttenuation(pins::kBatteryAdc, ADC_11db);
+  analogSetPinAttenuation(pins::kUsbSenseAdc, ADC_11db);
+  stored = receiver_settings::load();
+  if (packMode()) {
+    // Woken from deep sleep with the buffer still empty and no pack: sleep on.
+    tally::PackPowerMonitor p;
+    p.update(readMillivolts(pins::kUsbSenseAdc, hw::kUsbSenseDivider),
+             readMillivolts(pins::kBatteryAdc, hw::kBatteryDivider), 0);
+    if (p.shouldSleep()) {
+      esp_sleep_enable_timer_wakeup(2ULL * 1000 * 1000);
+      esp_deep_sleep_start();
+    }
+  }
 
   front.begin();
   back.begin();
@@ -180,7 +254,6 @@ void setup() {
   back.show();
   display.begin();
 
-  stored = receiver_settings::load();
   if (!espnow_link::begin(stored.channel)) Serial.println("ERROR: ESP-NOW radio failed to start");
   controller.reset(new tally::ReceiverController(stored.settings, espnow_link::ownMac()));
   scanner.reset(new tally::ChannelScanner(stored.channel));
@@ -207,7 +280,7 @@ void loop() {
   if (scanner->poll(now, lastFrameMs, everReceived)) {
     espnow_link::setChannel(scanner->channel());
   } else if (!scanner->searching() && everReceived && scanner->channel() != stored.channel &&
-             now - lastFrameMs < 200) {
+             now - lastFrameMs < 200 && controller->flashWritesAllowed()) {
     stored.channel = scanner->channel();  // remember the channel that works
     saveSettings();
   }
