@@ -4,8 +4,10 @@ interface without hardware:
 
     python3 tools/web_preview.py --port 8080    then open http://localhost:8080
 
-Tally cuts every 2 s; four receivers report status. POST /api/config prints
-the received command lines and accepts them.
+Tally cuts every 2 s; four receivers report status. Receiver 4 goes
+offline after 6 s and a spare without a number shows up after 8 s, to try
+swapping a tally during a show. POST /api/config prints the received
+command lines and accepts them; /api/command handles renumber and replace.
 """
 
 import argparse
@@ -30,6 +32,41 @@ for s in CONFIG["slots"][8:]:
     s.update({"slot": CONFIG["slots"].index(s) + 1, "kind": "none"})
 
 
+RECEIVERS = [
+    {"mac": f"24:6F:28:AA:00:0{i + 1}", "id": i + 1, "profile": p, "appears": 0, "gone": None}
+    for i, p in enumerate([(92, -48, -51), (64, -63, -60), (15, -88, -84), (100, -55, -57)])
+]
+RECEIVERS[3]["gone"] = 6
+RECEIVERS.append({"mac": "24:6F:28:AA:00:05", "id": 0, "profile": (98, -52, -50), "appears": 8, "gone": None})
+
+
+def receiver_command(line: str) -> str:
+    """Mimics the bridge's receiver commands; returns an error or ''."""
+    w = line.split()
+    t = time.monotonic() - START
+    online = [r for r in RECEIVERS if t >= r["appears"] and (r["gone"] is None or t < r["gone"])]
+    by_mac = {r["mac"]: r for r in RECEIVERS if t >= r["appears"]}
+    if w[:1] == ["renumber"] and len(w) == 3:
+        targets = [by_mac[w[1].upper()]] if w[1].upper() in by_mac else \
+            [r for r in online if str(r["id"]) == w[1]]
+        if not targets:
+            return "no such receiver"
+        for r in targets:
+            r["id"] = int(w[2])
+        return ""
+    if w[:1] == ["replace"] and len(w) == 3:
+        if w[2].upper() not in by_mac:
+            return "unknown receiver " + w[2]
+        for r in online:
+            if r["id"] == int(w[1]):
+                r["id"] = 0
+        by_mac[w[2].upper()]["id"] = int(w[1])
+        return ""
+    if w[:1] in (["identify"], ["brightness"]):
+        return ""
+    return "unknown command"
+
+
 def status() -> dict:
     t = time.monotonic() - START
     program = int(t / 2) % 4 + 1
@@ -38,11 +75,19 @@ def status() -> dict:
     tally[program - 1] = "program"
     tally[preview - 1] = "preview"
     receivers = []
-    for i, (batt, rx, tx) in enumerate([(92, -48, -51), (64, -63, -60), (15, -88, -84), (100, -55, -57)]):
-        receivers.append({"mac": f"24:6F:28:AA:00:0{i + 1}", "id": i + 1, "online": i != 3 or t < 6,
+    for r in RECEIVERS:
+        online = t >= r["appears"] and (r["gone"] is None or t < r["gone"])
+        if t < r["appears"]:
+            continue
+        batt, rx, tx = r["profile"]
+        receivers.append({"mac": r["mac"], "id": r["id"], "online": online,
                           "duplicate": False, "batteryMv": 3600 + batt * 6, "batteryPercent": batt,
-                          "usb": i == 3, "rssiRx": rx, "rssiTx": tx, "linkIssues": i == 2,
-                          "brightness": 96, "firmware": "0.4", "seenAgo": int(t % 2) if i != 3 or t < 6 else int(t)})
+                          "usb": batt == 100, "rssiRx": rx, "rssiTx": tx, "linkIssues": rx < -85,
+                          "brightness": 96, "firmware": "0.5",
+                          "seenAgo": int(t % 2) if online else int(t - r["gone"])})
+    for r in receivers:
+        r["duplicate"] = r["id"] != 0 and r["online"] and sum(
+            1 for o in receivers if o["online"] and o["id"] == r["id"]) > 1
     return {"firmware": "0.4", "ethernet": "192.168.10.20", "uptime": int(t),
             "source": {"type": CONFIG["source"]["type"], "connected": True,
                        "status": "ATEM: connected to ATEM Mini Pro at 192.168.10.240"},
@@ -80,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
                         CONFIG["source"]["host"] = w[2]
             self.send(200, b'{"errors":[]}', "application/json")
         else:
-            self.send(200, b'{"ok":true}', "application/json")
+            error = receiver_command(body)
+            reply = {"ok": True} if not error else {"ok": False, "error": error}
+            self.send(200 if not error else 400, json.dumps(reply).encode(), "application/json")
 
     def log_message(self, *args) -> None:
         pass

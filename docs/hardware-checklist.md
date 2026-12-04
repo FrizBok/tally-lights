@@ -34,3 +34,5 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] USB-Erkennung über „Zelle voll“ ist zu ungenau? Dann eigenen Sense-Pin vorsehen
 - [ ] Taster: Helligkeit und Nummernwahl funktionieren mit Handschuhen
 - [ ] Display bei Sonnenlicht ablesbar
+- [ ] Tausch im Betrieb: Empfänger ausschalten, Ersatzgerät ohne Nummer einschalten, in der Weboberfläche „Ersetzt Nr. X“; Ersatzgerät zeigt innerhalb 1 s das richtige Tally
+- [ ] Nummer per Weboberfläche ändern kommt beim ersten Versuch an (Befehle sind unbestätigt, 3× gesendet)

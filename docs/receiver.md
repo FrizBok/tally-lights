@@ -57,14 +57,36 @@ preview on|off    vorne auch Preview (grün) zeigen
 In der Bridge-Konsole:
 
 ```
-receivers               alle gehörten Empfänger mit Akku und Signal
-identify 5              Empfänger mit Nummer 5 blinkt 5 s weiß
-renumber 5 7            Empfänger mit Nummer 5 bekommt Nummer 7
-brightness 5 200        Helligkeit vorne setzen (0-255)
+receivers                           alle gehörten Empfänger mit Akku und Signal
+identify 5                          Empfänger mit Nummer 5 blinkt 5 s weiß
+renumber 5 7                        Empfänger mit Nummer 5 bekommt Nummer 7
+renumber 24:6F:28:AA:00:05 7        Gerät mit dieser MAC bekommt Nummer 7 (0 = keine)
+replace 4 24:6F:28:AA:00:05         Gerät übernimmt Nummer 4, ein noch aktives
+                                    altes Gerät mit Nummer 4 verliert seine Nummer
+brightness 5 200                    Helligkeit vorne setzen (0-255)
 ```
 
-Zwei Empfänger mit derselben Nummer werden in `receivers` als
+Statt der Nummer geht bei `identify`, `renumber` und `brightness` auch die
+MAC-Adresse. Zwei Empfänger mit derselben Nummer werden in `receivers` als
 „DUPLICATE NUMBER“ markiert.
+
+## Tally im Betrieb tauschen
+
+Fällt ein Empfänger aus (Akku leer, defekt), ein Ersatzgerät einschalten.
+Es findet den Funkkanal selbst. Dann eine der drei Wege:
+
+- **Weboberfläche:** Ein Ersatzgerät ohne Nummer erscheint oben unter
+  **Empfänger** als „Neues Gerät ohne Nummer“ mit Knöpfen „Ersetzt Nr. X“
+  für jede Nummer, für die gerade kein Gerät online ist (die Nummer des
+  gerade ausgefallenen Geräts steht vorne). Ein Klick, und das Ersatzgerät
+  zeigt sofort das Tally dieser Kamera. Ist das alte Gerät noch an, verliert
+  es seine Nummer. Jede Nummer lässt sich außerdem direkt in der Spalte
+  „Nr.“ ändern; doppelte Nummern werden rot markiert.
+- **Am Gerät:** Taste 1,5 s halten, Nummer wählen, 1,5 s halten.
+- **Bridge-Konsole:** `replace 4 <mac>`.
+
+Ein Ersatzgerät, das schon eine Nummer hat, zeigt einfach dieses Tally;
+dann in der Spalte „Nr.“ umstellen.
 
 ## Strombedarf
 

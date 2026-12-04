@@ -38,8 +38,13 @@ void begin(const Handlers& handlers) {
     sendJson(errors.empty() ? 200 : 400, out);
   });
   server.on("/api/command", HTTP_POST, [] {
-    const bool ok = h.command(server.arg("plain").c_str());
-    sendJson(ok ? 200 : 400, ok ? "{\"ok\":true}" : "{\"ok\":false}");
+    const std::string error = h.command(server.arg("plain").c_str());
+    JsonDocument doc;
+    doc["ok"] = error.empty();
+    if (!error.empty()) doc["error"] = error;
+    std::string out;
+    serializeJson(doc, out);
+    sendJson(error.empty() ? 200 : 400, out);
   });
   server.onNotFound([] { server.send(404, "text/plain", "not found"); });
   server.begin();

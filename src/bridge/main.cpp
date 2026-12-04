@@ -94,55 +94,54 @@ void printReceivers() {
   }
 }
 
-// Sends a command to every online receiver that currently uses `slot`.
-int sendToSlot(tally::ReceiverId slot, tally::CommandType type, std::uint8_t arg) {
-  int sent = 0;
-  for (const tally::ReceiverInfo* r : receivers.withId(slot, millis())) {
-    tally::CommandFrame cmd;
-    cmd.header.networkId = config.networkId;
-    cmd.header.sequence = ++commandSequence;
-    cmd.targetMac = r->mac;
-    cmd.command = type;
-    cmd.argument = arg;
-    std::uint8_t buf[tally::kMaxFrameSize];
-    const std::size_t n = tally::encode(cmd, buf, sizeof buf);
-    // Commands are not acknowledged; send a few times like tally changes.
-    for (int i = 0; i < 3; ++i) {
-      espnow_link::broadcast(buf, n);
-      delay(5);
-    }
-    ++sent;
+void sendCommand(const tally::PlannedCommand& planned) {
+  tally::CommandFrame cmd;
+  cmd.header.networkId = config.networkId;
+  cmd.header.sequence = ++commandSequence;
+  cmd.targetMac = planned.mac;
+  cmd.command = planned.type;
+  cmd.argument = planned.argument;
+  std::uint8_t buf[tally::kMaxFrameSize];
+  const std::size_t n = tally::encode(cmd, buf, sizeof buf);
+  // Commands are not acknowledged; send a few times like tally changes.
+  for (int i = 0; i < 3; ++i) {
+    espnow_link::broadcast(buf, n);
+    delay(5);
   }
-  return sent;
+}
+
+// identify / renumber / brightness / replace (see receiver_commands.h).
+// Returns an empty string on success, otherwise the error text.
+// `recognized` tells whether the line was a receiver command at all.
+std::string runReceiverCommand(const std::string& line, bool& recognized) {
+  const tally::CommandPlan plan = tally::planReceiverCommand(line, receivers, millis());
+  recognized = plan.recognized;
+  if (!plan.recognized) return "unknown command";
+  if (!plan.error.empty()) return plan.error;
+  for (const auto& c : plan.commands) sendCommand(c);
+  return std::string();
 }
 
 bool handleReceiverCommand(const std::string& line) {
-  unsigned slot = 0, value = 0;
-  char word[16] = {0};
-  const int n = std::sscanf(line.c_str(), "%15s %u %u", word, &slot, &value);
-  const std::string cmd = word;
-  if (cmd == "receivers") {
+  if (line == "receivers") {
     printReceivers();
     return true;
   }
-  if (cmd != "identify" && cmd != "renumber" && cmd != "brightness") return false;
-  if (n < 2 || !tally::isValidReceiverId(slot)) {
-    Serial.println("usage: identify <slot> | renumber <slot> <new 1-40> | brightness <slot> <0-255>");
-    return true;
-  }
-  int sent = 0;
-  if (cmd == "identify") {
-    sent = sendToSlot(slot, tally::CommandType::Identify, 5);
-  } else if (n == 3 && cmd == "renumber" && tally::isValidReceiverId(value)) {
-    sent = sendToSlot(slot, tally::CommandType::SetReceiverId, value);
-  } else if (n == 3 && cmd == "brightness" && value <= 255) {
-    sent = sendToSlot(slot, tally::CommandType::SetBrightness, value);
+  bool recognized = false;
+  const std::string error = runReceiverCommand(line, recognized);
+  if (!recognized) return false;
+  if (error.empty()) {
+    Serial.println("sent");
   } else {
-    Serial.println("usage: identify <slot> | renumber <slot> <new 1-40> | brightness <slot> <0-255>");
-    return true;
+    Serial.printf("error: %s\n", error.c_str());
   }
-  Serial.printf("sent to %d receiver(s)\n", sent);
   return true;
+}
+
+// Receiver commands from the web page; never touches the configuration.
+std::string webCommand(const std::string& line) {
+  bool recognized = false;
+  return runReceiverCommand(line, recognized);
 }
 
 // Applies a configuration line with its side effects (reconnect, radio).
@@ -208,8 +207,9 @@ std::vector<std::string> applyWebConfig(const std::string& body) {
 void handleLine(const std::string& line) {
   if (line == "help") {
     Serial.println(
-        "commands: show | status | save | reset | receivers | identify <slot> |\n"
-        "  renumber <slot> <new> | brightness <slot> <0-255> |\n"
+        "commands: show | status | save | reset | receivers |\n"
+        "  identify <slot|mac> | renumber <slot|mac> <new 0-40> | replace <slot> <mac> |\n"
+        "  brightness <slot|mac> <0-255> |\n"
         "  source <atem|vmix|obs|none> <host> [port] |\n"
         "  password <text> | network <id> | channel <1-13> |\n"
         "  assign <slot> input <n> [me <n>|aux <n>] | assign <slot> scene <a>|<b> | unassign <slot>");
@@ -261,7 +261,7 @@ void setup() {
   source.begin();
   source.configure(config.source);
   web_ui::begin({statusJson, [] { return tally::configJson(config); }, applyWebConfig,
-                 handleReceiverCommand});
+                 webCommand});
   Serial.println("type 'help' for commands");
 }
 
