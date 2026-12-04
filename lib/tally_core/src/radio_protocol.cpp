@@ -1,0 +1,175 @@
+#include "radio_protocol.h"
+
+namespace tally {
+namespace {
+
+void put16(std::uint8_t* p, std::uint16_t v) {
+  p[0] = static_cast<std::uint8_t>(v & 0xFF);
+  p[1] = static_cast<std::uint8_t>(v >> 8);
+}
+
+std::uint16_t get16(const std::uint8_t* p) {
+  return static_cast<std::uint16_t>(p[0] | (p[1] << 8));
+}
+
+// Writes header, leaves payload to the caller, returns pointer to payload.
+std::uint8_t* writeHeader(const FrameHeader& h, FrameType type, std::uint8_t payloadLen,
+                          std::uint8_t* out) {
+  out[0] = kMagic0;
+  out[1] = kMagic1;
+  out[2] = kProtocolVersion;
+  out[3] = static_cast<std::uint8_t>(type);
+  put16(out + 4, h.networkId);
+  put16(out + 6, h.sequence);
+  out[8] = payloadLen;
+  return out + kHeaderSize;
+}
+
+std::size_t finish(std::uint8_t* out, std::size_t payloadLen) {
+  const std::size_t crcPos = kHeaderSize + payloadLen;
+  put16(out + crcPos, crc16(out, crcPos));
+  return crcPos + kCrcSize;
+}
+
+// Common checks for the typed decoders. On success `payload` points at the
+// payload and `payloadLen` holds its length.
+DecodeResult open(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
+                  FrameType expectedType, std::size_t expectedPayload, FrameHeader& header,
+                  const std::uint8_t*& payload) {
+  DecodeResult r = peekHeader(data, len, header);
+  if (r != DecodeResult::Ok) return r;
+  if (header.type != expectedType) return DecodeResult::WrongType;
+  if (header.networkId != expectedNetwork) return DecodeResult::WrongNetwork;
+  // Newer minor revisions may append fields; accept longer payloads.
+  if (data[8] < expectedPayload) return DecodeResult::BadLength;
+  payload = data + kHeaderSize;
+  return DecodeResult::Ok;
+}
+
+}  // namespace
+
+std::uint16_t crc16(const std::uint8_t* data, std::size_t len) {
+  // CRC-16/CCITT-FALSE: poly 0x1021, init 0xFFFF.
+  std::uint16_t crc = 0xFFFF;
+  for (std::size_t i = 0; i < len; ++i) {
+    crc ^= static_cast<std::uint16_t>(data[i]) << 8;
+    for (int b = 0; b < 8; ++b) {
+      crc = (crc & 0x8000) ? static_cast<std::uint16_t>((crc << 1) ^ 0x1021)
+                           : static_cast<std::uint16_t>(crc << 1);
+    }
+  }
+  return crc;
+}
+
+std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity) {
+  if (capacity < kTallyFrameSize) return 0;
+  std::uint8_t* p = writeHeader(f.header, FrameType::Tally, kTallyPayloadSize, out);
+  p[0] = f.flags;
+  std::uint8_t* bits = p + 1;
+  for (std::size_t i = 0; i < kTallyBytes; ++i) bits[i] = 0;
+  for (std::size_t i = 0; i < kMaxReceivers; ++i) {
+    const std::uint8_t v = static_cast<std::uint8_t>(f.states[i]) & 0x03;
+    bits[i / 4] |= static_cast<std::uint8_t>(v << ((i % 4) * 2));
+  }
+  return finish(out, kTallyPayloadSize);
+}
+
+std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity) {
+  if (capacity < kStatusFrameSize) return 0;
+  std::uint8_t* p = writeHeader(f.header, FrameType::Status, kStatusPayloadSize, out);
+  p[0] = f.receiverId;
+  put16(p + 1, f.batteryMillivolts);
+  p[3] = f.batteryPercent;
+  p[4] = static_cast<std::uint8_t>(f.rssi);
+  p[5] = f.flags;
+  put16(p + 6, f.firmwareVersion);
+  p[8] = f.brightness;
+  return finish(out, kStatusPayloadSize);
+}
+
+std::size_t encode(const CommandFrame& f, std::uint8_t* out, std::size_t capacity) {
+  if (capacity < kCommandFrameSize) return 0;
+  std::uint8_t* p = writeHeader(f.header, FrameType::Command, kCommandPayloadSize, out);
+  for (std::size_t i = 0; i < 6; ++i) p[i] = f.targetMac[i];
+  p[6] = static_cast<std::uint8_t>(f.command);
+  p[7] = f.argument;
+  return finish(out, kCommandPayloadSize);
+}
+
+DecodeResult peekHeader(const std::uint8_t* data, std::size_t len, FrameHeader& out) {
+  if (data == nullptr || len < kHeaderSize + kCrcSize) return DecodeResult::TooShort;
+  if (data[0] != kMagic0 || data[1] != kMagic1) return DecodeResult::BadMagic;
+  if (data[2] != kProtocolVersion) return DecodeResult::BadVersion;
+  const std::size_t payloadLen = data[8];
+  if (kHeaderSize + payloadLen + kCrcSize != len) return DecodeResult::BadLength;
+  const std::size_t crcPos = kHeaderSize + payloadLen;
+  if (crc16(data, crcPos) != get16(data + crcPos)) return DecodeResult::BadCrc;
+  out.type = static_cast<FrameType>(data[3]);
+  out.networkId = get16(data + 4);
+  out.sequence = get16(data + 6);
+  return DecodeResult::Ok;
+}
+
+DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
+                    TallyFrame& out) {
+  const std::uint8_t* p = nullptr;
+  FrameHeader h;
+  DecodeResult r = open(data, len, expectedNetwork, FrameType::Tally, kTallyPayloadSize, h, p);
+  if (r != DecodeResult::Ok) return r;
+  out.header = h;
+  out.flags = p[0];
+  const std::uint8_t* bits = p + 1;
+  for (std::size_t i = 0; i < kMaxReceivers; ++i) {
+    std::uint8_t v = (bits[i / 4] >> ((i % 4) * 2)) & 0x03;
+    // Reserved value 3 is treated as off: never show a state we don't know.
+    out.states[i] = v <= 2 ? static_cast<TallyState>(v) : TallyState::Off;
+  }
+  return DecodeResult::Ok;
+}
+
+DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
+                    StatusFrame& out) {
+  const std::uint8_t* p = nullptr;
+  FrameHeader h;
+  DecodeResult r = open(data, len, expectedNetwork, FrameType::Status, kStatusPayloadSize, h, p);
+  if (r != DecodeResult::Ok) return r;
+  out.header = h;
+  out.receiverId = p[0];
+  out.batteryMillivolts = get16(p + 1);
+  out.batteryPercent = p[3];
+  out.rssi = static_cast<std::int8_t>(p[4]);
+  out.flags = p[5];
+  out.firmwareVersion = get16(p + 6);
+  out.brightness = p[8];
+  return DecodeResult::Ok;
+}
+
+DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
+                    CommandFrame& out) {
+  const std::uint8_t* p = nullptr;
+  FrameHeader h;
+  DecodeResult r =
+      open(data, len, expectedNetwork, FrameType::Command, kCommandPayloadSize, h, p);
+  if (r != DecodeResult::Ok) return r;
+  out.header = h;
+  for (std::size_t i = 0; i < 6; ++i) out.targetMac[i] = p[i];
+  out.command = static_cast<CommandType>(p[6]);
+  out.argument = p[7];
+  return DecodeResult::Ok;
+}
+
+const char* toString(DecodeResult r) {
+  switch (r) {
+    case DecodeResult::Ok: return "ok";
+    case DecodeResult::TooShort: return "too short";
+    case DecodeResult::BadMagic: return "bad magic";
+    case DecodeResult::BadVersion: return "bad version";
+    case DecodeResult::BadLength: return "bad length";
+    case DecodeResult::BadCrc: return "bad crc";
+    case DecodeResult::WrongType: return "wrong type";
+    case DecodeResult::WrongNetwork: return "wrong network";
+  }
+  return "?";
+}
+
+}  // namespace tally
