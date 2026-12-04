@@ -45,6 +45,13 @@
   #msg { margin-left:12px; color:var(--muted); }
   #msg.error { color:var(--pgm); }
   .hint { color:var(--muted); font-size:13px; margin:6px 0 0; }
+  .notice { border:1px solid var(--warn); border-radius:8px; padding:10px 12px; margin:0 0 10px;
+            display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .notice.bad { border-color:var(--pgm); color:var(--text); }
+  .notice b { margin-right:4px; }
+  tr.dup td { background:rgba(229,57,53,.12); }
+  select.num { width:64px; }
+  #rxMsg { font-size:13px; min-height:18px; margin:0 0 8px; }
 </style>
 </head>
 <body>
@@ -60,6 +67,8 @@
   <div class="grid" id="tally"></div>
 
   <h2>Empfänger</h2>
+  <div id="swap"></div>
+  <div id="rxMsg" class="muted"></div>
   <div class="scroll"><table>
     <thead><tr><th>Nr.</th><th>Akku</th><th>Signal Empf./Bridge</th><th>Helligkeit</th><th>Firmware</th>
       <th>Zuletzt</th><th>MAC</th><th></th></tr></thead>
@@ -114,28 +123,79 @@ async function refresh() {
     `<div class="slot ${t !== 'off' ? t : ''} ${used[i] ? '' : 'unused'}">${i + 1}` +
     `<small>${t === 'program' ? 'PGM' : t === 'preview' ? 'PVW' : '&nbsp;'}</small></div>`).join('');
 
-  const rows = s.receivers.slice().sort((a, b) => (a.id || 99) - (b.id || 99)).map(r => {
+  renderReceivers(s.receivers);
+}
+
+let lastReceivers = [];
+
+function renderReceivers(list) {
+  lastReceivers = list;
+  // Don't rebuild while a number is being picked.
+  if ($('receivers').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+  const online = list.filter(r => r.online);
+  const takenOnline = new Set(online.filter(r => r.id).map(r => r.id));
+  // Numbers that follow a camera but have no device online: candidates for a swap.
+  const wanted = config ? config.slots.filter(x => x.kind !== 'none').map(x => x.slot)
+                        : [...new Set(list.filter(r => r.id).map(r => r.id))];
+  // Numbers whose device just went offline come first: that is the usual swap.
+  const lost = new Set(list.filter(r => !r.online && r.id).map(r => r.id));
+  const missing = wanted.filter(n => !takenOnline.has(n))
+                        .sort((a, b) => (lost.has(b) - lost.has(a)) || a - b);
+
+  const notices = [];
+  for (const r of online.filter(r => !r.id)) {
+    const btns = missing.slice(0, 12).map(n =>
+      `<button type="button" onclick="replaceWith(${n}, '${r.mac}')">Ersetzt Nr. ${n}</button>`).join('');
+    notices.push(`<div class="notice"><b>Neues Gerät ohne Nummer</b><span class="muted">${r.mac}</span>
+      ${btns || '<span class="muted">Nummer in der Tabelle wählen.</span>'}
+      <button class="ghost" type="button" onclick="identify('${r.mac}')">Blinken</button></div>`);
+  }
+  const dups = [...new Set(online.filter(r => r.duplicate).map(r => r.id))];
+  for (const n of dups) {
+    notices.push(`<div class="notice bad"><b>Nr. ${n} ist doppelt vergeben.</b>
+      <span>Mit „Blinken“ das richtige Gerät finden und dem anderen eine neue Nummer geben.</span></div>`);
+  }
+  $('swap').innerHTML = notices.join('');
+
+  const options = cur => ['<option value="0">–</option>'].concat(
+    Array.from({length: 40}, (_, i) => `<option value="${i + 1}" ${i + 1 === cur ? 'selected' : ''}>${i + 1}</option>`)).join('');
+  const rows = list.slice().sort((a, b) => (a.id || 99) - (b.id || 99)).map(r => {
     const batt = r.batteryPercent === undefined ? '?' : r.batteryPercent + ' %';
     const battCls = r.batteryPercent !== undefined && r.batteryPercent < 20 ? 'bad' : '';
     const sigCls = Math.min(r.rssiRx, r.rssiTx) < -85 ? 'warn' : '';
-    const id = r.id ? r.id : '–';
-    return `<tr class="${r.online ? '' : 'muted'}">
-      <td class="num"><b>${id}</b>${r.duplicate ? ' <span class="bad">doppelt!</span>' : ''}</td>
+    const num = r.online
+      ? `<select class="num" title="Nummer ändern" onchange="renumber('${r.mac}', this.value)">${options(r.id)}</select>`
+      : `<b>${r.id || '–'}</b>`;
+    return `<tr class="${r.online ? '' : 'muted'} ${r.duplicate ? 'dup' : ''}">
+      <td class="num">${num}${r.duplicate ? ' <span class="bad">doppelt!</span>' : ''}</td>
       <td class="num ${battCls}">${batt}${r.usb ? ' · USB' : ''}</td>
       <td class="num ${sigCls}">${r.rssiRx} / ${r.rssiTx} dBm${r.linkIssues ? ' <span class="warn">Aussetzer</span>' : ''}</td>
       <td class="num">${Math.round(r.brightness / 2.55)} %</td>
       <td>${r.firmware}</td>
       <td class="num">${r.online ? 'vor ' + r.seenAgo + ' s' : '<span class="bad">offline</span>'}</td>
       <td class="muted">${r.mac}</td>
-      <td>${r.id ? `<button class="ghost" type="button" onclick="identify(${r.id})">Blinken</button>` : ''}</td>
+      <td>${r.online ? `<button class="ghost" type="button" onclick="identify('${r.mac}')">Blinken</button>` : ''}</td>
     </tr>`;
   });
   if (rows.length) $('receivers').innerHTML = rows.join('');
 }
 
-async function identify(id) {
-  await fetch('/api/command', {method: 'POST', body: 'identify ' + id});
+async function command(line, okText) {
+  let reply = {ok: false, error: 'Bridge nicht erreichbar'};
+  try { reply = await (await fetch('/api/command', {method: 'POST', body: line})).json(); } catch (e) {}
+  $('rxMsg').className = reply.ok ? 'muted' : 'bad';
+  $('rxMsg').textContent = reply.ok ? okText : 'Fehler: ' + reply.error;
+  if (reply.ok) setTimeout(refresh, 600);  // the receiver confirms with its next status
 }
+
+function identify(mac) { command('identify ' + mac, mac + ' blinkt 5 s weiß.'); }
+
+function renumber(mac, n) {
+  document.activeElement.blur();
+  command(`renumber ${mac} ${n}`, +n ? `${mac} bekommt Nr. ${n}.` : `${mac} hat keine Nummer mehr.`);
+}
+
+function replaceWith(n, mac) { command(`replace ${n} ${mac}`, `${mac} übernimmt Nr. ${n}.`); }
 
 function slotRow(s) {
   const type = $('srcType').value;

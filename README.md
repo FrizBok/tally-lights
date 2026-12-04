@@ -16,7 +16,7 @@ Firmware.
 | 1 | Grundgerüst, Funkprotokoll, gemeinsame Logik, Tests, CI | fertig |
 | 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren, Konsole | fertig |
 | 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | fertig |
-| 4 | Weboberfläche, Inbetriebnahme | in Arbeit |
+| 4 | Weboberfläche, Inbetriebnahme | fertig |
 
 ## Aufbau
 
@@ -61,7 +61,9 @@ seriellen Konsole unter `status`. Im Browser `http://<adresse>/` öffnen:
 
 - **Live-Tally** aller 40 Plätze
 - **Empfänger** mit Akku, Signal in beide Richtungen, Firmware; „Blinken“ lässt
-  einen Empfänger zur Identifikation weiß blinken
+  einen Empfänger zur Identifikation weiß blinken. Die Nummer jedes Geräts
+  lässt sich hier per Auswahlfeld ändern (siehe „Tally im Betrieb tauschen“
+  in [docs/receiver.md](docs/receiver.md)).
 - **Einstellungen**: Quelle (ATEM, vMix, OBS) mit Adresse, Port und
   OBS-Passwort, Netz-ID, Funkkanal und pro Empfänger die Zuordnung
   (Eingang mit Haupt-M/E, M/E oder Aux; bei OBS eine oder mehrere Szenen).

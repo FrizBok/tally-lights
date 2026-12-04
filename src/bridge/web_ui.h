@@ -3,7 +3,8 @@
 //   GET  /api/status   live state, see tally::statusJson
 //   GET  /api/config   settings without password, see tally::configJson
 //   POST /api/config   body: configuration command lines; applied and saved
-//   POST /api/command  body: one receiver command (identify/renumber/brightness)
+//   POST /api/command  body: one receiver command (identify/renumber/brightness/replace);
+//                      answers {"ok":true} or {"ok":false,"error":...}
 #pragma once
 
 #include <functional>
@@ -17,8 +18,8 @@ struct Handlers {
   std::function<std::string()> config;
   // Applies the lines; returns error messages (empty = applied and saved).
   std::function<std::vector<std::string>(const std::string& body)> applyConfig;
-  // Returns false if the command is unknown.
-  std::function<bool(const std::string& line)> command;
+  // Returns an empty string on success, otherwise the error text.
+  std::function<std::string(const std::string& line)> command;
 };
 
 void begin(const Handlers& handlers);

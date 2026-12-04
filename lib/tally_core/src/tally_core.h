@@ -15,4 +15,5 @@
 #include "receiver_controller.h"
 #include "receiver_registry.h"
 #include "channel_scanner.h"
+#include "receiver_commands.h"
 #include "web_api.h"
