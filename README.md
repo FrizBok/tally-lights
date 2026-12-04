@@ -14,8 +14,8 @@ Firmware.
 | Abschnitt | Inhalt | Status |
 | --- | --- | --- |
 | 1 | Grundgerüst, Funkprotokoll, gemeinsame Logik, Tests, CI | fertig |
-| 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren, Konsole | in Arbeit |
-| 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | geplant |
+| 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren, Konsole | fertig |
+| 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | in Arbeit |
 | 4 | Weboberfläche, Konfiguration, Anleitung | geplant |
 
 ## Aufbau
@@ -25,6 +25,7 @@ lib/tally_core/   Hardware-unabhängige Logik (Funkprotokoll, Zuordnung,
                   Sende-Takt, Verbindungsüberwachung, LED-Regeln)
 src/bridge/       Firmware der Bridge (Olimex ESP32-POE-ISO-EA)
 src/receiver/     Firmware der Empfänger (Seeed XIAO ESP32-S3)
+src/common/       ESP-NOW-Anbindung, von beiden genutzt
 test/             Unit-Tests für tally_core, laufen auf dem PC
 tools/sim/        Simulatoren für ATEM, vMix und OBS + Ende-zu-Ende-Tests
 tools/host_bridge PC-Version der Quellen-Anbindung (für Simulatoren und echte Mischer)
@@ -75,5 +76,6 @@ Siehe [Simulatoren](docs/simulators.md).
 ## Dokumentation
 
 - [Funkprotokoll](docs/protocol.md)
+- [Empfänger: Verdrahtung und Bedienung](docs/receiver.md)
 - [Simulatoren](docs/simulators.md)
 - [Prüfliste für den ersten Hardwaretest](docs/hardware-checklist.md)

@@ -18,6 +18,9 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Verlorene Pakete laut Statusanzeige unter 1 % bei 50 m
 - [ ] Latenz Schnitt bis LED mit Logikanalysator (Ziel unter 20 ms, Grenze 50 ms)
 - [ ] Zwei Systeme mit unterschiedlicher Netz-ID stören sich nicht
+- [ ] Empfänger findet den Kanal der Bridge nach Kanalwechsel selbst (unter 5 s)
+- [ ] Long-Range-Modus von ESP-NOW im Vergleich messen, falls die Reichweite knapp ist
+- [ ] 8 Empfänger gleichzeitig: alle in `receivers`, keine Statusmeldungen verloren
 
 ## Empfänger
 
@@ -27,3 +30,7 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Betrieb und Laden gleichzeitig über USB-C
 - [ ] Akkuanzeige stimmt (Spannung gegen Multimeter)
 - [ ] Blau-Blinken spätestens 2 s nach Abschalten der Bridge
+- [ ] Spannungsteiler: angezeigte Akkuspannung ±50 mV gegen Multimeter
+- [ ] USB-Erkennung über „Zelle voll“ ist zu ungenau? Dann eigenen Sense-Pin vorsehen
+- [ ] Taster: Helligkeit und Nummernwahl funktionieren mit Handschuhen
+- [ ] Display bei Sonnenlicht ablesbar

@@ -12,3 +12,6 @@
 #include "sources/obs_session.h"
 #include "sources/source_session.h"
 #include "sources/vmix_session.h"
+#include "receiver_controller.h"
+#include "receiver_registry.h"
+#include "channel_scanner.h"
