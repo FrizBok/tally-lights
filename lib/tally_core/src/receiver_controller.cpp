@@ -1,0 +1,181 @@
+#include "receiver_controller.h"
+
+namespace tally {
+
+constexpr std::uint8_t ReceiverController::kBrightnessLevels[3];
+
+std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv) {
+  struct Point {
+    std::uint16_t mv;
+    std::uint8_t pct;
+  };
+  static const Point kCurve[] = {{3300, 0},  {3500, 5},  {3600, 15}, {3700, 30},
+                                 {3800, 50}, {3900, 65}, {4000, 80}, {4100, 90}, {4200, 100}};
+  if (mv <= kCurve[0].mv) return 0;
+  for (std::size_t i = 1; i < sizeof kCurve / sizeof kCurve[0]; ++i) {
+    if (mv <= kCurve[i].mv) {
+      const Point a = kCurve[i - 1], b = kCurve[i];
+      return static_cast<std::uint8_t>(a.pct + (mv - a.mv) * (b.pct - a.pct) / (b.mv - a.mv));
+    }
+  }
+  return 100;
+}
+
+ReceiverController::ReceiverController(const ReceiverSettings& settings, const MacAddress& ownMac)
+    : settings_(settings), mac_(ownMac) {}
+
+void ReceiverController::onRadioFrame(const std::uint8_t* data, std::size_t len, std::int8_t rssi,
+                                      std::uint32_t nowMs) {
+  FrameHeader header;
+  if (peekHeader(data, len, header) != DecodeResult::Ok) return;
+  if (header.networkId != settings_.networkId) return;
+
+  if (header.type == FrameType::Tally) {
+    TallyFrame frame;
+    if (decode(data, len, settings_.networkId, frame) != DecodeResult::Ok) return;
+    link_.onFrame(nowMs, frame.header.sequence);
+    lastFrame_ = frame;
+    haveFrame_ = true;
+    rssi_ = rssi;
+  } else if (header.type == FrameType::Command) {
+    CommandFrame cmd;
+    if (decode(data, len, settings_.networkId, cmd) != DecodeResult::Ok) return;
+    if (cmd.targetMac == mac_) handleCommand(cmd, nowMs);
+  }
+}
+
+void ReceiverController::handleCommand(const CommandFrame& cmd, std::uint32_t nowMs) {
+  switch (cmd.command) {
+    case CommandType::Identify:
+      identifying_ = cmd.argument > 0;
+      identifyUntil_ = nowMs + cmd.argument * 1000u;
+      break;
+    case CommandType::SetReceiverId:
+      if ((isValidReceiverId(cmd.argument) || cmd.argument == kUnassignedReceiver) &&
+          settings_.id != cmd.argument) {
+        settings_.id = cmd.argument;
+        settingsChanged_ = true;
+        nextStatusMs_ = nowMs;  // confirm right away
+      }
+      break;
+    case CommandType::SetBrightness:
+      if (settings_.brightness != cmd.argument) {
+        settings_.brightness = cmd.argument;
+        settingsChanged_ = true;
+        nextStatusMs_ = nowMs;
+      }
+      break;
+  }
+}
+
+void ReceiverController::onButton(bool pressed, std::uint32_t nowMs) {
+  if (pressed && !pressed_) {
+    pressed_ = true;
+    pressStartMs_ = nowMs;
+    longFired_ = false;
+  } else if (pressed && pressed_ && !longFired_ && nowMs - pressStartMs_ >= kLongPressMs) {
+    longFired_ = true;
+    onLongPress(nowMs);
+  } else if (!pressed && pressed_) {
+    pressed_ = false;
+    if (!longFired_ && nowMs - pressStartMs_ <= kShortPressMaxMs) onShortPress(nowMs);
+  }
+  if (selecting_ && nowMs - lastInteractionMs_ > kSelectTimeoutMs) selecting_ = false;
+}
+
+void ReceiverController::onShortPress(std::uint32_t nowMs) {
+  lastInteractionMs_ = nowMs;
+  if (selecting_) {
+    candidate_ = candidate_ >= kMaxReceivers ? 1 : static_cast<ReceiverId>(candidate_ + 1);
+    return;
+  }
+  // Cycle the front LED brightness.
+  std::size_t next = 0;
+  for (std::size_t i = 0; i < 3; ++i) {
+    if (settings_.brightness < kBrightnessLevels[i]) {
+      next = i;
+      break;
+    }
+    next = 0;
+  }
+  settings_.brightness = kBrightnessLevels[next];
+  settingsChanged_ = true;
+}
+
+void ReceiverController::onLongPress(std::uint32_t nowMs) {
+  lastInteractionMs_ = nowMs;
+  if (!selecting_) {
+    selecting_ = true;
+    candidate_ = isValidReceiverId(settings_.id) ? settings_.id : 1;
+    return;
+  }
+  selecting_ = false;
+  if (settings_.id != candidate_) {
+    settings_.id = candidate_;
+    settingsChanged_ = true;
+    nextStatusMs_ = nowMs;
+  }
+}
+
+void ReceiverController::setBattery(std::uint16_t millivolts, bool usbPower) {
+  batteryMv_ = millivolts;
+  usbPower_ = usbPower;
+}
+
+IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
+  IndicatorInput in;
+  in.nowMs = nowMs;
+  in.linkAlive = link_.linkAlive(nowMs);
+  in.sourceConnected = haveFrame_ && lastFrame_.sourceConnected();
+  in.state = haveFrame_ ? lastFrame_.stateFor(settings_.id) : TallyState::Off;
+  in.identify = identifying_ && static_cast<std::int32_t>(identifyUntil_ - nowMs) > 0;
+  in.frontShowsPreview = settings_.frontShowsPreview;
+  IndicatorOutput out = indicatorFor(in);
+  if (selecting_) out.front = color::kOff;  // never show tally while choosing
+  return out;
+}
+
+DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
+  DisplayModel d;
+  d.id = selecting_ ? candidate_ : settings_.id;
+  d.mode = selecting_ ? DisplayModel::Mode::SelectId
+           : !link_.linkAlive(nowMs) ? DisplayModel::Mode::NoSignal
+                                     : DisplayModel::Mode::Normal;
+  d.idBlink = selecting_ && (nowMs % 600) < 300;
+  d.state = haveFrame_ ? lastFrame_.stateFor(settings_.id) : TallyState::Off;
+  d.sourceConnected = haveFrame_ && lastFrame_.sourceConnected();
+  d.batteryPercent = batteryMv_ ? batteryPercentFromMillivolts(batteryMv_) : 255;
+  d.usbPower = usbPower_;
+  d.rssi = rssi_;
+  d.brightness = settings_.brightness;
+  return d;
+}
+
+std::size_t ReceiverController::pollStatus(std::uint32_t nowMs, std::uint8_t* out,
+                                           std::size_t capacity) {
+  if (!statusStarted_) {
+    statusStarted_ = true;
+    // Spread receivers over the interval so they don't all send at once.
+    nextStatusMs_ = nowMs + (mac_[5] * 7u) % kStatusIntervalMs;
+  }
+  if (static_cast<std::int32_t>(nowMs - nextStatusMs_) < 0) return 0;
+  nextStatusMs_ = nowMs + kStatusIntervalMs;
+
+  StatusFrame s;
+  s.header.networkId = settings_.networkId;
+  s.header.sequence = ++statusSequence_;
+  s.receiverId = settings_.id;
+  s.batteryMillivolts = batteryMv_;
+  s.batteryPercent = batteryMv_ ? batteryPercentFromMillivolts(batteryMv_) : 255;
+  s.rssi = rssi_;
+  s.flags = usbPower_ ? StatusFrame::kFlagUsbPower : 0;
+  if (link_.lostFrames() != lostAtLastStatus_ || !link_.linkAlive(nowMs)) {
+    s.flags |= StatusFrame::kFlagLinkLost;
+  }
+  lostAtLastStatus_ = link_.lostFrames();
+  s.firmwareVersion = kFirmwareVersion;
+  s.brightness = settings_.brightness;
+  return encode(s, out, capacity);
+}
+
+}  // namespace tally
