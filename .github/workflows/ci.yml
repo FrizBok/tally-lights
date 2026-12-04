@@ -26,6 +26,7 @@ jobs:
   firmware:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         env: [bridge, receiver, native]
     steps:

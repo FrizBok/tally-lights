@@ -4,6 +4,8 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 
+#include <cstring>
+
 namespace espnow_link {
 namespace {
 
