@@ -1,0 +1,5 @@
+{
+  "name": "tally_core",
+  "version": "0.1.0",
+  "description": "Hardware independent tally logic shared by bridge and receiver (C++17)"
+}
