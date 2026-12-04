@@ -12,6 +12,8 @@ Stored load() {
     s.settings.brightness = p.getUChar("bright", s.settings.brightness);
     s.settings.frontShowsPreview = p.getBool("frontpvw", false);
     s.settings.networkId = p.getUShort("network", 1);
+    s.settings.powerMode = static_cast<tally::PowerMode>(p.getUChar("power", 0));
+    s.settings.packMinutes = p.getUShort("packmin", s.settings.packMinutes);
     s.channel = p.getUChar("channel", 1);
     p.end();
   }
@@ -25,6 +27,8 @@ void save(const Stored& s) {
   p.putUChar("bright", s.settings.brightness);
   p.putBool("frontpvw", s.settings.frontShowsPreview);
   p.putUShort("network", s.settings.networkId);
+  p.putUChar("power", static_cast<std::uint8_t>(s.settings.powerMode));
+  p.putUShort("packmin", s.settings.packMinutes);
   p.putUChar("channel", s.channel);
   p.end();
 }

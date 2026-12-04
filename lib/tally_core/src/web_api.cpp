@@ -42,6 +42,8 @@ std::string statusJson(const BridgeStatus& s, const BridgeConfig& config) {
       o["batteryMv"] = r.batteryMillivolts;
       if (r.batteryPercent <= 100) o["batteryPercent"] = r.batteryPercent;
       o["usb"] = (r.flags & StatusFrame::kFlagUsbPower) != 0;
+      o["power"] = (r.flags & StatusFrame::kFlagUsbPack) ? "pack" : "battery";
+      o["onBuffer"] = (r.flags & StatusFrame::kFlagOnBuffer) != 0;
       o["rssiRx"] = r.rssiAtReceiver;
       o["rssiTx"] = r.rssiAtBridge;
       o["linkIssues"] = (r.flags & StatusFrame::kFlagLinkLost) != 0;

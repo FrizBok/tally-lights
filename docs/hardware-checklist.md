@@ -36,3 +36,15 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Display bei Sonnenlicht ablesbar
 - [ ] Tausch im Betrieb: Empfänger ausschalten, Ersatzgerät ohne Nummer einschalten, in der Weboberfläche „Ersetzt Nr. X“; Ersatzgerät zeigt innerhalb 1 s das richtige Tally
 - [ ] Nummer per Weboberfläche ändern kommt beim ersten Versuch an (Befehle sind unbestätigt, 3× gesendet)
+
+## Empfänger Variante B (AA-Pack)
+
+- [ ] Selbst gebautes 2 × AA-Pack liefert 5 V bei 300 mA bis die Zellen leer sind, ohne Abschalten
+- [ ] Laufzeit je Zelltyp messen und `packtime`-Standard anpassen (Annahme: NiMH 5 h)
+- [ ] Pufferzeit messen: Pack ziehen, Tally rot, Zeit bis LED aus und bis Neustart (Annahme 35 s / 100 s)
+- [ ] Restzeit-Anzeige „PUFFER“ gegen Stoppuhr; Last-Annahmen 0,6 W / 0,4 W in `pack_power.h` korrigieren
+- [ ] Packwechsel unter 10 s ohne Flackern und ohne Neustart
+- [ ] WS2812 bei 3,8–4,8 V Versorgung mit 3,3-V-Datenleitung: keine Fehlfarben
+- [ ] Einstecken bei leerem Kondensator: kein Spannungseinbruch am Pack, Lader begrenzt auf 150 mA
+- [ ] Tiefschlaf unter 2,0 V und Wiederanlauf nach Einstecken
+- [ ] ADC-Schwellen: USB 4,3 V und Kondensator 3,8 V / 2,0 V gegen Multimeter
