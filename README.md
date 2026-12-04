@@ -15,8 +15,8 @@ Firmware.
 | --- | --- | --- |
 | 1 | Grundgerüst, Funkprotokoll, gemeinsame Logik, Tests, CI | fertig |
 | 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren, Konsole | fertig |
-| 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | in Arbeit |
-| 4 | Weboberfläche, Konfiguration, Anleitung | geplant |
+| 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | fertig |
+| 4 | Weboberfläche, Inbetriebnahme | in Arbeit |
 
 ## Aufbau
 
@@ -29,7 +29,8 @@ src/common/       ESP-NOW-Anbindung, von beiden genutzt
 test/             Unit-Tests für tally_core, laufen auf dem PC
 tools/sim/        Simulatoren für ATEM, vMix und OBS + Ende-zu-Ende-Tests
 tools/host_bridge PC-Version der Quellen-Anbindung (für Simulatoren und echte Mischer)
-docs/             Protokoll und Prüfliste für den Hardwaretest
+web/              Weboberfläche der Bridge (wird in die Firmware eingebettet)
+docs/             Protokoll, Empfänger, Inbetriebnahme, Prüfliste
 ```
 
 ## Bauen und testen
@@ -51,10 +52,30 @@ cmake -B build && cmake --build build && ctest --test-dir build
 
 GitHub Actions baut bei jedem Push beide Firmwares und führt alle Tests aus.
 
-## Bridge einrichten (serielle Konsole)
+## Bridge einrichten
 
-Bis die Weboberfläche fertig ist, wird die Bridge über die serielle Konsole
-eingestellt (`pio device monitor -e bridge`, 115200 Baud). Beispiel:
+### Weboberfläche
+
+Die Bridge holt sich per DHCP eine Adresse im Regienetz; sie steht in der
+seriellen Konsole unter `status`. Im Browser `http://<adresse>/` öffnen:
+
+- **Live-Tally** aller 40 Plätze
+- **Empfänger** mit Akku, Signal in beide Richtungen, Firmware; „Blinken“ lässt
+  einen Empfänger zur Identifikation weiß blinken
+- **Einstellungen**: Quelle (ATEM, vMix, OBS) mit Adresse, Port und
+  OBS-Passwort, Netz-ID, Funkkanal und pro Empfänger die Zuordnung
+  (Eingang mit Haupt-M/E, M/E oder Aux; bei OBS eine oder mehrere Szenen).
+  „Speichern“ übernimmt alles sofort und dauerhaft.
+
+![Weboberfläche](docs/img/web-ui.png)
+
+Die Seite liegt in `web/index.html`. Zum Bearbeiten ohne Hardware:
+`python3 tools/web_preview.py` und `http://localhost:8080` öffnen.
+
+### Serielle Konsole
+
+Alles lässt sich auch über die serielle Konsole einstellen
+(`pio device monitor -e bridge`, 115200 Baud). Beispiel:
 
 ```
 source atem 192.168.10.240        # oder: source vmix <ip> / source obs <ip>
@@ -76,6 +97,7 @@ Siehe [Simulatoren](docs/simulators.md).
 ## Dokumentation
 
 - [Funkprotokoll](docs/protocol.md)
+- [Inbetriebnahme Schritt für Schritt](docs/setup.md)
 - [Empfänger: Verdrahtung und Bedienung](docs/receiver.md)
 - [Simulatoren](docs/simulators.md)
 - [Prüfliste für den ersten Hardwaretest](docs/hardware-checklist.md)

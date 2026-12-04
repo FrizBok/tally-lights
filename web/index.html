@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tally Bridge</title>
+<style>
+  :root { --bg:#111418; --panel:#1b2027; --line:#2c333d; --text:#e8ebef; --muted:#8b95a3;
+          --pgm:#e5322d; --pvw:#1fb35a; --warn:#f0a020; --accent:#4c8dff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center;
+           padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0 12px 0 0; }
+  .pill { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .dot.ok { background:var(--pvw); } .dot.bad { background:var(--pgm); } .dot.warn { background:var(--warn); }
+  main { padding:16px 20px 40px; max-width:1100px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:28px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:8px; }
+  .slot { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 0;
+          text-align:center; font-size:22px; font-weight:700; }
+  .slot small { display:block; font-size:11px; font-weight:400; color:var(--muted); }
+  .slot.program { background:var(--pgm); border-color:var(--pgm); }
+  .slot.preview { background:var(--pvw); border-color:var(--pvw); }
+  .slot.program small, .slot.preview small { color:#fff; }
+  .slot.unused { opacity:.35; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border-radius:8px; overflow:hidden; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { font-weight:500; color:var(--muted); font-size:13px; }
+  tr:last-child td { border-bottom:none; }
+  .num { font-variant-numeric:tabular-nums; }
+  .bad { color:var(--pgm); } .warn { color:var(--warn); } .muted { color:var(--muted); }
+  .scroll { overflow-x:auto; }
+  form.card, .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  input, select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px;
+                  padding:6px 8px; font:inherit; }
+  input.short { width:70px; } input.mid { width:160px; } input.wide { width:260px; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:7px 14px;
+           font:inherit; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); padding:4px 10px; }
+  #msg { margin-left:12px; color:var(--muted); }
+  #msg.error { color:var(--pgm); }
+  .hint { color:var(--muted); font-size:13px; margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tally Bridge</h1>
+  <span class="pill"><span class="dot" id="dotSource"></span><span id="txtSource">Quelle …</span></span>
+  <span class="pill"><span class="dot" id="dotEth"></span><span id="txtEth">Ethernet …</span></span>
+  <span class="pill"><span class="dot" id="dotRadio"></span><span id="txtRadio">Funk …</span></span>
+  <span class="pill muted" id="txtFw"></span>
+</header>
+<main>
+  <h2>Live-Tally</h2>
+  <div class="grid" id="tally"></div>
+
+  <h2>Empfänger</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Nr.</th><th>Akku</th><th>Signal Empf./Bridge</th><th>Helligkeit</th><th>Firmware</th>
+      <th>Zuletzt</th><th>MAC</th><th></th></tr></thead>
+    <tbody id="receivers"><tr><td colspan="8" class="muted">Noch kein Empfänger gehört.</td></tr></tbody>
+  </table></div>
+
+  <h2>Einstellungen</h2>
+  <form class="card" id="settings" onsubmit="return save(event)">
+    <div class="row">
+      <label>Quelle
+        <select id="srcType" onchange="typeChanged()">
+          <option value="none">keine</option><option value="atem">ATEM</option>
+          <option value="vmix">vMix</option><option value="obs">OBS</option>
+        </select></label>
+      <label>Adresse<input id="srcHost" class="mid" placeholder="192.168.10.240"></label>
+      <label>Port<input id="srcPort" class="short" inputmode="numeric"></label>
+      <label id="pwLabel">OBS-Passwort<input id="srcPassword" class="mid" type="password"
+        placeholder="unverändert"></label>
+      <label>Netz-ID<input id="network" class="short" inputmode="numeric"></label>
+      <label>Funkkanal<select id="channel"></select></label>
+    </div>
+    <p class="hint" id="slotHint"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Empfänger</th><th>Folgt</th><th>Eingang / Szenen</th><th>Bus</th></tr></thead>
+      <tbody id="slots"></tbody>
+    </table></div>
+    <p class="row" style="margin-top:14px">
+      <button type="submit">Speichern</button><span id="msg"></span>
+    </p>
+  </form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let config = null;
+
+function dot(el, cls) { el.className = 'dot ' + (cls || ''); }
+
+async function refresh() {
+  let s;
+  try { s = await (await fetch('/api/status')).json(); }
+  catch (e) { dot($('dotSource'), 'bad'); $('txtSource').textContent = 'Bridge nicht erreichbar'; return; }
+  dot($('dotSource'), s.source.connected ? 'ok' : (s.source.type === 'none' ? '' : 'bad'));
+  $('txtSource').textContent = s.source.status;
+  dot($('dotEth'), /^\d/.test(s.ethernet) ? 'ok' : 'bad');
+  $('txtEth').textContent = 'Ethernet ' + s.ethernet;
+  dot($('dotRadio'), s.radio.ok ? 'ok' : 'bad');
+  $('txtRadio').textContent = 'Funk Kanal ' + s.radio.channel + ', Netz ' + s.radio.network;
+  $('txtFw').textContent = 'Firmware ' + s.firmware;
+
+  const used = config ? config.slots.map(x => x.kind !== 'none') : s.tally.map(() => true);
+  $('tally').innerHTML = s.tally.map((t, i) =>
+    `<div class="slot ${t !== 'off' ? t : ''} ${used[i] ? '' : 'unused'}">${i + 1}` +
+    `<small>${t === 'program' ? 'PGM' : t === 'preview' ? 'PVW' : '&nbsp;'}</small></div>`).join('');
+
+  const rows = s.receivers.slice().sort((a, b) => (a.id || 99) - (b.id || 99)).map(r => {
+    const batt = r.batteryPercent === undefined ? '?' : r.batteryPercent + ' %';
+    const battCls = r.batteryPercent !== undefined && r.batteryPercent < 20 ? 'bad' : '';
+    const sigCls = Math.min(r.rssiRx, r.rssiTx) < -85 ? 'warn' : '';
+    const id = r.id ? r.id : '–';
+    return `<tr class="${r.online ? '' : 'muted'}">
+      <td class="num"><b>${id}</b>${r.duplicate ? ' <span class="bad">doppelt!</span>' : ''}</td>
+      <td class="num ${battCls}">${batt}${r.usb ? ' · USB' : ''}</td>
+      <td class="num ${sigCls}">${r.rssiRx} / ${r.rssiTx} dBm${r.linkIssues ? ' <span class="warn">Aussetzer</span>' : ''}</td>
+      <td class="num">${Math.round(r.brightness / 2.55)} %</td>
+      <td>${r.firmware}</td>
+      <td class="num">${r.online ? 'vor ' + r.seenAgo + ' s' : '<span class="bad">offline</span>'}</td>
+      <td class="muted">${r.mac}</td>
+      <td>${r.id ? `<button class="ghost" type="button" onclick="identify(${r.id})">Blinken</button>` : ''}</td>
+    </tr>`;
+  });
+  if (rows.length) $('receivers').innerHTML = rows.join('');
+}
+
+async function identify(id) {
+  await fetch('/api/command', {method: 'POST', body: 'identify ' + id});
+}
+
+function slotRow(s) {
+  const type = $('srcType').value;
+  const kinds = type === 'obs' ? [['none', 'nichts'], ['scene', 'Szenen']]
+                               : [['none', 'nichts'], ['input', 'Eingang']];
+  let kind = s.kind;
+  if (!kinds.some(k => k[0] === kind)) kind = kinds[1][0];
+  const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
+  const kindSel = `<select data-f="kind">${kinds.map(k => opt(k[0], k[1], kind)).join('')}</select>`;
+  let value = '', bus = '';
+  if (kind === 'input') {
+    value = `<input data-f="input" class="short" inputmode="numeric" value="${s.input || s.slot}">`;
+    if (type === 'atem') {
+      const b = s.bus || 'main';
+      bus = `<select data-f="bus">${opt('main', 'Haupt-M/E', b)}${opt('me', 'M/E', b)}${opt('aux', 'Aux', b)}</select>
+             <input data-f="index" class="short" inputmode="numeric" value="${s.index || 1}"
+               ${b === 'main' ? 'style="visibility:hidden"' : ''}>`;
+    }
+  } else if (kind === 'scene') {
+    const scenes = (s.scenes || []).join(' | ');
+    value = `<input data-f="scenes" class="wide" placeholder="Cam ${s.slot} | Cam ${s.slot} nah" value="${scenes.replace(/"/g, '&quot;')}">`;
+  }
+  return `<tr data-slot="${s.slot}"><td class="num"><b>${s.slot}</b></td><td>${kindSel}</td><td>${value}</td><td>${bus}</td></tr>`;
+}
+
+function readSlots() {
+  return [...$('slots').querySelectorAll('tr')].map(tr => {
+    const get = f => { const el = tr.querySelector(`[data-f="${f}"]`); return el ? el.value.trim() : undefined; };
+    const s = {slot: +tr.dataset.slot, kind: get('kind'), input: +get('input') || undefined,
+               bus: get('bus'), index: +get('index') || 1};
+    const sc = get('scenes');
+    if (sc !== undefined) s.scenes = sc.split('|').map(x => x.trim()).filter(Boolean);
+    return s;
+  });
+}
+
+function renderSlots() {
+  const slots = $('slots').children.length ? readSlots() : config.slots;
+  $('slots').innerHTML = slots.map(slotRow).join('');
+  $('slots').querySelectorAll('select').forEach(el => el.onchange = renderSlots);
+  const type = $('srcType').value;
+  $('pwLabel').style.display = type === 'obs' ? '' : 'none';
+  $('slotHint').textContent = type === 'obs'
+    ? 'OBS: Ein Empfänger leuchtet rot, wenn eine seiner Szenen im Programm ist, grün in der Vorschau (Studio-Modus). Mehrere Szenen mit | trennen.'
+    : type === 'atem'
+    ? 'ATEM: Haupt-M/E nutzt das Tally des Mischers (inkl. Keyer). Bei M/E oder Aux die Nummer angeben; Aux kennt nur Rot.'
+    : 'Eingangsnummer wie im Mischer.';
+}
+
+const DEFAULT_PORTS = {atem: 9910, vmix: 8099, obs: 4455, none: ''};
+
+function typeChanged() {
+  const port = $('srcPort').value.trim();
+  if (port === '' || Object.values(DEFAULT_PORTS).map(String).includes(port)) {
+    $('srcPort').value = DEFAULT_PORTS[$('srcType').value];
+  }
+  renderSlots();
+}
+
+async function loadConfig() {
+  config = await (await fetch('/api/config')).json();
+  $('srcType').value = config.source.type;
+  $('srcHost').value = config.source.host;
+  $('srcPort').value = config.source.type === 'none' ? '' : config.source.port;
+  $('srcPassword').placeholder = config.source.hasPassword ? 'unverändert' : 'kein Passwort';
+  $('network').value = config.network;
+  $('channel').innerHTML = Array.from({length: 13}, (_, i) =>
+    `<option ${i + 1 === config.channel ? 'selected' : ''}>${i + 1}</option>`).join('');
+  $('slots').innerHTML = '';
+  renderSlots();
+}
+
+function toLines() {
+  const type = $('srcType').value, lines = [];
+  if (type === 'none') lines.push('source none');
+  else lines.push(`source ${type} ${$('srcHost').value.trim()} ${$('srcPort').value.trim()}`.trim());
+  if ($('srcPassword').value) lines.push('password ' + $('srcPassword').value);
+  lines.push('network ' + $('network').value.trim(), 'channel ' + $('channel').value);
+  for (const s of readSlots()) {
+    if (s.kind === 'input' && s.input) {
+      let l = `assign ${s.slot} input ${s.input}`;
+      if (s.bus === 'me' || s.bus === 'aux') l += ` ${s.bus} ${s.index}`;
+      lines.push(l);
+    } else if (s.kind === 'scene' && s.scenes && s.scenes.length) {
+      lines.push(`assign ${s.slot} scene ${s.scenes.join('|')}`);
+    } else {
+      lines.push('unassign ' + s.slot);
+    }
+  }
+  return lines.join('\n');
+}
+
+async function save(ev) {
+  ev.preventDefault();
+  const msg = $('msg');
+  msg.className = ''; msg.textContent = 'Speichere …';
+  try {
+    const r = await (await fetch('/api/config', {method: 'POST', body: toLines()})).json();
+    if (r.errors.length) {
+      msg.className = 'error'; msg.textContent = r.errors.join('; ');
+    } else {
+      msg.textContent = 'Gespeichert.';
+      $('srcPassword').value = '';
+      await loadConfig();
+    }
+  } catch (e) { msg.className = 'error'; msg.textContent = 'Fehler beim Speichern.'; }
+  return false;
+}
+
+loadConfig().then(refresh);
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

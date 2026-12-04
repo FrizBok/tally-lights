@@ -12,6 +12,8 @@
 #include <ETH.h>
 
 #include <cstdio>
+#include <string>
+#include <vector>
 
 #include <tally_core.h>
 
@@ -19,6 +21,7 @@
 #include "console.h"
 #include "settings.h"
 #include "source_runner.h"
+#include "web_ui.h"
 
 namespace {
 
@@ -32,13 +35,6 @@ tally::TxScheduler scheduler;
 tally::ReceiverRegistry receivers;
 bool radioOk = false;
 std::uint16_t commandSequence = 0;
-
-std::string macToString(const tally::MacAddress& m) {
-  char buf[18];
-  std::snprintf(buf, sizeof buf, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4],
-                m[5]);
-  return buf;
-}
 
 void printTally() {
   Serial.print(frame.sourceConnected() ? "tally:" : "tally: (source disconnected)");
@@ -89,7 +85,7 @@ void printReceivers() {
   for (const auto& r : receivers.all()) {
     const bool duplicate = tally::isValidReceiverId(r.id) && receivers.withId(r.id, now).size() > 1;
     Serial.printf("%-5s %s  %4umV %3u%%%s %4d/%4d dBm  %u.%u  %lus ago%s%s\n",
-                  r.id ? std::to_string(r.id).c_str() : "--", macToString(r.mac).c_str(),
+                  r.id ? std::to_string(r.id).c_str() : "--", tally::macToString(r.mac).c_str(),
                   r.batteryMillivolts, r.batteryPercent == 255 ? 0 : r.batteryPercent,
                   (r.flags & tally::StatusFrame::kFlagUsbPower) ? " USB" : "    ",
                   r.rssiAtReceiver, r.rssiAtBridge, r.firmwareVersion >> 8,
@@ -149,6 +145,66 @@ bool handleReceiverCommand(const std::string& line) {
   return true;
 }
 
+// Applies a configuration line with its side effects (reconnect, radio).
+std::string applyLine(const std::string& line) {
+  const std::string error = tally::applyConfigLine(config, line);
+  if (!error.empty()) return error;
+  frame.header.networkId = config.networkId;
+  return std::string();
+}
+
+// Called after a batch of configuration changes.
+void configChanged(const tally::SourceConfig& previousSource, std::uint8_t previousChannel) {
+  const tally::SourceConfig& now = config.source;
+  if (now.type != previousSource.type || now.host != previousSource.host ||
+      now.port != previousSource.port || now.password != previousSource.password) {
+    source.configure(now);
+  }
+  if (config.channel != previousChannel) espnow_link::setChannel(config.channel);
+  recompute();
+}
+
+std::string ethernetText() {
+  if (ETH.hasIP()) return ETH.localIP().toString().c_str();
+  return ETH.linkUp() ? "ohne IP" : "kein Kabel";
+}
+
+std::string statusJson() {
+  tally::BridgeStatus s;
+  s.firmware = std::to_string(tally::kFirmwareMajor) + "." + std::to_string(tally::kFirmwareMinor);
+  s.ethernet = ethernetText();
+  s.sourceStatus = source.statusLine();
+  s.sourceConnected = snapshot.connected;
+  s.radioOk = radioOk;
+  s.uptimeMs = millis();
+  s.frame = &frame;
+  s.receivers = &receivers;
+  return tally::statusJson(s, config);
+}
+
+std::vector<std::string> applyWebConfig(const std::string& body) {
+  // Validate on a copy first so a bad line changes nothing.
+  tally::BridgeConfig candidate = config;
+  std::vector<std::string> errors;
+  std::size_t start = 0;
+  while (start <= body.size()) {
+    std::size_t end = body.find('\n', start);
+    if (end == std::string::npos) end = body.size();
+    const std::string line = body.substr(start, end - start);
+    const std::string e = tally::applyConfigLine(candidate, line);
+    if (!e.empty()) errors.push_back(line + ": " + e);
+    start = end + 1;
+  }
+  if (!errors.empty()) return errors;
+  const tally::SourceConfig previousSource = config.source;
+  const std::uint8_t previousChannel = config.channel;
+  config = candidate;
+  frame.header.networkId = config.networkId;
+  configChanged(previousSource, previousChannel);
+  if (!settings::save(config)) errors.push_back("saving to flash failed");
+  return errors;
+}
+
 void handleLine(const std::string& line) {
   if (line == "help") {
     Serial.println(
@@ -174,17 +230,14 @@ void handleLine(const std::string& line) {
   } else if (handleReceiverCommand(line)) {
     // handled
   } else {
-    const std::string error = tally::applyConfigLine(config, line);
+    const tally::SourceConfig previousSource = config.source;
+    const std::uint8_t previousChannel = config.channel;
+    const std::string error = applyLine(line);
     if (!error.empty()) {
       Serial.printf("error: %s\n", error.c_str());
       return;
     }
-    if (line.rfind("source", 0) == 0 || line.rfind("password", 0) == 0) {
-      source.configure(config.source);
-    }
-    if (line.rfind("channel", 0) == 0) espnow_link::setChannel(config.channel);
-    frame.header.networkId = config.networkId;
-    recompute();
+    configChanged(previousSource, previousChannel);
     Serial.println("ok (type 'save' to keep after restart)");
   }
 }
@@ -207,11 +260,14 @@ void setup() {
   if (!radioOk) Serial.println("ERROR: ESP-NOW radio failed to start");
   source.begin();
   source.configure(config.source);
+  web_ui::begin({statusJson, [] { return tally::configJson(config); }, applyWebConfig,
+                 handleReceiverCommand});
   Serial.println("type 'help' for commands");
 }
 
 void loop() {
   console.poll();
+  web_ui::poll();
   if (source.fetch(snapshotVersion, snapshot)) recompute();
 
   const std::uint32_t now = millis();
