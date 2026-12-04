@@ -1,5 +1,8 @@
 {
   "name": "tally_core",
-  "version": "0.1.0",
-  "description": "Hardware independent tally logic shared by bridge and receiver (C++17)"
+  "version": "0.2.0",
+  "description": "Hardware independent tally logic shared by bridge and receiver (C++17)",
+  "dependencies": {
+    "bblanchon/ArduinoJson": "^7.4.3"
+  }
 }

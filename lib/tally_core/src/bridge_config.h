@@ -1,0 +1,61 @@
+// Bridge configuration and its text form.
+//
+// The configuration is stored and edited as plain command lines, one per
+// line. The same commands work on the serial console, so the bridge can be
+// set up before the web interface exists:
+//
+//   source atem 192.168.10.240          source type, host, optional port
+//   source obs 192.168.10.5 4455
+//   password secret words               OBS websocket password (rest of line)
+//   network 1                           radio network id (1..65535)
+//   channel 6                           radio channel (1..13)
+//   assign 3 input 3                    slot 3 follows input 3, main tally
+//   assign 3 input 5 me 2               ... program/preview of M/E 2
+//   assign 3 input 5 aux 1              ... program when on Aux 1
+//   assign 3 scene Cam 3|Cam 3 close    ... OBS scenes, separated by '|'
+//   unassign 3
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+#include "sources/source_session.h"
+#include "tally_mapping.h"
+
+namespace tally {
+
+struct SourceConfig {
+  SourceType type = SourceType::None;
+  std::string host;
+  std::uint16_t port = 0;  // 0 = protocol default
+  std::string password;
+
+  std::uint16_t effectivePort() const { return port != 0 ? port : defaultPort(type); }
+};
+
+struct BridgeConfig {
+  SourceConfig source;
+  std::uint16_t networkId = 1;
+  std::uint8_t channel = 1;
+  AssignmentTable assignments;
+
+  // Slot n follows input n on the main tally.
+  static BridgeConfig defaults();
+};
+
+// Applies one command line. Returns an empty string on success or an error
+// message in English for the console.
+std::string applyConfigLine(BridgeConfig& config, const std::string& line);
+
+// Applies many lines (separated by '\n'). Bad lines are skipped; returns the
+// number of lines that failed.
+int applyConfigText(BridgeConfig& config, const std::string& text);
+
+// Writes the configuration as command lines that applyConfigText() reads
+// back into an equal configuration.
+std::string serializeConfig(const BridgeConfig& config);
+
+// One line describing an assignment, e.g. "input 5 me 2".
+std::string describeAssignment(const Assignment& a);
+
+}  // namespace tally

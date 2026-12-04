@@ -15,6 +15,13 @@ jobs:
         run: cmake --build build -j
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Simulator end-to-end tests
+        run: |
+          pip install pytest websockets
+          pytest -v tools/sim
 
   firmware:
     runs-on: ubuntu-latest
