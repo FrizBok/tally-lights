@@ -1,7 +1,8 @@
 # Station bauen: Lochraster, Verdrahtung, Einbau
 
 Bauanleitung für die Station im flachen Gehäuse (170 × 130 × 40 mm, Entwurf
-mit Explosionszeichnung und Maßen im Gehäuse-Artefakt). Bedienung, Pinbelegung
+mit Explosionszeichnung und Maßen im Gehäuse-Artefakt). Druckdateien,
+Druckhinweise und Einsätze: [hardware/gehaeuse](../hardware/gehaeuse/README.md). Bedienung, Pinbelegung
 und Firmware-Einstellungen stehen in [station.md](station.md).
 
 ## Aufbau in Kürze
@@ -9,7 +10,7 @@ und Firmware-Einstellungen stehen in [station.md](station.md).
 - **Frontblende:** Display-Modul in zwei senkrechten Führungsnuten hinter dem
   Fenster, Ringtaster (12 mm, tastend) mit Mutter, Loch für den Drehgeber.
 - **Bedienplatine:** Lochraster 61 × 30,5 mm (24 × 12 Löcher), steht in zwei
-  **Führungsnuten** (Säulen 5 × 6,6 mm, Nut 1,8 × 2 mm, 16,5 mm hinter der
+  **Führungsnuten** (Säulen 5 × 6,6 mm, Nut 1,8 × 2 mm, 13,5 mm hinter der
   Front). Drehgeber vorne, alles andere hinten. Eine Rippe im Deckel hält sie
   unten.
 - **Olimex:** auf 4 Domen, RJ45 bündig hinten, beginnt 30 mm hinter der Front.
@@ -43,7 +44,7 @@ Liste der Verbindungen; die Zeichnung zeigt die Lage.
 
 | Bauteil | Wert | Hinweis |
 | --- | --- | --- |
-| J1 | Wannenstecker 2×5 | Flachband zur UEXT-Buchse, Nase nach oben, Pin 1 oben rechts (von vorne) |
+| J1 | Wannenstecker 2×5, gerade, RM 2,54, THT (z. B. ASSMANN AWH 10G-0202-T) | Flachband zur UEXT-Buchse, Nase nach oben, Pin 1 oben rechts (von vorne) |
 | J2 | Stiftleiste 1×8 | Display: GND, VCC, SCL, SDA, RES, DC, CS, BLK |
 | J3 | Stiftleiste 1×4 | Ringtaster: C, NO, +, − |
 | J4 | Stiftleiste 1×2 | 5 V und BLK von der Olimex |
@@ -82,7 +83,7 @@ Rad falsch herum, A und B tauschen.
 
 | Kabel | von | nach | Farben | Länge | Hinweis |
 | --- | --- | --- | --- | --- | --- |
-| Flachband 10-pol., 2 × IDC-Buchse 2×5 | Olimex UEXT | J1 | grau, rote Ader = Pin 1 | 150 mm | Pin 1 an beiden Enden auf derselben Seite (Dreieck am Stecker) |
+| Flachband 10-pol., 2 × IDC-Buchse 2×5 (Olimex CABLE-IDC10-15cm) | Olimex UEXT | J1 | grau, rote Ader = Pin 1 | 150 mm | Pin 1 an beiden Enden auf derselben Seite (Dreieck am Stecker) |
 | Display-Kabel 8-adrig, Dupont Buchse–Buchse | J2 | Display-Modul | GND schwarz, VCC rot, SCL gelb, SDA grün, RES weiß, DC blau, CS grau, BLK violett | 100 mm | am Modul nach dessen Beschriftung stecken, die Reihenfolge der Pins ist je Modul anders |
 | Ringtaster, 4 Litzen mit 1×4-Dupontbuchse | Taster-Fahnen | J3 | C schwarz, NO braun, + rot, − blau | 120 mm | an die Fahnen löten, Schrumpfschlauch; C/NO/+/− steht am Taster |
 | 5 V | Olimex EXT1 Pin 1 (+5V) | J4 5V | rot | 150 mm | 1-pol. Stift einlöten oder Draht direkt |
@@ -107,7 +108,7 @@ einen einzelnen Stift einlöten oder den Draht direkt anlöten. EXT1 Pin 1 ist
 
 ## Einbaureihenfolge
 
-1. Drucken: Bodenwanne, Deckel und Frontblende. Einschmelzmuttern setzen: 4 × M3 in die Domen der Olimex (Bohrbild an der Platine abnehmen), 4 × M3 für den Deckel, 2 × M3 vorne für die Blende, 4 × M3 in die Seitenbossen für die Rackohren (auch wenn sie erst später kommen).
+1. Drucken: Wanne, Haube und Frontblende ([Druckdateien](../hardware/gehaeuse/README.md)). Einschmelzmuttern setzen: 4 × M3 in die Domen der Olimex (Bohrbild an der Platine abnehmen und `OLI_HOLES` vor dem Druck anpassen), 4 × M3 unten in die Säulen der Haube, 2 × M3 unten in die Blende, 4 × M3 in die Seitenbossen für die Rackohren (auch wenn sie erst später kommen).
 2. Lochraster auf 24 × 12 Löcher (61 × 30,5 mm) zuschneiden, Kanten glatt feilen und in die zwei Führungsnuten stecken: sie soll leicht gleiten, ohne zu wackeln. Die äußere Lochspalte links und rechts bleibt frei, sie steckt in der Nut.
 3. Bestücken von hinten: J1 (2×5-Wannenstecker, Nase nach oben), J2 (1×8 Stifte), J3 (1×4), J4 (1×2), Q1 (flache Seite nach unten), R1–R3, C1–C3. Lage siehe Layout.
 4. Drehgeber S1 von vorne einsetzen, Welle nach vorne. Die zwei Haltelaschen abkneifen oder die Löcher auf 2 mm aufbohren; er hält über seine Mutter in der Blende.
@@ -124,11 +125,11 @@ einen einzelnen Stift einlöten oder den Draht direkt anlöten. EXT1 Pin 1 ist
 ## Teile zusätzlich zur Station
 
 - Lochrasterplatine 2,54 mm, 1,6 mm, doppelseitig, mindestens 61 × 30,5 mm (24 × 12 Löcher): aus einer Platte 5 × 7 cm oder größer zuschneiden (siehe [Lochrasterplatten kaufen](bauanleitung-empfaenger.md#lochrasterplatten-kaufen)). Die 3 × 7 cm Platte der Empfänger reicht nicht, sie hat nur 10 Reihen.
-- Wannenstecker 2×5, Stiftleisten 1×8, 1×4, 1×2
+- Wannenstecker 2×5 gerade, RM 2,54, THT (z. B. ASSMANN AWH 10G-0202-T oder „Wannenstecker 10-polig gerade“), Stiftleisten 1×8, 1×4, 1×2
 - Drehgeber EC11 mit Taster, Knopf Ø 17 mm für 6-mm-Welle
 - 12-mm-Metalltaster mit LED-Ring, **tastend** (momentary), LED grün 3 V
 - BC547, Widerstände 1 kΩ, 100 Ω, 10 kΩ, Kondensatoren 2 × 100 nF, 10 µF
-- Flachbandkabel 10-polig mit 2 IDC-Buchsen 2×5, ca. 150 mm
+- Flachbandkabel 10-polig mit 2 IDC-Buchsen 2×5, ca. 150 mm: Olimex CABLE-IDC10-15cm (UEXT-Ersatzkabel)
 - Dupont-Kabel 8-adrig Buchse–Buchse ca. 100 mm, 1×4-Dupontbuchse
 - isolierter Schaltdraht 0,14–0,25 mm², Schrumpfschlauch
-- Einschmelzmuttern M3 (14), Schrauben M3 × 8 (14), 4 Gummifüße
+- Einschmelzmuttern M3 (14, bei zwei Stationen im 19″-Rack 2 mehr je Station), Schrauben M3 × 8 (10, davon 2 Senkkopf für die Blende), M3 × 6 (4, Olimex), 4 Gummifüße Ø 12
