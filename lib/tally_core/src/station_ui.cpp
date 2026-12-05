@@ -482,18 +482,18 @@ PowerKey::Event PowerKey::update(bool pressed, std::uint32_t nowMs) {
   return Event::None;
 }
 
-Rgb stationLedColor(const StationView& v, std::uint32_t nowMs) {
-  if (v.standby) return Rgb{100, 0, 0};
-  if (!v.radioOk) return color::kRed;
-  if (v.pairingSeconds > 0) return (nowMs % 500) < 250 ? color::kBlue : color::kOff;
+std::uint8_t stationRingLevel(const StationView& v, std::uint32_t nowMs) {
+  constexpr std::uint8_t kFull = 255, kGlow = 12, kNoSource = 110;
+  if (v.standby) return kGlow;
+  if (!v.radioOk) return (nowMs % 250) < 125 ? kFull : 0;
+  if (v.pairingSeconds > 0) return (nowMs % 500) < 250 ? kFull : 0;
+  bool attention = v.sourceType != SourceType::None && !v.sourceConnected;
   for (const auto& r : v.receivers) {
-    const bool attention = r.onBuffer || (!r.online && isValidReceiverId(r.id)) ||
-                           (r.online && r.batteryPercent <= StationUi::kBatteryWarnPercent);
-    if (attention) return (nowMs % 1000) < 500 ? color::kAmber : color::kOff;
+    attention = attention || r.onBuffer || (!r.online && isValidReceiverId(r.id)) ||
+                (r.online && r.batteryPercent <= StationUi::kBatteryWarnPercent);
   }
-  if (v.sourceType == SourceType::None) return Rgb{40, 40, 40};
-  if (!v.sourceConnected) return (nowMs % 1000) < 500 ? color::kRed : color::kOff;
-  return color::kGreen;
+  if (attention) return (nowMs % 1000) < 500 ? kFull : 0;
+  return v.sourceType == SourceType::None ? kNoSource : kFull;
 }
 
 }  // namespace tally

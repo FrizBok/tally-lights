@@ -27,7 +27,7 @@ neuen Kanal selbst wieder, nach wenigen Sekunden.
 
 1. An der Station im Menü *Pairing starten* wählen (oder
    Weboberfläche → *Pairing starten*, Konsole `pair`). Die Station ist 60 s
-   koppelbar, das Display zählt herunter, der Leuchtring blinkt blau.
+   koppelbar, das Display zählt herunter, der Leuchtring blinkt schnell.
 2. Am Empfänger den **Knopf 5 s halten** (nach 1,5 s erscheint kurz die
    Nummernwahl, einfach weiter halten). Der Empfänger zeigt „PAIRING, Suche
    Station“, hinten blinkt die LED weiß.
@@ -82,17 +82,17 @@ sonst Stationsname und IP.
 - **Funkkanal:** 1 bis 13
 - **Info:** Name, IP, Netz-ID, Kanal, Quelle, Firmware
 
-**Leuchtring am Ein/Aus-Taster** (Status-LED):
+**Leuchtring am Ein/Aus-Taster** (Status-LED, einfarbig grün; was genau
+los ist, steht auf dem Display):
 
-| Farbe | Bedeutung |
+| Ring | Bedeutung |
 | --- | --- |
-| grün | mit dem Mischer verbunden, alles in Ordnung |
-| rot blinkend | Mischer eingestellt, aber nicht verbunden |
-| gelb blinkend | ein Empfänger braucht Aufmerksamkeit (Pack, offline, Akku) |
-| blau blinkend | Pairing offen |
-| rot | Funk ausgefallen |
-| weiß gedimmt | keine Quelle eingestellt |
-| rot gedimmt | Standby |
+| leuchtet | läuft, mit dem Mischer verbunden |
+| leuchtet halb | läuft, keine Quelle eingestellt |
+| blinkt langsam (1 Hz) | bitte aufs Display schauen: Mischer nicht verbunden oder ein Empfänger braucht Aufmerksamkeit (Pack, offline, Akku) |
+| blinkt schnell (2 Hz) | Pairing offen |
+| flackert (4 Hz) | Funk ausgefallen |
+| glimmt schwach | Standby |
 
 **Standby:** Die Station kann sich nicht selbst stromlos schalten (PoE hält
 sie am Leben). Ein/Aus 2 s halten schaltet daher in den Standby: Display
@@ -122,13 +122,18 @@ nichts gelötet werden (Pfostenstecker).
 | UEXT 5 | 16 | Encoder B (interner Pull-up) |
 | UEXT 4 | 36 | Encoder-Taster (nur Eingang, 10-kΩ-Pull-up R37 auf dem Board) |
 | UEXT 10 | 5 | Ein/Aus-Taster (10-kΩ-Pull-up R36 auf dem Board) |
-| UEXT 3 | 4 | Leuchtring: WS2812B, Daten über 330 Ω |
+| UEXT 3 | 4 | LED-Ring des Ein/Aus-Tasters (PWM) über Transistor, siehe unten |
 | EXT2 5 | 33 | Display BLK (Hintergrundbeleuchtung, PWM) |
 | – | 34 | BUT1 auf der Olimex: startet ebenfalls Pairing (Service, im Gehäuse) |
 
 Display-RST über 10 kΩ an 3,3 V und 100 nF an GND (Reset beim Einschalten).
-Die WS2812B braucht 5 V: vom 5-V-Pin der Erweiterungsleiste (bei PoE und USB
-vorhanden), 100 nF direkt an die LED. Pinbelegung, SPI-Modus und Drehung des
+**LED-Ring:** Der Taster hat für die LED eigene Anschlüsse; sie leuchtet
+nur, wenn die Firmware sie einschaltet. Eine „3-V“-LED hat meist keinen
+Vorwiderstand eingebaut, darum: NPN-Transistor BC547 (oder BC337), Basis über
+1 kΩ an GPIO 4, Emitter an GND; LED-Anode über 100 Ω an 5 V (5-V-Pin der
+Erweiterungsleiste, bei PoE und USB vorhanden), Kathode an den Kollektor.
+Das gibt rund 15–20 mA. Zu hell neben den Monitoren: `kRingBrightness` in
+`src/bridge/pins.h` senken. Pinbelegung, SPI-Modus und Drehung des
 Bilds stehen in `src/bridge/pins.h`. Bleibt das Bild schwarz, dort
 `kTftSpiMode` von 3 auf 0 stellen; steht es auf dem Kopf, `kTftRotation` auf 3.
 
@@ -141,7 +146,7 @@ Ohne angeschlossenes Display läuft die Station normal weiter.
 | Farbdisplay | 1,9″ IPS ST7789, 170 × 320, SPI, 8 Pins (GND, VCC, SCL, SDA, RES, DC, CS, BLK) | aktive Fläche ca. 22 × 43 mm, Modul ca. 50 × 28 mm. Varianten ohne CS-Pin gehen auch |
 | Dreh-Drück-Rad | Bourns PEC09 mit Taster (9 mm Gehäuse, z. B. PEC09-2320F-S0015) | deutlich kleiner als die üblichen 12-mm-EC11. Rastung beachten, siehe unten |
 | Knopf für das Rad | Ø 12–15 mm, flach, Rändel | für 6-mm-D-Welle |
-| Ein/Aus mit Leuchtring | Taster Ø 10 mm mit Lichtleiter-Ring, dahinter 1 × WS2812B-2020 | der Ring ist die Status-LED |
+| Ein/Aus mit Leuchtring | 12-mm-Metalltaster mit LED-Ring, **tastend** (momentary, nicht rastend), LED grün 3 V, Sechskantmutter M12 | Einbauloch Ø 12 mm, Frontstärke bis ca. 5 mm, ca. 25 mm Einbautiefe; dazu BC547, 1 kΩ, 100 Ω |
 | Antenne | U.FL-auf-SMA-Pigtail (Schottdurchführung) + 2,4-GHz-Stabantenne 3–5 dBi | ersetzt die beiliegende Klebeantenne, deutlich mehr Reichweite |
 | USB-C | USB-C-Einbaubuchse hinten neben dem RJ45, Winkelkabel (ca. 150 mm) innen zur Micro-USB der Olimex | speist die Station und erlaubt Firmware-Updates ohne Öffnen |
 

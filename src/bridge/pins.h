@@ -14,11 +14,14 @@
 //   5         16    encoder B (internal pull-up)
 //   4         36    encoder push switch (input only, 10k pull-up R37 on the board)
 //   10        5     on/off key (10k pull-up R36 on the board)
-//   3         4     light ring of the on/off key: one WS2812B (5 V, data via 330 Ohm)
+//   3         4     LED ring of the on/off key (PWM): NPN BC547 base via 1k,
+//                   LED from 5 V via 100 Ohm to the collector
 //   EXT2-5    33    display backlight BLK (PWM)
 //   -         34    on-board BUT1 starts pairing (service only, inside the
 //                   case; the front has no pair key, use the menu)
 //
+// On/off key: 12 mm metal push button, momentary (not latching), LED ring
+// with its own pins, 3 V LED without built-in resistor (green).
 // Display CS is tied to GND, its RST to 3.3 V via 10k with 100 nF to GND
 // (reset at power-up). GPIO 12, 17-19, 21-23, 25-27 belong to Ethernet;
 // 35/39 sense power.
@@ -36,7 +39,7 @@ constexpr int kEncoderB = 16;
 constexpr int kEncoderSwitch = 36;
 constexpr int kPowerButton = 5;
 constexpr int kPairButton = 34;
-constexpr int kStatusLed = 4;
+constexpr int kRingLed = 4;
 }  // namespace pins
 
 namespace hw {
@@ -47,7 +50,8 @@ namespace hw {
 constexpr std::uint8_t kEncoderTransitionsPerDetent = 4;
 // Holding the knob this long means "back".
 constexpr std::uint32_t kBackHoldMs = 800;
-constexpr std::uint8_t kStatusLedBrightness = 30;  // indoor, next to monitors
+// LED ring at full: 0..255 PWM. Lower it if the ring dazzles next to monitors.
+constexpr std::uint8_t kRingBrightness = 160;
 
 // 1.9" ST7789 170 x 320. Modules without a CS pin (or CS tied to GND) need
 // SPI mode 3; if the picture stays black, try SPI_MODE0.

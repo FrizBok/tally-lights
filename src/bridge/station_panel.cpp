@@ -2,7 +2,6 @@
 
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
-#include <Adafruit_NeoPixel.h>
 #include <Adafruit_ST7789.h>
 #include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSansBold12pt7b.h>
@@ -21,7 +20,6 @@ namespace {
 // 1.9" IPS, ST7789, 170 x 320, used in landscape (320 x 170). CS is tied to
 // GND on the panel board, reset comes from an RC on the panel's RST pin.
 Adafruit_ST7789 tft(&SPI, -1, pins::kTftDc, -1);
-Adafruit_NeoPixel statusLed(1, pins::kStatusLed, NEO_GRB + NEO_KHZ800);
 
 constexpr int kW = 320;
 constexpr int kH = 170;
@@ -306,10 +304,9 @@ void begin() {
   attachInterrupt(digitalPinToInterrupt(pins::kEncoderA), onEncoder, CHANGE);
   attachInterrupt(digitalPinToInterrupt(pins::kEncoderB), onEncoder, CHANGE);
 
-  statusLed.begin();
-  statusLed.setBrightness(hw::kStatusLedBrightness);
-  statusLed.clear();
-  statusLed.show();
+  // LED ring of the on/off key, PWM through a transistor.
+  ledcAttach(pins::kRingLed, 5000, 8);
+  ledcWrite(pins::kRingLed, 0);
 
   // Backlight dark until the first picture is drawn.
   ledcAttach(pins::kTftBacklight, 5000, 8);
@@ -368,12 +365,11 @@ std::vector<tally::StationAction> poll(const tally::StationView& view, std::uint
   // the last loop, so ask the key directly.
   tally::StationView ledView = view;
   ledView.standby = powerKey.standby();
-  static tally::Rgb lastLed{1, 2, 3};
-  const tally::Rgb led = tally::stationLedColor(ledView, now);
-  if (led != lastLed) {
-    statusLed.setPixelColor(0, statusLed.Color(led.r, led.g, led.b));
-    statusLed.show();
-    lastLed = led;
+  static int lastLevel = -1;
+  const int level = tally::stationRingLevel(ledView, now) * hw::kRingBrightness / 255;
+  if (level != lastLevel) {
+    ledcWrite(pins::kRingLed, static_cast<std::uint32_t>(level));
+    lastLevel = level;
   }
   return ui.takeActions();
 }

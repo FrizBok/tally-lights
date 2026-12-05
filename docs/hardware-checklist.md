@@ -27,7 +27,7 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 ## Station
 
 - [ ] Farbdisplay (ST7789) zeigt nach dem Start die Startseite, Tally 1–16 live in Rot/Grün
-- [ ] Ein/Aus 2 s: Display dunkel, Ring rot gedimmt, Empfänger zeigen „kein Signal“; kurzer Druck weckt
+- [ ] Ein/Aus 2 s: Display dunkel, Ring glimmt schwach, Empfänger zeigen „kein Signal“; kurzer Druck weckt
 - [ ] Drehrad: ein Klick = ein Eintrag in beide Richtungen (sonst `kEncoderTransitionsPerDetent`)
 - [ ] Rad halten = zurück, kurzer Druck = Auswahl, kein Doppelauslösen
 - [ ] BUT1 auf der Olimex startet/stoppt Pairing (Service)

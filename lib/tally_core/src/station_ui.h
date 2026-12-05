@@ -163,15 +163,16 @@ class PowerKey {
   std::uint32_t pressedAtMs_ = 0;
 };
 
-// Status LED (light ring of the on/off key):
-//   dim red   standby
-//   red       radio failed
-//   blue      pairing window open (blinks 2 Hz)
-//   amber     a receiver needs attention (pack pulled, offline, battery low; blinks 1 Hz)
-//   green     connected to the mixer
-//   red blink mixer configured but not connected
-//   dim white no source configured
-Rgb stationLedColor(const StationView& view, std::uint32_t nowMs);
+// Brightness 0..255 of the single-colour LED ring in the on/off key. The
+// colours (red/green/amber) are on the display; the ring only says how the
+// station is doing:
+//   steady on        running, mixer connected (dimmer without a source)
+//   slow blink 1 Hz  needs a look: mixer not connected or a receiver
+//                    needs attention (pack pulled, offline, battery low)
+//   fast blink 2 Hz  pairing window open
+//   flicker 4 Hz     radio failed
+//   faint glow       standby
+std::uint8_t stationRingLevel(const StationView& view, std::uint32_t nowMs);
 
 // One camera in the list, e.g. "3  PGM  80%  -61".
 std::string cameraLine(const StationReceiver& r, TallyState state);

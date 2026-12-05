@@ -193,16 +193,23 @@ static void test_source_and_address_from_the_panel() {
 static void test_status_led() {
   StationView v = view();
   v.sourceType = SourceType::Atem;
-  TEST_ASSERT_TRUE(stationLedColor(v, 0) == color::kGreen);
-  v.sourceConnected = false;
-  TEST_ASSERT_TRUE(stationLedColor(v, 0) == color::kRed);
-  TEST_ASSERT_TRUE(stationLedColor(v, 600) == color::kOff);
-  v.receivers[0].batteryPercent = 10;
-  TEST_ASSERT_TRUE(stationLedColor(v, 0) == color::kAmber);
-  v.pairingSeconds = 30;
-  TEST_ASSERT_TRUE(stationLedColor(v, 0) == color::kBlue);
-  v.radioOk = false;
-  TEST_ASSERT_TRUE(stationLedColor(v, 0) == color::kRed);
+  TEST_ASSERT_EQUAL(255, stationRingLevel(v, 0));    // steady
+  TEST_ASSERT_EQUAL(255, stationRingLevel(v, 600));
+  v.sourceType = SourceType::None;
+  TEST_ASSERT_TRUE(stationRingLevel(v, 0) > 50 && stationRingLevel(v, 0) < 255);
+  v.sourceType = SourceType::Atem;
+  v.sourceConnected = false;                            // slow blink
+  TEST_ASSERT_EQUAL(255, stationRingLevel(v, 0));
+  TEST_ASSERT_EQUAL(0, stationRingLevel(v, 600));
+  v.sourceConnected = true;
+  v.receivers[0].batteryPercent = 10;                   // slow blink too
+  TEST_ASSERT_EQUAL(0, stationRingLevel(v, 600));
+  v.pairingSeconds = 30;                                // fast blink
+  TEST_ASSERT_EQUAL(255, stationRingLevel(v, 0));
+  TEST_ASSERT_EQUAL(0, stationRingLevel(v, 300));
+  TEST_ASSERT_EQUAL(255, stationRingLevel(v, 600));
+  v.radioOk = false;                                    // flicker
+  TEST_ASSERT_EQUAL(0, stationRingLevel(v, 130));
 }
 
 static void test_parse_ipv4() {
@@ -312,8 +319,8 @@ static void test_power_key_standby_and_wake() {
   v.sourceConnected = true;
   v.sourceType = SourceType::Atem;
   v.standby = true;
-  const Rgb led = stationLedColor(v, 0);
-  TEST_ASSERT_TRUE(led.r > 0 && led.r < 128 && led.g == 0 && led.b == 0);
+  const std::uint8_t glow = stationRingLevel(v, 0);
+  TEST_ASSERT_TRUE(glow > 0 && glow < 40);
 
   StationUi ui;
   ui.onClick(v, 0);  // menu
