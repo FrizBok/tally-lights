@@ -172,7 +172,10 @@ Zum Flashen über das XIAO-USB den Jumper J1 ziehen, sonst arbeiten zwei
 
 ## Einbau
 
-1. Gewindeeinsätze einschmelzen (1/4″ unten, 4 × M2,5 für den Deckel).
+1. Gewindeeinsätze einschmelzen (1/4″ unten, 4 × M2,5 für den Deckel),
+   dann die beiden ARRI-Stiftlöcher mit Ø 3,0 nachbohren wie bei A (B hat
+   noch keine Druckdatei; die Löcher Ø 3 auf Lochkreis Ø 10,4 links und
+   rechts vom Gewinde mit einplanen).
 2. Kondensatoren unten vorne einkleben, Regler flach auf den Boden vor der
    Platine (Schaumklebeband).
 3. USB-C-Breakout in die Tasche rechts kleben, Buchse bündig zur Wand.
