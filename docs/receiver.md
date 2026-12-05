@@ -13,13 +13,14 @@ ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
 | D0 | 1 | Akkuspannung über Spannungsteiler 2 × 100 kΩ (Akku+ → 100k → D0 → 100k → GND) |
 | D1 | 2 | Lichtleiste vorne (8 × WS2812B), Daten-Eingang über 330 Ω |
 | D2 | 3 | LED hinten (WS2812B), Daten-Eingang über 330 Ω |
-| D3 | 4 | Taster gegen GND |
+| D3 | 4 | Taster gegen GND (weckt auch aus dem Tiefschlaf) |
 | D4 | 5 | OLED SDA |
 | D5 | 6 | OLED SCL |
-| 5V | – | 5-V-Ausgang des Mini-Boosts hinter der TP4056-Ladeplatine (versorgt XIAO und LEDs) |
+| D9 | 8 | nur A: LED-Abschaltung, über 100 kΩ an die Basis des BC547, der das Gate des AO3401 nach GND zieht |
+| 5V | – | 5-V-Ausgang des Mini-Boosts hinter der TP4056-Ladeplatine (XIAO direkt, LEDs über den AO3401) |
 | GND | – | gemeinsame Masse |
 
-D6, D7, D9 und D10 sind frei.
+D6, D7 und D10 sind frei.
 
 Die Antenne kommt an die u.FL-Buchse des XIAO. Die Pinbelegung steht auch in
 `src/receiver/pins.h`; die Zahl der LEDs vorne (8) wird dort eingestellt. Das
@@ -40,9 +41,22 @@ Unten im Display stehen Akkustand und Empfangsstärke.
 
 ## Bedienung am Gerät
 
-- **Kurz drücken:** Helligkeit vorne wechseln (niedrig, mittel, hoch).
-- **1,5 s halten:** Nummer wählen. Die Nummer blinkt; kurz drücken zählt
-  hoch (nach 16 wieder 1), erneut 1,5 s halten speichert. Ohne Eingabe
+Es gibt nur einen Taster; er sitzt versenkt in der Rückwand. Er wirkt beim
+**Loslassen**, und wie lange man gehalten hat, entscheidet, was passiert.
+Ab 0,7 s zeigt das Display groß, was beim Loslassen passiert, darunter
+einen Balken bis zum nächsten Schritt; die LED hinten zeigt es in Farbe:
+
+| Halten | Display | LED hinten | beim Loslassen |
+| --- | --- | --- | --- |
+| kurz (unter 0,7 s) | – | – | Helligkeit vorne wechseln (niedrig, mittel, hoch) |
+| 0,7–1,5 s | NICHTS | aus | nichts |
+| ab 1,5 s | NUMMER | weiß | Nummernwahl |
+| ab 3 s | AUS | rot | ausschalten |
+| ab 5 s | PAIRING | blau | Station suchen und koppeln |
+| ab 8 s | NICHTS | aus | nichts (zum Abbrechen einfach weiter halten) |
+
+- **Nummer wählen:** Die Nummer blinkt; kurz drücken zählt hoch (nach 16
+  wieder 1), 1,5 s halten speichert (Display „SPEICHERN“). Ohne Eingabe
   bricht die Auswahl nach 10 s ab. Die neue Nummer wird sofort an die
   Bridge gemeldet. Alternativ setzt man die Nummer in der Weboberfläche
   (Spalte „Nr.“); es gilt immer die letzte Änderung, auch nach Aus- und
@@ -50,6 +64,13 @@ Unten im Display stehen Akkustand und Empfangsstärke.
 - **Kameras 17 bis 48:** Der Empfänger zählt immer 1 bis 16 an seiner
   Station. Ist er an eine zweite Station am selben Mischer gekoppelt (Bank 2),
   zeigt er 16 mehr an: Nummer 3 = Kamera 19.
+- **Ausschalten:** Display zeigt kurz „AUS“, dann ist alles dunkel. Der
+  Empfänger schläft (Variante A zieht dann unter 1 mA, siehe
+  Bauanleitung). **Einschalten:** Taster 1 s halten, das Display zeigt
+  „EIN“, hinten leuchtet es grün; loslassen, er startet. Ein kurzer Stoß in
+  der Tasche schaltet ihn also nicht ein. Auch per Konsole: `off`.
+- Während der Station-Suche (Pairing) bricht jedes Loslassen die Suche ab,
+  außer nach 3 s (aus) und 5 s (Suche neu starten).
 
 ## Funkkanal
 
@@ -69,6 +90,7 @@ Ablauf und Anzeigen in [station.md](station.md#pairing).
 ```
 info              Firmware, MAC, Nummer, Netz, Kanal, Paketstatistik
 pair              Pairing starten (wie Knopf 5 s halten)
+off               ausschalten (Tiefschlaf, Einschalten mit Taster 1 s)
 unpair            Station vergessen
 id 5              Nummer setzen (0 = keine)
 network 1         Netz-ID von Hand (normalerweise per Pairing)
@@ -100,7 +122,7 @@ normales WLAN vom PC-Hub bekommen (Windows-Programm, eigener PR). Gedacht ist
 ein eigenes WLAN bzw. VLAN nur für Tallys und PC: 2,4 GHz, 20 MHz, Kanal fest,
 DTIM 1. Der PC hängt per Kabel in diesem Netz und hat dort eine feste Adresse.
 
-Einrichten per USB (Ein/Aus auf Aus, USB-C des XIAO am Laptop), in der
+Einrichten per USB (bei A vorher den Akku abstecken, USB-C des XIAO am Laptop), in der
 Einrichtungsseite des Hubs oder in jeder seriellen Konsole:
 
 ```

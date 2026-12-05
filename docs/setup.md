@@ -47,7 +47,8 @@ Nach **Speichern** zeigt die Kopfzeile grün „connected“.
    Mehr als 16 Kameras: zweite Station am selben Mischer, ihre Empfänger
    zeigen 17 bis 32 (siehe [station.md](station.md)).
 4. Koppeln: an der Station im Menü *Pairing starten* wählen (oder in der
-   Weboberfläche *Pairing starten*), dann am Empfänger den Knopf 5 s halten.
+   Weboberfläche *Pairing starten*), dann am Empfänger den Knopf halten,
+   bis das Display „PAIRING“ zeigt (5 s), und loslassen.
    Er zeigt „GEKOPPELT“ und erscheint in der Weboberfläche unter
    **Empfänger**. Einmal pro Empfänger nötig, siehe [station.md](station.md).
 

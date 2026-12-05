@@ -32,9 +32,11 @@ Platz für jedes Modul: LiPo 68 × 36 × 11 hochkant mit 0,6 mm Luft rundum,
 Lochraster 70 × 30 in Führungsnuten 1,7 mm (1,7 tief), XIAO mit USB-C links,
 TP4056 mit USB-C rechts (beide Durchbrüche hochkant 10 × 4,4), Boost,
 OLED auf vier Stiften hinter dem Fenster 23 × 12, Rück-LED Ø 5,
-Schiebeschalter rechts, Lichtleiste auf der Trennwand 8 mm hinter dem
-Diffusor, FPC-Antenne in einer 0,3-mm-Mulde unter dem Deckel, 6×6-Taster in
-einer Fassung im Deckel, 1/4″-Gewinde im Boden.
+Lichtleiste auf der Trennwand 8 mm hinter dem Diffusor, FPC-Antenne in einer
+0,3-mm-Mulde unter dem Deckel, 6×6-Taster auf der Platinen-Rückseite mit
+gedrucktem Knopf durch die Rückwand (Öffnung Ø 6,6, Knopf 0,5 mm versenkt,
+der Kragen innen hält ihn), 1/4″-Gewinde im Boden. Kein Schiebeschalter:
+Ein/Aus macht der Taster.
 
 ### Verschluss: Empfehlung M2-Einschmelzmuttern + Schrauben
 
@@ -91,7 +93,7 @@ Verbinder unten hinten). Die Box sitzt mittig in 1 HE, Langlöcher 10 × 6,4 in
 | Tally-Gehäuse | PETG oder ASA, dunkel | Boden unten | keine | Lichtkammer innen weiß, falls Mehrfarbdruck; sonst weiß lackieren oder Alufolie |
 | Tally-Deckel | PETG/ASA | so wie exportiert (Oberseite unten) | keine | |
 | Diffusor | PETG transparent/natur, oder opales Acryl 2 mm | Sichtseite unten | keine | 2 Wände, 100 % Füllung; erst eine Probe |
-| Tasterknopf | PETG | Kragen unten | keine | |
+| Tasterknopf | PETG | Kragen unten | keine | Ø 8 × 3,9, Schaft Ø 6 |
 | Station Wanne | PETG/ASA | Boden unten | keine | Kopfsenkungen sind unten offen |
 | Station Haube | PETG/ASA | Oberseite unten | keine | |
 | Station Blende | PETG/ASA | stehend auf der Unterkante | keine | Brim 5 mm; Sichtseite wird glatt |
@@ -126,8 +128,7 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 | Tally: Lochabstand OLED-Eckbohrungen | `OLED_HOLE_DX/DZ` | 23,5 × 23,8 | Stifte treffen nicht |
 | Tally: Lage Fenster auf dem OLED-Glas | `OLED_WIN_DZ` | 3,4 mm unter Modulmitte | Bild sitzt schief im Fenster |
 | Tally: Glasdicke OLED | `OLED_GLASS_T` | 1,8 | Abstand Stift-Schulter |
-| Tally: Schiebeschalter Körper / Hebelweg | `SW`, `SW_SLOT` | 3,6 × 8,6 × 4, Schlitz 2,2 × 5 | Tasche zu eng |
-| Tally: Bauhöhe 6×6-Taster | `BTN_H` | 4,3 | Knopf steht zu weit heraus |
+| Tally: Bauhöhe 6×6-Taster inkl. Stößel | `BTN_H` | 4,3 | Knopflänge wird daraus berechnet; falsch = Knopf drückt dauernd oder hat Spiel |
 | Tally: LiPo | `BAT` | 68 × 11 × 36 | Schacht zu eng |
 | Station: Bohrbild Olimex (ab Rev. K) | `OLI_HOLES` | 3 mm vom Rand, 22 × 77 mm | Dome treffen nicht |
 | Station: Display-Modul, Dicke, Sichtfläche | `DISP_MOD`, `DISP_T`, `DISP_ACTIVE_DX/DZ` | 51,2 × 27,3, 3,4 | Führungen klemmen, Bild nicht mittig |
@@ -140,8 +141,10 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 - **Tally, Rückwand glatt:** Der Drehschalter für die Nummer ist entfallen
   (Nummer nur noch per Taster oder Weboberfläche), damit auch Mulde, Kragen
   und Skalentasche.
-- **Tally, Ein/Aus-Schalter** sitzt etwas tiefer (Mitte 22 mm über dem
-  Boden statt 34), weil oben hinten rechts der Schraubdom des Deckels steht.
+- **Tally, Taster in der Rückwand:** Der Taster sitzt auf der Hauptplatine
+  (wo vorher der Drehschalter war), der Knopf geht durch die Rückwand. Der
+  Schiebeschalter und die Taster-Fassung im Deckel sind entfallen; Ein/Aus,
+  Nummer und Pairing laufen über den einen Taster.
 - **Tally, Deckelschrauben M2** statt M2,5 (siehe oben).
 - **Station, Bedienplatine** steht 13,5 mm statt 16,5 mm hinter der Front,
   damit der 7-mm-Gewindehals des Drehgebers 2,5 mm vorne herausschaut und

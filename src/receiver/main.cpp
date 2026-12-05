@@ -243,10 +243,16 @@ void saveSettings();
 // mostly the boost module; for storage, unplug the cell.
 [[noreturn]] void sleepUntilButton() {
   digitalWrite(pins::kLedPower, LOW);
+  const gpio_num_t ledPower = static_cast<gpio_num_t>(pins::kLedPower);
+  rtc_gpio_init(ledPower);
+  rtc_gpio_set_direction(ledPower, RTC_GPIO_MODE_INPUT_ONLY);
+  rtc_gpio_pullup_dis(ledPower);
+  rtc_gpio_pulldown_en(ledPower);  // LED supply stays off while asleep
   const gpio_num_t button = static_cast<gpio_num_t>(pins::kButton);
   rtc_gpio_pullup_en(button);
   rtc_gpio_pulldown_dis(button);
   esp_sleep_enable_ext0_wakeup(button, 0);
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);  // keeps the pulls
   esp_deep_sleep_start();
   for (;;) {
   }
@@ -453,7 +459,10 @@ void pollConsole() {
 void setup() {
   Serial.begin(115200);
   const bool wokenByButton = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
-  if (wokenByButton) rtc_gpio_deinit(static_cast<gpio_num_t>(pins::kButton));
+  if (wokenByButton) {
+    rtc_gpio_deinit(static_cast<gpio_num_t>(pins::kButton));
+    rtc_gpio_deinit(static_cast<gpio_num_t>(pins::kLedPower));
+  }
   pinMode(pins::kButton, INPUT_PULLUP);
   if (wokenByButton) confirmPowerOn();
   pinMode(pins::kLedPower, OUTPUT);

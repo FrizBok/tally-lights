@@ -8,9 +8,10 @@
 //                   deep sleep, so it must stay on an RTC GPIO
 //   D4        5     OLED SDA
 //   D5        6     OLED SCL
-//   D9        8     variant A: LED power switch. High = LEDs powered (BC547
-//                   pulls the gate of the AO3401 P-MOSFET low). Floats in deep
-//                   sleep; the 100 kOhm pull-down keeps the LEDs off.
+//   D9        8     variant A: LED power switch via 100 kOhm to a BC547 base.
+//                   High = LEDs powered (the BC547 pulls the gate of the AO3401
+//                   P-MOSFET low). In deep sleep the internal RTC pull-down
+//                   keeps it low, so the LEDs draw nothing.
 //   D6, D7, D10     free
 //   D8        7     variant B only: USB-C input voltage via 2 x 100 kOhm divider
 //                   (D0 then measures the supercap instead of the cell)

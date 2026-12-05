@@ -19,9 +19,9 @@ Von vorne nach hinten:
 2. **Superkondensatoren:** 2 × 10 F (Ø 10 × 30 mm) liegend nebeneinander
    unten, unter der Lichtkammer. Daneben das 1/4″-Einschmelzgewinde.
 3. **Hauptplatine** (Lochraster 70 × 23 mm) senkrecht in den
-   Führungsnuten. Vorne XIAO und Pufferschaltung, hinten die Drahtbrücken.
-   Der 3,3-V-Regler liegt flach im Boden vor der Platine.
-4. **Rückwand:** OLED, Rück-LED.
+   Führungsnuten. Vorne XIAO und Pufferschaltung, hinten der Taster und die
+   Drahtbrücken. Der 3,3-V-Regler liegt flach im Boden vor der Platine.
+4. **Rückwand:** OLED, Rück-LED und der versenkte Tasterknopf.
 5. **Rechte Seite:** USB-C-Buchse für das Pack, in eine gedruckte Tasche
    an der Seitenwand geklebt.
 
@@ -44,7 +44,7 @@ Von vorne nach hinten:
 | Elko 470 µF / 6,3 V, Ø 8 × 7 mm (flach) | 1 | an der 5-V-Schiene |
 | Kondensator 100 nF | 1 | neben dem Elko |
 | Stiftleiste 2-polig + Jumper | 1 | J1 |
-| OLED, Lichtleiste, Rück-LED, Taster | je 1 | wie bei A |
+| OLED, Lichtleiste, Rück-LED, Taster 6 × 6 mit gedrucktem Knopf | je 1 | wie bei A |
 
 Den Ladestrom setzt R7: 24 kΩ ergeben etwa 75 mA in die Kondensatoren und
 150 mA aus dem Pack. Mehr schafft der Step-up im Pack bei fast leeren
@@ -80,7 +80,6 @@ oben nach unten.
 | --- | --- | --- |
 | XIAO, USB-C nach links | vorne | Pins Spalte 1–7, Reihe 2 (D0…D6) und Reihe 8 (5V, GND, 3V3, D10, D9, D8, D7) |
 | Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 8, 9, 10, Reihe 1 |
-| Lötpunkte Taster | vorne | Spalte 11, 12, Reihe 1 |
 | R1, R2 330 Ω, stehend | vorne | Spalte 8 und 9, Reihe 2–5 |
 | R3, R4 100 kΩ, stehend | vorne | Spalte 10 und 11, Reihe 2–5 |
 | 100 nF | vorne | Spalte 12, Reihe 2–5 |
@@ -96,6 +95,7 @@ oben nach unten.
 | LM66100 „Puffer“ auf Adapter | vorne | Spalte 18–20, Reihe 6 und 9 |
 | R5, R6 100 kΩ, stehend | vorne | Spalte 22 und 23, Reihe 1–4 |
 | Lötpunkte USB-C VBUS / GND | vorne | Spalte 24, Reihe 1 und 2 |
+| Taster 6 × 6 | hinten | Beinchen Spalte 22 und 24, Reihe 5 und 8 (Mitte Spalte 23, Reihe 6,5) |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 18, 19, 20, Reihe 1 |
 
 ### Verbindungen auf der Platine (Drahtbrücken, Rückseite)
@@ -116,12 +116,12 @@ steckt) und die **Schiene** (5 V mit Pack, im Puffer 4,8 V abwärts).
 | Schiene | Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED, Regler VIN |
 | Regler OUT | J1, von J1 weiter an XIAO 3V3 |
 | XIAO 5V | **nicht anschließen** |
-| GND-Bahn entlang Reihe 9 | XIAO GND, LTC3225 GND, beide LM66100 GND, Elko −, 100 nF, R4, R6, R7, Lötpunkt GND Kondensatoren, Regler GND, USB-C GND, Taster, GND Lichtleiste und Rück-LED |
+| GND-Bahn entlang Reihe 9 | XIAO GND, LTC3225 GND, beide LM66100 GND, Elko −, 100 nF, R4, R6, R7, Lötpunkt GND Kondensatoren, Regler GND, USB-C GND, Taster Spalte 24, GND Lichtleiste und Rück-LED |
 | R3 → D0 → R4 → GND | Kondensatorspannung |
 | R5 → D8 → R6 → GND | USB-Spannung (Pack steckt?) |
 | D1 → R1 | DIN Lichtleiste |
 | D2 → R2 | DIN Rück-LED |
-| D3 | Taster |
+| D3 | Taster Spalte 22 |
 | D4 / D5 | OLED SDA / SCL |
 
 Der Regler-Pin EN bleibt frei, der Regler ist dann eingeschaltet.
@@ -133,7 +133,7 @@ Der Regler-Pin EN bleibt frei, der Regler ist dann eingeschaltet.
 | Lötpunkte SC+ / CX / GND | oberer Kondensator +, Verbindung beider Kondensatoren, unterer Kondensator − | rot / grau / schwarz | 40 mm |
 | Lötpunkte Regler VIN / GND / OUT | S8V9F3 VIN / GND / VOUT | rot / schwarz / gelb | 40 mm |
 | Lötpunkte USB-C | USB-C-Breakout VBUS / GND | rot / schwarz | 30 mm |
-| Lichtleiste, Rück-LED, OLED, Taster, Antenne | wie bei A | wie bei A | wie bei A |
+| Lichtleiste, Rück-LED, OLED, Antenne | wie bei A | wie bei A | wie bei A |
 
 Bei den Superkondensatoren markiert der Streifen den Minuspol. Die beiden
 Kondensatoren in Reihe: Minus des oberen an Plus des unteren, dort der
@@ -148,11 +148,12 @@ graue Draht zu CX.
    unten).
 4. XIAO, Widerstände, Kondensatoren, Elko, J1 einlöten.
 5. Adapter einstecken und löten.
-6. Drahtbrücken nach der Tabelle, jede Verbindung mit dem
+6. Taster von hinten einsetzen, vorne löten.
+7. Drahtbrücken nach der Tabelle, jede Verbindung mit dem
    Durchgangsprüfer messen. Schiene, VBUS und 3,3 V gegen GND dürfen keinen
    Durchgang haben.
-7. Kabel zu Kondensatoren, Regler, USB-C-Buchse, Lichtleiste, Rück-LED,
-   OLED und Taster.
+8. Kabel zu Kondensatoren, Regler, USB-C-Buchse, Lichtleiste, Rück-LED
+   und OLED.
 
 ## Erster Test
 
@@ -176,8 +177,13 @@ Zum Flashen über das XIAO-USB den Jumper J1 ziehen, sonst arbeiten zwei
    Platine (Schaumklebeband).
 3. USB-C-Breakout in die Tasche rechts kleben, Buchse bündig zur Wand.
 4. Diffusor, Lichtleiste, OLED und Rück-LED wie bei A.
-5. Platine in die Nuten schieben, Antenne und Taster im Deckel, Deckel
-   zu.
+5. Tasterknopf von innen in die Rückwand stecken, Platine in die Nuten
+   schieben, Antenne unter den Deckel, Deckel zu.
+
+**Ein/Aus bei B:** Der Taster (3 s halten) schickt auch B in den Tiefschlaf,
+aber B hat keine LED-Abschaltung: Die WS2812B ziehen dabei weiter etwa
+5 mA aus dem Pack. Zum Ausschalten über längere Zeit den Schalter am Pack
+benutzen.
 
 ## Das AA-Pack (66 × 36 × 24 mm)
 

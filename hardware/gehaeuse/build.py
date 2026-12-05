@@ -124,13 +124,14 @@ def renders():
 
 
 SECTIONS = [  # Datei, Schnitt-X, Teile/Module mit Farbe und Beschriftung
-    ("tally-a.scad", "tally-a-schnitt.png", 45.4, "Tally A: Längsschnitt durch Platine, Akku und Lichtleiste (X = 45,4)", [
+    ("tally-a.scad", "tally-a-schnitt.png", 46.9, "Tally A: Längsschnitt durch den Taster (X = 46,9)", [
         ('PART="body"', "#3b3f45", "Gehäuse"), ('PART="lid_in_place"', "#5a606a", "Deckel"),
         ('PART="diffusor_in_place"', "#f0c8c8", "Diffusor"),
         *[(f'PART="mod"; MOD={i}', c, n) for i, c, n in [
             (0, "#2b2e33", "LiPo"), (1, "#1f7a3e", "Lochraster"), (4, "#2850a0", "Ladeplatine"),
             (6, "#3a7a50", "Boost"), (7, "#2a4fa8", "OLED"), (9, "#e0262f", "Lichtleiste"),
-            (12, "#d9a441", "Antenne"), (11, "#c8a24a", "1/4\"-Einsatz")]]]),
+            (12, "#d9a441", "Antenne"), (11, "#c8a24a", "1/4\"-Einsatz"), (10, "#8e44ad", "Taster"),
+            (13, "#dddddd", "Knopf")]]]),
     ("tally-a.scad", "tally-a-schnitt-xiao.png", 16.4, "Tally A: Schnitt durch XIAO und USB-C links (X = 16,4)", [
         ('PART="body"', "#3b3f45", "Gehäuse"), ('PART="lid_in_place"', "#5a606a", "Deckel"),
         ('PART="diffusor_in_place"', "#f0c8c8", "Diffusor"),

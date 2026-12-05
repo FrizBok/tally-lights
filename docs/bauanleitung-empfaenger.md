@@ -21,10 +21,13 @@ Von vorne nach hinten:
 3. **Hauptplatine** (ganze Lochrasterplatte 3 × 7 cm) senkrecht in zwei
    Führungsnuten. Die Nuten sitzen in Innenleisten an den Seitenwänden,
    weil die Platte 70 mm breit ist und das Gehäuse für den Akku breiter. Vorne
-   XIAO, Ladeplatine und Boost, hinten Drahtbrücken und Rück-LED-Anschluss.
-4. **Rückwand:** OLED, Rück-LED.
+   XIAO, Ladeplatine, Boost und die LED-Abschaltung, hinten der Taster und
+   die Drahtbrücken.
+4. **Rückwand:** OLED, Rück-LED und der Tasterknopf, versenkt in einer
+   Öffnung Ø 6,5 mm.
 
-Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
+Unter dem Deckel: nur die Antenne (hinten links). Einen Schiebeschalter gibt
+es nicht mehr: Ein und Aus macht der Taster (siehe unten).
 
 ## Material
 
@@ -40,8 +43,10 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | OLED 0,96″ SSD1306 I2C | 1 | |
 | LED-Streifen WS2812B, 144 LEDs/m | 8 LEDs | Lichtleiste vorne |
 | WS2812B einzeln oder 1 LED vom Streifen | 1 | Rück-LED |
-| Taster 6 × 6 mm | 1 | mit gedrucktem Knopf Ø 6 mm |
-| Schiebeschalter | 1 | Ein/Aus, rechte Seite |
+| Taster 6 × 6 mm, THT, 4 Beinchen | 1 | auf der Platinen-Rückseite, gedruckter Knopf durch die Rückwand |
+| P-MOSFET AO3401A (SOT-23) auf SOT-23-Adapter 2,54 mm | 1 | Q1, schaltet die 5 V der LEDs ab, wenn der Empfänger aus ist |
+| Transistor BC547 (TO-92) | 1 | Q2, steuert Q1 |
+| Widerstand 100 kΩ | 2 | R5 (Gate an 5 V), R6 (D9 an die Basis von Q2) |
 | Widerstand 330 Ω | 2 | R1, R2 (Datenleitungen) |
 | Widerstand 100 kΩ | 2 | R3, R4 (Akkumessung) |
 | Elko 470 µF / 10 V, Ø 6,3 × 12 mm (höchstens Ø 6,3) | 1 | an 5 V der LEDs, liegt flach zwischen Platine und Akku |
@@ -61,10 +66,9 @@ durchkontaktierten Lötaugen (die üblichen grünen oder blauen FR4-Platten).
 | Empfänger A | 70 × 30 mm, ganze Platte | 24 × 10 | 3 × 7 cm (z. B. QUARKZMAN 70 × 30) | 1 |
 | Empfänger B | 70 × 23 mm | 24 × 9 | 3 × 7 cm (z. B. QUARKZMAN 70 × 30, 24 × 10) | 1 (eine Reihe abtrennen) |
 | Station, Bedienplatine | 61 × 30,5 mm | 24 × 12 | 5 × 7 cm oder größer | 1 (die 3 × 7 cm Platte hat nur 10 Reihen) |
-| Taster im Deckel (A und B) | ca. 10 × 10 mm | 4 × 4 | Reststücke | viele |
 
 **Für 8 Empfänger, egal ob A oder B:** 8 Platten 3 × 7 cm (eine
-10er-Packung, zwei bleiben für Fehler und den Taster). **Für die Station:**
+10er-Packung, zwei bleiben für Fehler). **Für die Station:**
 eine Platte 5 × 7 cm oder größer.
 
 Schneiden (nur B und Station): mit Cutter entlang einer Lochreihe mehrmals ritzen und über
@@ -104,47 +108,61 @@ Ladeplatine ein Stück über.
 | R3, R4 100 kΩ, stehend | vorne | Spalte 8 und 9, Reihe 3–6 |
 | R1, R2 330 Ω, stehend | vorne | Spalte 10 und 11, Reihe 3–6 |
 | Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 10, 11, 12, Reihe 1 |
-| Lötpunkte Taster | vorne | Spalte 13, 14, Reihe 1 |
 | Elko 470 µF, 6 × 12 mm, liegend | vorne | Körper über Spalte 12–14, Reihe 2–6; Beinchen nach unten umgebogen in Spalte 12 (−, Streifen) und 13 (+), Reihe 7 |
 | 100 nF | vorne | Spalte 12–13, Reihe 9, neben den Elko-Beinchen |
 | Lötpunkt 5 V vom Boost | vorne | Spalte 15, Reihe 10 |
 | Ladeplatine auf Schaumklebeband | vorne | Spalte 16–24 und rechter Rand, Reihe 1–5, steht 2 mm über die Oberkante (Platz bis zum Deckel), USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
 | Boost auf Schaumklebeband | vorne | Spalte 18–24 und rechter Rand, Reihe 7–10 (bis an die Unterkante), Eingang (+/−) links, Ausgang (+/−) rechts |
+| R5 100 kΩ, liegend | vorne | Reihe 7, Spalte 8 bis 11 |
+| Q1 AO3401 auf Adapter, flach umgelegt | vorne | Pins Reihe 8, Spalte 9 (G), 10 (S), 11 (D); Adapter liegt nach unten über Reihe 9 |
+| Q2 BC547, flach umgelegt | vorne | Pins Spalte 16, Reihe 7 (C), 8 (B), 9 (E); Körper liegt nach links über Spalte 14–15 |
+| Taster 6 × 6 | hinten | Beinchen Spalte 15 und 17, Reihe 6 und 9 (Mitte Spalte 16, Reihe 7,5); Beinchen leicht aufbiegen, sie haben 6,5 × 4,5 mm Abstand |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 19, 20, 21, Reihe 1 |
 
 Den Reihenabstand des XIAO (hier 6 Raster)
 am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
+Vorne ist bis zum Akku nur gut 6 mm Platz: alle Bauteile liegen flach,
+auch der BC547 und der Adapter von Q1.
+
+Beim Taster sind je zwei Beinchen innen verbunden (die 6,5 mm auseinander).
+Mit dem Durchgangsprüfer nachmessen: Spalte 15 und Spalte 17 dürfen nur bei
+gedrücktem Taster Durchgang haben.
 
 ### Verbindungen auf der Platine (Drahtbrücken, Rückseite)
 
 | Von | Nach |
 | --- | --- |
-| XIAO 5V | 5-V-Lötpunkt (vom Boost), Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
-| XIAO GND | GND-Bahn entlang Reihe 10: Elko −, 100 nF, R4, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
+| XIAO 5V | 5-V-Lötpunkt (vom Boost), Q1 S, R5 (Spalte 11) |
+| Q1 D (geschaltete 5 V) | Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
+| Q1 G | R5 (Spalte 8), Q2 C |
+| D9 | R6 100 kΩ (liegt in der Drahtbrücke, Schrumpfschlauch) → Q2 B |
+| XIAO GND | GND-Bahn entlang Reihe 10: Elko −, 100 nF, R4, Q2 E, GND Lichtleiste, GND Rück-LED, Taster Spalte 17, Akku − |
 | Akku + (JST) | R3 → D0 → R4 → GND (Spannungsteiler) |
 | D1 | R1 → DIN Lichtleiste |
 | D2 | R2 → DIN Rück-LED |
-| D3 | Taster (zweiter Anschluss an GND) |
+| D3 | Taster Spalte 15 |
 
 ### Kabel zu den Teilen
 
 | Von | Nach | Farbe | Länge |
 | --- | --- | --- | --- |
 | JST-Buchse + / − | Ladeplatine B+ / B− | rot / schwarz | 40 mm |
-| Ladeplatine OUT+ | Ein/Aus-Schalter Mitte | rot | 40 mm |
-| Ein/Aus-Schalter außen | Boost Eingang + | rot | 50 mm |
+| Ladeplatine OUT+ | Boost Eingang + | rot | 30 mm |
 | Boost Ausgang + | 5-V-Lötpunkt Spalte 15, Reihe 10 | rot | 30 mm |
 | Ladeplatine OUT−, Boost Eingang − und Ausgang − | GND-Bahn | schwarz | 30 mm |
 | Lötpunkte Lichtleiste | Lichtleiste 5V / DIN / GND | rot / orange / schwarz | 70 mm |
 | Lötpunkte Rück-LED | Rück-LED 5V / DIN / GND | rot / grün / schwarz | 40 mm |
 | XIAO 3V3 / GND / D4 / D5 (Rückseite) | OLED VCC / GND / SDA / SCL | gelb / schwarz / blau / weiß | 50 mm |
-| Lötpunkte Taster | Taster im Deckel | lila / schwarz | 100 mm |
 | XIAO u.FL | Antenne | Antennenkabel | 65 mm |
 
-Der Ein/Aus-Schalter trennt den Akkustrom von der Ladeplatine zum Boost. Der
-Akku bleibt an der Ladeplatine, also lädt er auch, wenn der Schalter auf Aus
-steht. Die Ladeplatine gibt nur die Akkuspannung aus; erst der Boost macht
-daraus 5 V. Ihre Lade-LEDs zeigen zur Platine und sind von außen nicht zu
+Es gibt keinen Schalter im Akkustrom. „Aus“ heißt: Der XIAO schläft
+(Tiefschlaf), Q1 hat die 5 V der LEDs abgeschaltet, das Display ist aus.
+Ohne Q1 würden die neun WS2812B auch dunkel zusammen etwa 5 mA ziehen und
+den Akku in drei Wochen leeren. So bleiben der Boost (je nach Modul 0,1 bis
+1 mA, die grüne LED darauf **auslöten**), der Tiefschlaf des XIAO und die
+Schutzschaltung: Der Akku hält ausgeschaltet Monate. Für längere Lagerung
+trotzdem den Akkustecker ziehen. Die Ladeplatine gibt nur die
+Akkuspannung aus; erst der Boost macht daraus 5 V. Ihre Lade-LEDs zeigen zur Platine und sind von außen nicht zu
 sehen; den Ladestand zeigt das Display über die Akkuspannung.
 Der Spannungsteiler hängt direkt am Akku und zieht dauerhaft etwa 20 µA;
 das ist vernachlässigbar.
@@ -156,12 +174,12 @@ das ist vernachlässigbar.
   zu den Lötpunkten oben auf der Platine.
 - **Akku:** das Kabel kommt oben links aus dem Akku, läuft über die
   Oberkante nach hinten zur JST-Buchse.
-- **Ein/Aus-Schalter:** sitzt rechts hinter der Platine. Die zwei Litzen vom
-  Ladeplatine (OUT+) und zum Boost (Eingang +) durch ein freies Loch in Spalte 15, Reihe 1 auf die Rückseite führen.
+- **Ladeplatine zum Boost:** die rote Litze OUT+ → Boost Eingang + bleibt
+  vorne, kurz an der rechten Kante.
 - **OLED und Rück-LED:** auf der Rückseite, kurze Wege. Die OLED-Pins
   zeigen nach unten.
-- **Taster und Antenne:** im Deckel. Die Taster-Litzen so lang lassen, dass
-  der Deckel neben dem Gehäuse liegen kann.
+- **Antenne:** unter dem Deckel; das Kabel so lang lassen, dass der Deckel
+  neben dem Gehäuse liegen kann.
 - Nichts darf auf die Flächen des Akkus drücken. Litzen mit einem Tropfen
   Heißkleber an Wänden oder Halter fixieren, nie am Akku.
 
@@ -176,26 +194,39 @@ das ist vernachlässigbar.
    Kunststoffträger abziehen, den XIAO direkt aufsetzen und verlöten. So
    liegt er flach (etwa 5 mm über der Platine), was in die Lücke vor dem
    Akku passt. Die Pins auf der Rückseite kurz abknipsen.
-4. Widerstände, Elko, 100 nF und JST-Buchse einlöten.
-5. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
+4. Widerstände, Elko, 100 nF und JST-Buchse einlöten, dann Q1 (Adapter
+   vorher löten, siehe unten) und Q2, beide flach umgelegt.
+5. Taster von der Rückseite einsetzen und vorne löten. Er muss gerade
+   sitzen, sonst trifft der Knopf die Öffnung nicht.
+6. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
    mit dem Durchgangsprüfer messen, besonders 5 V gegen GND (darf keinen
    Durchgang haben).
-6. Boost vorher einzeln prüfen: Eingang an Akku oder Labornetzteil 3,7 V,
+7. Boost vorher einzeln prüfen: Eingang an Akku oder Labornetzteil 3,7 V,
    am Ausgang 5 V messen. A und B bleiben offen. Die kleine LED auf dem
-   Boost leuchtet im Betrieb (etwa 1 mA); wer sie nicht will, lötet sie aus.
-7. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
+   Boost **auslöten** (Lötkolben an beide Seiten, abschieben): Sie leuchtet
+   immer, auch wenn der Empfänger aus ist.
+8. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
    Vor dem Aufkleben die Pad-Reihenfolge an der Ladeplatine ablesen.
-8. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
-   jede Lötstelle mit Schrumpfschlauch.
+9. Kabel an Lichtleiste, Rück-LED und OLED löten, jede Lötstelle mit
+   Schrumpfschlauch.
+
+Q1 auf den Adapter: AO3401A mit der Pinzette auf die SOT-23-Pads setzen,
+ein Beinchen anheften, ausrichten, die anderen löten. Auf dem Adapter
+heißen die Pins meist 1, 2, 3: beim AO3401A ist 1 = G, 2 = S, 3 = D.
 
 ## Erster Test (noch ohne Akku)
 
-1. XIAO-USB einstecken, Ein/Aus-Schalter auf Aus.
+1. Akku noch nicht angeschlossen, XIAO-USB einstecken. (Auch später zum
+   Flashen über die XIAO-Buchse den Akku abstecken: Sonst arbeiten
+   USB und Boost auf den 5 V gegeneinander.)
 2. Serielle Konsole (115200), `info`: Firmware, Nummer.
 3. Display zeigt die Nummer aufrecht; Taster kurz drücken ändert die
-   Helligkeit. Taster 1,5 s halten: Nummer blinkt, kurz drücken zählt
-   hoch, 1,5 s halten speichert.
+   Helligkeit. Taster halten: Das Display zeigt, was beim Loslassen
+   passiert (Nummer, Aus, Pairing), mit Balken bis zum nächsten Schritt.
 4. Mit laufender Station: Lichtleiste und Rück-LED zeigen Rot und Grün.
+5. Taster 3 s halten und loslassen: „AUS“, alles dunkel. Taster 1 s halten:
+   „EIN“, der Empfänger startet. Ist er über USB versorgt, bleiben die
+   5 V an; sonst prüft man das nach dem Anschließen des Akkus (unten).
 
 ## Akku anschließen
 
@@ -205,10 +236,15 @@ das ist vernachlässigbar.
 2. Akku einstecken, USB-C an der Ladeplatine: Lade-LED (rot) leuchtet,
    bei vollem Akku blau oder grün. Vor dem Einbau sichtbar, danach nicht
    mehr. 3000 mAh sind mit 1 A in gut drei Stunden voll.
-3. Schalter an, am Lötpunkt 5 V gegen GND messen: 4,9–5,1 V. Zeigt das
-   Messgerät 8, 9 oder 12 V, ist an A oder B eine Brücke: sofort ausschalten,
+3. Am Lötpunkt 5 V gegen GND messen: 4,9–5,1 V. Zeigt das Messgerät 8, 9
+   oder 12 V, ist an A oder B eine Brücke: sofort den Akku abstecken,
    Brücke entfernen. Der XIAO verträgt höchstens 5,5 V.
-4. Empfänger startet, `info` zeigt die Akkuspannung.
+4. Empfänger startet (sonst Taster 1 s halten), `info` zeigt die
+   Akkuspannung.
+5. Ausschalten (3 s halten) und den Ruhestrom messen: Multimeter (mA) in
+   die Plusleitung zwischen Akku und Ladeplatine. Ziel: unter 1 mA. Bei
+   etwa 5 mA ist Q1 nicht richtig verdrahtet (die LEDs hängen noch an
+   den 5 V).
 
 ## Einbau
 
@@ -217,11 +253,13 @@ das ist vernachlässigbar.
 2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
 3. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
    hinter ihr Fenster kleben.
-4. Platine von oben in die Nuten schieben.
-5. Ein/Aus-Schalter rechts einsetzen.
+4. Tasterknopf von innen in die Öffnung der Rückwand stecken (Kragen nach
+   innen). Er fällt nicht heraus, sobald die Platine sitzt.
+5. Platine von oben in die Nuten schieben; der Taster gleitet dabei unter
+   den Knopf. Knopf von außen drücken: Es muss klicken.
 6. Akku in den Schacht, Kabel über die Oberkante, einstecken.
-7. Antenne unter den Deckel kleben, u.FL am XIAO einklicken, Taster im
-   Deckel. Deckel aufsetzen und verschrauben; er hält die Platine.
+7. Antenne unter den Deckel kleben, u.FL am XIAO einklicken. Deckel
+   aufsetzen und verschrauben; er hält die Platine.
 8. Station: Empfänger koppeln (siehe [station.md](station.md#pairing)),
    Nummer per Taster wählen (1,5 s halten, kurz drücken zählt hoch,
    1,5 s halten speichert) oder in der Weboberfläche setzen.

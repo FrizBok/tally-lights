@@ -49,7 +49,9 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Blau-Blinken spätestens 2 s nach Abschalten der Bridge
 - [ ] Spannungsteiler: angezeigte Akkuspannung ±50 mV gegen Multimeter
 - [ ] USB-Erkennung über „Zelle voll“ ist zu ungenau? Dann eigenen Sense-Pin vorsehen
-- [ ] Taster: Helligkeit, Nummernwahl und Pairing (5 s) funktionieren mit Handschuhen
+- [ ] Taster in der Rückwand: Helligkeit, Nummernwahl (1,5 s), Aus (3 s) und Pairing (5 s) funktionieren mit Handschuhen; Display und Rück-LED zeigen beim Halten jeweils, was beim Loslassen passiert
+- [ ] Aus und Ein: 3 s halten → AUS; 1 s halten → EIN; kurzer Stoß weckt nicht dauerhaft
+- [ ] Variante A ausgeschaltet: Ruhestrom am Akku unter 1 mA (Boost-LED ausgelötet, Q1 schaltet die LEDs ab)
 - [ ] Display bei Sonnenlicht ablesbar
 - [ ] Nummernwahl per Taster: Nummer 1 bis 16 wählbar, bleibt nach Neustart, Bridge zeigt sie sofort
 - [ ] Nummer aus der Weboberfläche („Ersetzt Nr. X“) bleibt nach Neustart

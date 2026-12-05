@@ -62,11 +62,14 @@ STRIP_Z = 28;
 ANT = [37.4, 0.3, 17.5];   // FPC-Antenne unter dem Deckel
 ANT_X = 8.5; ANT_Y = 20.5;
 
-BTN = [60, 33.9];          // Taster 6 x 6 im Deckel (X, Y)
+// Taster 6 x 6 auf der Platinen-Rückseite (Spalte 16, Reihe 7,5), Knopf
+// durch die Rückwand, 0,5 mm versenkt. Ein/Aus, Nummer und Pairing.
+BTN_C = [46.9, 12.9];      // Mitte X, Z
 BTN_H = 4.3;               // Bauhöhe 6x6-Taster inkl. Stößel  MESSEN
-SW = [3.6, 8.6, 4];        // Schiebeschalter (Y, Z, Tiefe X)  MESSEN
-SW_C = [35.6, 22];         // Lage rechts: Y, Z
-SW_SLOT = [2.2, 5.0];      // Durchbruch für den Hebel (Y x Z)
+BTN_HOLE = 6.6;            // Öffnung in der Rückwand
+KNOB_Y0 = PCB_Y + PCB[1] + BTN_H + 0.2;  // Knopfunterseite, 0,2 mm über dem Stößel
+KNOB_BASE = [8, D - WALL - 0.2 - KNOB_Y0];  // Kragen innen (Ø, Höhe)
+KNOB_L = D - 0.5 - KNOB_Y0;                // Gesamtlänge, endet 0,5 mm unter der Wand
 
 // ---------- Diffusor ----------
 WIN_W = 62;                // Lichtfenster
@@ -133,9 +136,6 @@ module body_solid() {
     rail_y0 = PCB_Y - (SLOT_W - PCB[1])/2 - 0.9;   // vordere Wange nur 0,9 (Ladeplatine davor)
     translate([WALL - e, rail_y0, FLOOR - e]) cube([PCB_X - SLOT_GAP + 2.1 - WALL + e, SLOT_W + 2.1, H - FLOOR + e]);
     translate([W - PCB_X - 1.7, rail_y0, FLOOR - e]) cube([PCB_X + 1.7 - WALL + e, SLOT_W + 2.1, H - FLOOR + e]);
-    // Schiebeschalter-Rahmen (rechte Wand)
-    translate([W - WALL - SW[2] - 0.6, PCB_Y + PCB[1] + 1.2, SW_C[1] - SW[1]/2 - 1.2])
-        cube([SW[2] + 0.6 + e, D - WALL - (PCB_Y + PCB[1] + 1.2) + e, SW[1] + 2.4]);
     // Führung für die Diffusor-Flügel
     // (bis an die Seitenwand, damit sie auch ohne Schraubdome halten)
     for (x = [[WALL - e, (W - WIN_W)/2 + 0.8], [(W + WIN_W)/2 - 0.8, W - WALL + e]])
@@ -165,10 +165,9 @@ module body() {
         // USB-C links (XIAO) und rechts (Laden), hochkant
         translate([-e, XIAO_USB_Y, XIAO_CZ]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 0.5);
         translate([W - WALL - 1, CHG_USB_Y, CHG_USB_Z]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 2);
-        // Schiebeschalter: Hebelschlitz + Tasche für den Körper
-        translate([W - WALL - 1, SW_C[0], SW_C[1]]) rrect_x(SW_SLOT[0], SW_SLOT[1], 0.6, WALL + 2);
-        translate([W - WALL - SW[2] - 1, SW_C[0] - SW[0]/2 - 0.15, SW_C[1] - SW[1]/2 - 0.15])
-            cube([SW[2] + 1 + e, SW[0] + 0.3, SW[1] + 0.3]);
+        // Taster-Öffnung in der Rückwand, außen leicht angefast
+        translate([BTN_C[0], D - WALL - 1, BTN_C[1]]) rotate([-90, 0, 0]) cylinder(d = BTN_HOLE, h = WALL + 2, $fn = 48);
+        translate([BTN_C[0], D - 0.6, BTN_C[1]]) rotate([-90, 0, 0]) cylinder(d1 = BTN_HOLE, d2 = BTN_HOLE + 1.4, h = 0.6 + e, $fn = 48);
         // OLED-Fenster
         translate([OLED_WIN_C[0], D - WALL - 1, OLED_WIN_C[1]]) rrect_y(OLED_WIN[0], OLED_WIN[1], 1, WALL + 2);
         // Rück-LED
@@ -194,19 +193,11 @@ module lid() {
             for (x = [PCB_X - SLOT_GAP + 0.25, W - PCB_X - 1.7 + 0.25])
                 translate([x, PCB_Y - (SLOT_W - PCB[1])/2 + 0.15, PCB_Z + PCB[2] + 0.3])
                     cube([1.6, SLOT_W - 0.3, H - PCB_Z - PCB[2] - 0.3 + e]);
-            // Fassung für den 6x6-Taster
-            translate([BTN[0], BTN[1], H - 4.5]) difference() {
-                translate([-4.85, -4.85, 0]) cube([9.7, 9.7, 4.5 + e]);
-                translate([-3.15, -3.15, -e]) cube([6.3, 6.3, 5]);
-                translate([0, 0, 4.5 - 0.9]) cylinder(d = 7.9, h = 1);
-            }
             if (CLOSURE == "snap") for (p = SNAPS) snap_hook(p);
         }
         // Aussparung für den Diffusor (oben schmal, darunter Flansch)
         translate([(W - WIN_W)/2 - CL, -1, H + 1]) cube([WIN_W + 2*CL, DIF_TOP + 1 + CL, LID_T]);
         translate([(W - WIN_W)/2 - WING - CL, -1, H - e]) cube([WIN_W + 2*WING + 2*CL, DIF_TOP + 1.5, 1 + 2*e]);
-        // Tasterloch
-        translate([BTN[0], BTN[1], H - 1]) cylinder(d = 6.4, h = LID_T + 2);
         // Antennenmulde 0,3 mm als Klebehilfe
         translate([ANT_X - 0.3, ANT_Y - 0.3, H - e]) cube([ANT[0] + 0.6, ANT[2] + 0.6, 0.3]);
         if (CLOSURE == "screws") for (c = BOSSES) translate([c[0], c[1], H - 1]) {
@@ -239,11 +230,12 @@ module diffusor() {
     translate([x0 - WING + CL, 0, H]) cube([WIN_W + 2*WING - 2*CL, DIF_TOP + 0.5, 1 - CL]);  // Flansch unter dem Deckel
 }
 
-// ---------- Tasterknopf ----------
+// ---------- Tasterknopf (Rückwand; Kragen innen hält ihn, der Taster drückt ihn nach außen) ----------
 module knob() {
-    cylinder(d = 7.5, h = 0.8);
-    cylinder(d = 6.0, h = 0.8 + LID_T + 1.5);
+    cylinder(d = KNOB_BASE[0], h = KNOB_BASE[1], $fn = 48);
+    cylinder(d = 6.0, h = KNOB_L, $fn = 48);
 }
+module knob_in_place() translate([BTN_C[0], KNOB_Y0, BTN_C[1]]) rotate([-90, 0, 0]) knob();
 
 // ---------- Platzhalter der Module (nur Ansicht/Kollisionsprüfung) ----------
 module modules(sel = -1, lid_dz = 0) {
@@ -258,10 +250,10 @@ module modules(sel = -1, lid_dz = 0) {
     if (sel < 0 || sel == 7) color("#2a4fa8") translate([OLED_WIN_C[0] - OLED[0]/2, D - WALL - OLED[1], OLED_WIN_C[1] - OLED_WIN_DZ - OLED[2]/2]) cube(OLED);
     if (sel < 0 || sel == 8) color("#eeeeee") translate([LED_BACK[0] - 2.5, D - WALL - 1.6 - 0.2, LED_BACK[1] - 2.5]) cube([5, 1.6, 5]);
     if (sel < 0 || sel == 9) color("#e0262f") translate([(W - STRIP[0])/2, PART_Y - STRIP[1], STRIP_Z]) cube(STRIP);
-    if (sel < 0 || sel == 10) color("#222") translate([W - WALL - SW[2], SW_C[0] - SW[0]/2, SW_C[1] - SW[1]/2]) cube([SW[2], SW[0], SW[1]]);
+    if (sel < 0 || sel == 10) color("#222") translate([BTN_C[0] - 3, PCB_Y + PCB[1], BTN_C[1] - 3]) cube([6, BTN_H, 6]);
     if (sel < 0 || sel == 11) color("#c8a24a") translate([TRIPOD_C[0], TRIPOD_C[1], 0.3]) cylinder(d = 8.7, h = 6.4);
     if (sel < 0 || sel == 12) translate([0, 0, lid_dz]) color("#d9a441") translate([ANT_X, ANT_Y, H - ANT[1] - 0.05]) cube([ANT[0], ANT[2], ANT[1]]);
-    if (sel < 0 || sel == 13) translate([0, 0, lid_dz]) color("#222") translate([BTN[0] - 3, BTN[1] - 3, H - 0.8 - BTN_H]) cube([6, 6, BTN_H]);
+    if (sel < 0 || sel == 13) color("#222") knob_in_place();
 }
 N_MODULES = 14;
 
@@ -277,7 +269,6 @@ if (PART == "assembly") {
     color("#3b3f45") body();
     color("#4a4f57", 0.9) translate([0, 0, EXPLODE]) lid();
     color("#f3dede", 0.85) translate([0, -EXPLODE*0.6, EXPLODE*0.6]) diffusor();
-    color("#222") translate([BTN[0], BTN[1], H - 0.8 + EXPLODE]) knob();
     modules(lid_dz = EXPLODE);
 }
 // Kollisionsprüfung: jedes Modul gegen alle Druckteile, Ergebnis muss leer sein
@@ -294,7 +285,7 @@ if (PART == "open") {
     modules(lid_dz = 30);
 }
 // Längsschnitt (Ansicht von links)
-SECTION_X = 45.4;
+SECTION_X = BTN_C[0];
 module cutter() translate([-1, -10, -10]) cube([SECTION_X + 1, D + 20, H + 20]);
 if (PART == "section") {
     color("#3b3f45") intersection() { body(); cutter(); }

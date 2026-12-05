@@ -60,8 +60,8 @@ Version 3).
 1. An der Station im Menü *Pairing starten* wählen (oder
    Weboberfläche → *Pairing starten*, Konsole `pair`). Die Station ist 60 s
    koppelbar, das Display zählt herunter, der Leuchtring blinkt schnell.
-2. Am Empfänger den **Knopf 5 s halten** (nach 1,5 s erscheint kurz die
-   Nummernwahl, einfach weiter halten). Der Empfänger zeigt „PAIRING, Suche
+2. Am Empfänger den **Knopf 5 s halten**, bis das Display „PAIRING“ zeigt
+   (vorher zeigt es nacheinander NUMMER und AUS), dann loslassen. Der Empfänger zeigt „PAIRING, Suche
    Station“, hinten blinkt die LED weiß.
 3. Er hört alle Kanäle ab (gut 3 s), nimmt die Station mit dem stärksten
    Signal und fragt dort an. Die Station bestätigt, der Empfänger blinkt
