@@ -152,14 +152,14 @@ static void test_short_press_cycles_brightness() {
 }
 
 static void test_long_press_selects_id() {
-  ReceiverController rc(settingsWithId(39), kMac);
+  ReceiverController rc(settingsWithId(15), kMac);
   press(rc, 0, 1600);
   TEST_ASSERT_TRUE(rc.display(1700).mode == DisplayModel::Mode::SelectId);
-  TEST_ASSERT_EQUAL(39, rc.display(1700).id);
+  TEST_ASSERT_EQUAL(15, rc.display(1700).id);
   press(rc, 2000, 100);
-  press(rc, 2500, 100);  // 40 -> wraps to 1
+  press(rc, 2500, 100);  // 16 -> wraps to 1
   TEST_ASSERT_EQUAL(1, rc.display(2700).id);
-  TEST_ASSERT_EQUAL(39, rc.settings().id);  // not saved yet
+  TEST_ASSERT_EQUAL(15, rc.settings().id);  // not saved yet
   press(rc, 3000, 1600);
   TEST_ASSERT_EQUAL(1, rc.settings().id);
   TEST_ASSERT_TRUE(rc.takeSettingsChanged());

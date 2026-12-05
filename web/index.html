@@ -52,6 +52,12 @@
   tr.dup td { background:rgba(229,57,53,.12); }
   select.num { width:64px; }
   #rxMsg { font-size:13px; min-height:18px; margin:0 0 8px; }
+  #tabs { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0; }
+  #tabs button { background:var(--panel); border:1px solid var(--line); color:var(--text); }
+  #tabs button.cur { border-color:var(--accent); box-shadow:inset 0 -3px 0 var(--accent); }
+  #tabs button small { color:var(--muted); margin-left:6px; }
+  .bank { margin-bottom:8px; }
+  .bank h3 { font-size:13px; font-weight:500; color:var(--muted); margin:0 0 6px; }
 </style>
 </head>
 <body>
@@ -63,8 +69,10 @@
   <span class="pill muted" id="txtFw"></span>
 </header>
 <main>
+  <div id="tabs" title="Stationen am selben Mischer"></div>
+  <div id="bankNote"></div>
   <h2>Live-Tally</h2>
-  <div class="grid" id="tally"></div>
+  <div id="tally"></div>
 
   <h2>Empfänger</h2>
   <div class="row" id="pairBar">
@@ -93,7 +101,10 @@
         placeholder="unverändert"></label>
       <label>Stationsname<input id="stationName" class="mid" maxlength="12"></label>
       <label>Funkkanal<select id="channel"></select></label>
+      <label>Kameras (Bank)<select id="bank"></select></label>
     </div>
+    <p class="hint">Bis 16 Kameras pro Station. Für mehr eine zweite Station mit derselben Quelle und
+      derselben Mischer-Adresse anschließen: Sie erscheint hier oben und übernimmt automatisch 17–32.</p>
     <p class="hint" id="slotHint"></p>
     <div class="scroll"><table>
       <thead><tr><th>Empfänger</th><th>Folgt</th><th>Eingang / Szenen</th><th>Bus</th></tr></thead>
@@ -107,13 +118,34 @@
 <script>
 const $ = id => document.getElementById(id);
 let config = null;
+// Stations on the same mixer share this page. base = '' is the station that
+// served the page, otherwise 'http://<ip>' of another one (its API allows it).
+let base = '';
+let stations = [];
+let offset = 0;  // camera number of slot 1 minus 1 on the selected station (bank 2: 16)
+const cam = slot => slot ? offset + slot : 0;
+const range = bank => `${(bank - 1) * 16 + 1}–${bank * 16}`;
 
 function dot(el, cls) { el.className = 'dot ' + (cls || ''); }
 
 async function refresh() {
-  let s;
-  try { s = await (await fetch('/api/status')).json(); }
+  let home;
+  try { home = await (await fetch('/api/status')).json(); }
   catch (e) { dot($('dotSource'), 'bad'); $('txtSource').textContent = 'Bridge nicht erreichbar'; return; }
+  const peers = home.group || [];
+  const others = await Promise.all(peers.map(p =>
+    fetch(`http://${p.ip}/api/status`).then(r => r.json()).catch(() => null)));
+  stations = [{url: '', name: home.radio.name, bank: (home.bank || {}).bank || 1, s: home}]
+    .concat(peers.map((p, i) => ({url: 'http://' + p.ip, name: p.name, bank: p.bank, s: others[i]})))
+    .sort((a, b) => a.bank - b.bank);
+  if (!stations.some(x => x.url === base)) { base = ''; loadConfig(); }
+  renderTabs();
+  renderTally();
+  const s = stations.find(x => x.url === base).s;
+  if (!s) { dot($('dotSource'), 'bad'); $('txtSource').textContent = 'Station nicht erreichbar'; return; }
+  const newOffset = s.bank ? s.bank.first - 1 : 0;
+  if (newOffset !== offset) { offset = newOffset; if (config) renderSlots(); }
+  if (s.bank && $('bank').options.length) $('bank').options[0].textContent = `Automatisch (jetzt ${range(s.bank.bank)})`;
   dot($('dotSource'), s.source.connected ? 'ok' : (s.source.type === 'none' ? '' : 'bad'));
   $('txtSource').textContent = s.source.status;
   dot($('dotEth'), /^\d/.test(s.ethernet) ? 'ok' : 'bad');
@@ -128,12 +160,44 @@ async function refresh() {
     : 'Neue Empfänger koppeln: hier starten, dann am Empfänger den Knopf 5 s halten.';
   $('txtFw').textContent = 'Firmware ' + s.firmware;
 
-  const used = config ? config.slots.map(x => x.kind !== 'none') : s.tally.map(() => true);
-  $('tally').innerHTML = s.tally.map((t, i) =>
-    `<div class="slot ${t !== 'off' ? t : ''} ${used[i] ? '' : 'unused'}">${i + 1}` +
-    `<small>${t === 'program' ? 'PGM' : t === 'preview' ? 'PVW' : '&nbsp;'}</small></div>`).join('');
+  const b = s.bank || {};
+  $('bankNote').innerHTML = b.conflict
+    ? `<div class="notice bad"><b>Bank ${range(b.bank)} doppelt.</b>
+       <span>Eine andere Station am selben Mischer nutzt dieselben Nummern. Unten bei „Kameras“ eine freie Bank wählen.</span></div>`
+    : '';
 
   renderReceivers(s.receivers);
+}
+
+function renderTabs() {
+  $('tabs').innerHTML = stations.length < 2 ? '' : stations.map(x =>
+    `<button type="button" class="${x.url === base ? 'cur' : ''}" onclick="selectStation('${x.url}')">` +
+    `${x.name || 'Station'}<small>Kam ${range(x.bank)}${x.s ? '' : ' · nicht erreichbar'}</small></button>`).join('');
+}
+
+function selectStation(url) {
+  if (url === base) return;
+  base = url;
+  lastReceivers = [];
+  $('receivers').innerHTML = '<tr><td colspan="8" class="muted">Lade …</td></tr>';
+  $('rxMsg').textContent = '';
+  $('msg').textContent = '';
+  loadConfig().then(refresh);
+}
+
+// Live tally of all stations on the mixer, by bank.
+function renderTally() {
+  const many = stations.length > 1;
+  $('tally').innerHTML = stations.map(x => {
+    const first = (x.s && x.s.bank ? x.s.bank.first : (x.bank - 1) * 16 + 1);
+    const tally = x.s ? x.s.tally : Array(16).fill('off');
+    const used = x.url === base && config ? config.slots.map(c => c.kind !== 'none') : tally.map(() => true);
+    const tiles = tally.map((t, i) =>
+      `<div class="slot ${t !== 'off' ? t : ''} ${used[i] ? '' : 'unused'}">${first + i}` +
+      `<small>${t === 'program' ? 'PGM' : t === 'preview' ? 'PVW' : '&nbsp;'}</small></div>`).join('');
+    return `<div class="bank">${many ? `<h3>${x.name || 'Station'}${x.s ? '' : ' (nicht erreichbar)'}</h3>` : ''}` +
+           `<div class="grid">${tiles}</div></div>`;
+  }).join('');
 }
 
 let lastReceivers = [];
@@ -145,7 +209,7 @@ function togglePairing() {
 }
 
 function unpair(mac, id) {
-  if (!confirm(`${id ? 'Nr. ' + id : mac} von dieser Station entkoppeln?`)) return;
+  if (!confirm(`${id ? 'Nr. ' + cam(id) : mac} von dieser Station entkoppeln?`)) return;
   command('unpair ' + mac, `${mac} ist entkoppelt.`);
 }
 
@@ -166,24 +230,24 @@ function renderReceivers(list) {
   const notices = [];
   for (const r of online.filter(r => !r.id)) {
     const btns = missing.slice(0, 12).map(n =>
-      `<button type="button" onclick="replaceWith(${n}, '${r.mac}')">Ersetzt Nr. ${n}</button>`).join('');
+      `<button type="button" onclick="replaceWith(${n}, '${r.mac}')">Ersetzt Nr. ${cam(n)}</button>`).join('');
     notices.push(`<div class="notice"><b>Neues Gerät ohne Nummer</b><span class="muted">${r.mac}</span>
       ${btns || '<span class="muted">Nummer in der Tabelle wählen.</span>'}
       <button class="ghost" type="button" onclick="identify('${r.mac}')">Blinken</button></div>`);
   }
   for (const r of online.filter(r => r.onBuffer)) {
-    notices.push(`<div class="notice bad"><b>${r.id ? 'Nr. ' + r.id : r.mac}: AA-Pack gezogen.</b>
+    notices.push(`<div class="notice bad"><b>${r.id ? 'Nr. ' + cam(r.id) : r.mac}: AA-Pack gezogen.</b>
       <span>Läuft auf dem Puffer, neues Pack innerhalb von etwa 30 s einstecken.</span></div>`);
   }
   const dups = [...new Set(online.filter(r => r.duplicate).map(r => r.id))];
   for (const n of dups) {
-    notices.push(`<div class="notice bad"><b>Nr. ${n} ist doppelt vergeben.</b>
+    notices.push(`<div class="notice bad"><b>Nr. ${cam(n)} ist doppelt vergeben.</b>
       <span>Mit „Blinken“ das richtige Gerät finden und dem anderen eine neue Nummer geben.</span></div>`);
   }
   $('swap').innerHTML = notices.join('');
 
   const options = cur => ['<option value="0">–</option>'].concat(
-    Array.from({length: 40}, (_, i) => `<option value="${i + 1}" ${i + 1 === cur ? 'selected' : ''}>${i + 1}</option>`)).join('');
+    Array.from({length: 16}, (_, i) => `<option value="${i + 1}" ${i + 1 === cur ? 'selected' : ''}>${cam(i + 1)}</option>`)).join('');
   const rows = list.slice().sort((a, b) => (a.id || 99) - (b.id || 99)).map(r => {
     const pack = r.power === 'pack';
     const batt = r.onBuffer ? 'PUFFER'
@@ -193,7 +257,7 @@ function renderReceivers(list) {
     const sigCls = Math.min(r.rssiRx, r.rssiTx) < -85 ? 'warn' : '';
     const num = r.online
       ? `<select class="num" title="Nummer ändern" onchange="renumber('${r.mac}', this.value)">${options(r.id)}</select>`
-      : `<b>${r.id || '–'}</b>`;
+      : `<b>${r.id ? cam(r.id) : '–'}</b>`;
     return `<tr class="${r.online ? '' : 'muted'} ${r.duplicate ? 'dup' : ''}">
       <td class="num">${num}${r.duplicate ? ' <span class="bad">doppelt!</span>' : ''}</td>
       <td class="num ${battCls}">${batt}${r.usb && !pack ? ' · USB' : ''}</td>
@@ -211,7 +275,7 @@ function renderReceivers(list) {
 
 async function command(line, okText) {
   let reply = {ok: false, error: 'Bridge nicht erreichbar'};
-  try { reply = await (await fetch('/api/command', {method: 'POST', body: line})).json(); } catch (e) {}
+  try { reply = await (await fetch(base + '/api/command', {method: 'POST', body: line})).json(); } catch (e) {}
   $('rxMsg').className = reply.ok ? 'muted' : 'bad';
   $('rxMsg').textContent = reply.ok ? okText : 'Fehler: ' + reply.error;
   if (reply.ok) setTimeout(refresh, 600);  // the receiver confirms with its next status
@@ -221,10 +285,10 @@ function identify(mac) { command('identify ' + mac, mac + ' blinkt 5 s weiß.');
 
 function renumber(mac, n) {
   document.activeElement.blur();
-  command(`renumber ${mac} ${n}`, +n ? `${mac} bekommt Nr. ${n}.` : `${mac} hat keine Nummer mehr.`);
+  command(`renumber ${mac} ${n}`, +n ? `${mac} bekommt Nr. ${cam(+n)}.` : `${mac} hat keine Nummer mehr.`);
 }
 
-function replaceWith(n, mac) { command(`replace ${n} ${mac}`, `${mac} übernimmt Nr. ${n}.`); }
+function replaceWith(n, mac) { command(`replace ${n} ${mac}`, `${mac} übernimmt Nr. ${cam(n)}.`); }
 
 function slotRow(s) {
   const type = $('srcType').value;
@@ -236,7 +300,7 @@ function slotRow(s) {
   const kindSel = `<select data-f="kind">${kinds.map(k => opt(k[0], k[1], kind)).join('')}</select>`;
   let value = '', bus = '';
   if (kind === 'input') {
-    value = `<input data-f="input" class="short" inputmode="numeric" value="${s.input || s.slot}">`;
+    value = `<input data-f="input" class="short" inputmode="numeric" value="${s.input || cam(s.slot)}">`;
     if (type === 'atem') {
       const b = s.bus || 'main';
       bus = `<select data-f="bus">${opt('main', 'Haupt-M/E', b)}${opt('me', 'M/E', b)}${opt('aux', 'Aux', b)}</select>
@@ -245,9 +309,9 @@ function slotRow(s) {
     }
   } else if (kind === 'scene') {
     const scenes = (s.scenes || []).join(' | ');
-    value = `<input data-f="scenes" class="wide" placeholder="Cam ${s.slot} | Cam ${s.slot} nah" value="${scenes.replace(/"/g, '&quot;')}">`;
+    value = `<input data-f="scenes" class="wide" placeholder="Cam ${cam(s.slot)} | Cam ${cam(s.slot)} nah" value="${scenes.replace(/"/g, '&quot;')}">`;
   }
-  return `<tr data-slot="${s.slot}"><td class="num"><b>${s.slot}</b></td><td>${kindSel}</td><td>${value}</td><td>${bus}</td></tr>`;
+  return `<tr data-slot="${s.slot}"><td class="num"><b>${cam(s.slot)}</b></td><td>${kindSel}</td><td>${value}</td><td>${bus}</td></tr>`;
 }
 
 function readSlots() {
@@ -285,7 +349,13 @@ function typeChanged() {
 }
 
 async function loadConfig() {
-  config = await (await fetch('/api/config')).json();
+  config = await (await fetch(base + '/api/config')).json();
+  const st = stations.find(x => x.url === base);
+  const curBank = st ? st.bank : 1;
+  offset = (curBank - 1) * 16;
+  $('bank').innerHTML = [`<option value="auto">Automatisch (jetzt ${range(curBank)})</option>`]
+    .concat([1, 2, 3].map(b => `<option value="${b}">${range(b)}</option>`)).join('');
+  $('bank').value = config.bank ? String(config.bank) : 'auto';
   $('srcType').value = config.source.type;
   $('srcHost').value = config.source.host;
   $('srcPort').value = config.source.type === 'none' ? '' : config.source.port;
@@ -304,6 +374,7 @@ function toLines() {
   if ($('srcPassword').value) lines.push('password ' + $('srcPassword').value);
   if ($('stationName').value.trim()) lines.push('name ' + $('stationName').value.trim());
   lines.push('channel ' + $('channel').value);
+  lines.push('bank ' + $('bank').value);
   for (const s of readSlots()) {
     if (s.kind === 'input' && s.input) {
       let l = `assign ${s.slot} input ${s.input}`;
@@ -323,7 +394,7 @@ async function save(ev) {
   const msg = $('msg');
   msg.className = ''; msg.textContent = 'Speichere …';
   try {
-    const r = await (await fetch('/api/config', {method: 'POST', body: toLines()})).json();
+    const r = await (await fetch(base + '/api/config', {method: 'POST', body: toLines()})).json();
     if (r.errors.length) {
       msg.className = 'error'; msg.textContent = r.errors.join('; ');
     } else {
@@ -335,7 +406,7 @@ async function save(ev) {
   return false;
 }
 
-loadConfig().then(refresh);
+refresh().then(loadConfig).then(refresh);
 setInterval(refresh, 1000);
 </script>
 </body>

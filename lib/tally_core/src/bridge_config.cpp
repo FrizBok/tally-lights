@@ -38,7 +38,7 @@ std::string applyAssign(BridgeConfig& c, const std::string& line,
                         const std::vector<std::string>& w) {
   unsigned long slot = 0;
   if (w.size() < 3 || !parseUint(w[1], 1, kMaxReceivers, slot)) {
-    return "usage: assign <slot 1-40> input <n> [me <n>|aux <n>] | scene <name>[|<name>]";
+    return "usage: assign <slot 1-16> input <n> [me <n>|aux <n>] | scene <name>[|<name>]";
   }
   Assignment& a = c.assignments[slot - 1];
   if (w[2] == "input") {
@@ -147,10 +147,24 @@ std::string applyConfigLine(BridgeConfig& c, const std::string& rawLine) {
     c.channel = static_cast<std::uint8_t>(v);
     return std::string();
   }
+  if (cmd == "bank") {
+    unsigned long v = 0;
+    if ((w.size() == 2 || w.size() == 3) && w[1] == "auto") {
+      if (w.size() == 3) {
+        if (!parseUint(w[2], 1, kMaxBanks, v)) return "usage: bank auto [last bank 1-3]";
+        c.autoBank = static_cast<std::uint8_t>(v);
+      }
+      c.bank = 0;
+      return std::string();
+    }
+    if (w.size() != 2 || !parseUint(w[1], 1, kMaxBanks, v)) return "usage: bank <auto|1-3>";
+    c.bank = static_cast<std::uint8_t>(v);
+    return std::string();
+  }
   if (cmd == "assign") return applyAssign(c, line, w);
   if (cmd == "unassign") {
     unsigned long slot = 0;
-    if (w.size() != 2 || !parseUint(w[1], 1, kMaxReceivers, slot)) return "usage: unassign <slot 1-40>";
+    if (w.size() != 2 || !parseUint(w[1], 1, kMaxReceivers, slot)) return "usage: unassign <slot 1-16>";
     c.assignments[slot - 1] = Assignment::none();
     return std::string();
   }
@@ -202,6 +216,13 @@ std::string serializeConfig(const BridgeConfig& c) {
   if (!isZeroKey(c.key)) out += "key " + keyToHex(c.key) + "\n";
   out += "name " + c.name + "\n";
   out += "channel " + std::to_string(c.channel) + "\n";
+  if (c.bank != 0) {
+    out += "bank " + std::to_string(c.bank) + "\n";
+  } else if (c.autoBank != 0) {
+    out += "bank auto " + std::to_string(c.autoBank) + "\n";
+  } else {
+    out += "bank auto\n";
+  }
   for (std::size_t i = 0; i < kMaxReceivers; ++i) {
     const Assignment& a = c.assignments[i];
     if (a.kind == Assignment::Kind::None) {
@@ -211,6 +232,18 @@ std::string serializeConfig(const BridgeConfig& c) {
     }
   }
   return out;
+}
+
+void shiftDefaultAssignments(BridgeConfig& c, std::uint8_t oldBank, std::uint8_t newBank) {
+  if (oldBank == newBank || oldBank < 1 || oldBank > kMaxBanks || newBank < 1 || newBank > kMaxBanks) return;
+  for (std::size_t i = 0; i < kMaxReceivers; ++i) {
+    Assignment& a = c.assignments[i];
+    const unsigned slot = static_cast<unsigned>(i + 1);
+    if (a.kind == Assignment::Kind::Input && a.bus.kind == BusKind::MainTally &&
+        a.input == cameraNumber(oldBank, slot)) {
+      a.input = static_cast<std::uint16_t>(cameraNumber(newBank, slot));
+    }
+  }
 }
 
 bool needsNetwork(const BridgeConfig& c) { return isZeroKey(c.key); }

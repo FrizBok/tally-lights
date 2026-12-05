@@ -12,7 +12,7 @@ Alle Mehrbyte-Felder sind Little Endian.
 | Offset | Länge | Feld |
 | --- | --- | --- |
 | 0 | 2 | Kennung `T` `L` |
-| 2 | 1 | Protokollversion (2) |
+| 2 | 1 | Protokollversion (3) |
 | 3 | 1 | Typ: 1 Tally, 2 Status, 3 Befehl, 4 Pair-Angebot, 5 Pair-Anfrage, 6 Pair-Bestätigung |
 | 4 | 2 | Netz-ID; Pakete anderer Netze werden verworfen (0 = Pairing) |
 | 6 | 2 | Folgenummer |
@@ -25,7 +25,8 @@ Jede Station hat eine eigene Netz-ID und einen eigenen 16-Byte-Schlüssel
 (beim ersten Start zufällig erzeugt). Pakete mit falscher Signatur werden
 verworfen, auch wenn Netz-ID und CRC stimmen. Pairing-Pakete laufen auf
 Netz 0 mit dem Schlüssel aus lauter Nullen. Version 1 (ohne Signatur) wird
-nicht mehr verstanden: Station und Empfänger brauchen beide Firmware 0.8 oder neuer.
+nicht mehr verstanden. Version 3 (Firmware 0.11) hat im Tally-Paket das
+Bank-Byte dazubekommen; Station und Empfänger brauchen beide Firmware 0.11.
 
 Ein Empfänger akzeptiert längere Nutzdaten als erwartet, damit spätere
 Versionen Felder anhängen können.
@@ -35,10 +36,12 @@ Versionen Felder anhängen können.
 | Offset | Länge | Feld |
 | --- | --- | --- |
 | 0 | 1 | Flags; Bit 0: Bridge ist mit dem Mischer verbunden |
-| 1 | 10 | 2 Bit pro Empfänger-Platz 1–40: 0 aus, 1 Preview, 2 Program, 3 reserviert (wird als aus gewertet) |
+| 1 | 1 | Bank der Station: 1 = Kameras 1–16, 2 = 17–32, 3 = 33–48 |
+| 2 | 4 | 2 Bit pro Empfänger-Platz 1–16: 0 aus, 1 Preview, 2 Program, 3 reserviert (wird als aus gewertet) |
 
-Platz 1 liegt in Bit 0–1 von Byte 1, Platz 4 in Bit 6–7, Platz 5 in Bit 0–1
-von Byte 2 usw. Gesamtgröße 26 Byte.
+Platz 1 liegt in Bit 0–1 von Byte 2, Platz 4 in Bit 6–7, Platz 5 in Bit 0–1
+von Byte 3 usw. Gesamtgröße 21 Byte. Der Empfänger zeigt
+(Bank − 1) × 16 + Platz als Kameranummer an.
 
 **Sende-Takt:** Der komplette Zustand geht alle 100 ms raus. Ändert sich etwas,
 sendet die Bridge sofort und noch zweimal im Abstand von 5 ms. Ein verlorenes

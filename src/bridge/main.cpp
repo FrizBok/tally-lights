@@ -13,6 +13,10 @@
 // key) on the quietest of channels 1/6/11. Receivers join it by pairing:
 // pair button, panel menu, web page or console "pair", then hold the
 // receiver's button 5 s. Only frames signed with the key count.
+//
+// Up to 16 cameras per station. More cameras on the same mixer: a second
+// (third) station with the same source; the stations find each other over
+// mDNS, take banks 1-16 / 17-32 / 33-48 and different radio channels.
 #include <Arduino.h>
 #include <ETH.h>
 #include <WiFi.h>
@@ -28,6 +32,7 @@
 #include "console.h"
 #include "settings.h"
 #include "source_runner.h"
+#include "station_discovery.h"
 #include "station_panel.h"
 #include "web_ui.h"
 
@@ -44,8 +49,14 @@ tally::ReceiverRegistry receivers;
 bool radioOk = false;
 std::uint16_t commandSequence = 0;
 tally::PairingWindow pairing;
+// Stations on the same mixer (other than this one) and the bank in use.
+std::vector<tally::PeerStation> group;
+std::uint8_t activeBank = 1;
+bool bankClash = false;
+std::uint32_t peersVersion = 0;
 
 void createNetwork();
+void updateGroup();
 
 void printTally() {
   Serial.print(frame.sourceConnected() ? "tally:" : "tally: (source disconnected)");
@@ -83,6 +94,13 @@ void printStatus() {
   Serial.printf("source: %s\n", source.statusLine().c_str());
   Serial.printf("radio: %s, channel %u, network %u, station \"%s\"\n", radioOk ? "on" : "FAILED",
                 config.channel, config.networkId, config.name.c_str());
+  Serial.printf("bank %u (cameras %u-%u)%s%s\n", activeBank, tally::cameraNumber(activeBank, 1),
+                tally::cameraNumber(activeBank, tally::kMaxReceivers), config.bank == 0 ? ", auto" : "",
+                bankClash ? ", SAME BANK AS ANOTHER STATION" : "");
+  for (const auto& p : group) {
+    Serial.printf("  same mixer: %s \"%s\" bank %u channel %u\n", tally::ipToString(p.ip).c_str(),
+                  p.name.c_str(), p.bank, p.channel);
+  }
   const std::uint32_t pairLeft = pairing.remainingMs(millis());
   if (station_panel::standby()) Serial.println("standby: no tally frames sent");
   if (pairLeft > 0) Serial.printf("pairing open, %lus left\n", static_cast<unsigned long>(pairLeft / 1000));
@@ -209,6 +227,68 @@ void configChanged(const tally::SourceConfig& previousSource, std::uint8_t previ
   }
   if (config.channel != previousChannel) espnow_link::setChannel(config.channel);
   recompute();
+  updateGroup();
+}
+
+std::uint32_t ownIp() {
+  if (!ETH.hasIP()) return 0;
+  const IPAddress a = ETH.localIP();
+  return (static_cast<std::uint32_t>(a[0]) << 24) | (static_cast<std::uint32_t>(a[1]) << 16) |
+         (static_cast<std::uint32_t>(a[2]) << 8) | a[3];
+}
+
+// Bank changed: default assignments follow, receivers get the new offset.
+void setActiveBank(std::uint8_t bank) {
+  bool save = false;
+  if (bank != activeBank) {
+    tally::shiftDefaultAssignments(config, activeBank, bank);
+    Serial.printf("bank %u -> %u (cameras %u-%u)\n", activeBank, bank, tally::cameraNumber(bank, 1),
+                  tally::cameraNumber(bank, tally::kMaxReceivers));
+    activeBank = bank;
+    frame.bank = bank;
+    recompute();
+    scheduler.notifyChanged();
+    save = true;
+  }
+  if (config.bank == 0 && config.autoBank != bank) {
+    config.autoBank = bank;
+    save = true;
+  }
+  if (save) settings::save(config);
+}
+
+// Re-evaluates the group after new mDNS results or a configuration change:
+// bank, bank clash, radio channel, and what this station announces.
+void updateGroup() {
+  std::uint32_t version = 0;
+  const std::vector<tally::PeerStation> all = station_discovery::peers(version);
+  peersVersion = version;
+  group = tally::groupPeers(config.source, ownIp(), all);
+  std::uint8_t bank = config.bank;
+  if (bank == 0) {
+    // Until the first search has finished, keep the bank from last time.
+    bank = version == 0 ? (config.autoBank != 0 ? config.autoBank : 1)
+                        : tally::chooseBank(0, config.autoBank, ownIp(), group);
+  }
+  setActiveBank(bank);
+  bankClash = tally::bankConflict(activeBank, group);
+  const std::uint8_t channel = tally::groupChannel(config.channel, activeBank, ownIp(), group);
+  if (channel != config.channel) {
+    // Receivers search the new channel by themselves.
+    Serial.printf("radio channel %u is used by another station on this mixer, moving to %u\n",
+                  config.channel, channel);
+    config.channel = channel;
+    espnow_link::setChannel(channel);
+    settings::save(config);
+  }
+  station_discovery::Announcement a;
+  a.bank = activeBank;
+  a.bankAuto = config.bank == 0;
+  a.channel = config.channel;
+  a.sourceType = config.source.type;
+  a.sourceHost = config.source.host;
+  a.name = config.name;
+  station_discovery::announce(a);
 }
 
 std::string ethernetText() {
@@ -227,6 +307,9 @@ std::string statusJson() {
   s.pairingSeconds = (pairing.remainingMs(s.uptimeMs) + 999) / 1000;
   s.frame = &frame;
   s.receivers = &receivers;
+  s.bank = activeBank;
+  s.bankConflict = bankClash;
+  s.group = &group;
   return tally::statusJson(s, config);
 }
 
@@ -257,10 +340,11 @@ void handleLine(const std::string& line) {
   if (line == "help") {
     Serial.println(
         "commands: show | status | save | reset | receivers | pair | pair stop | standby on|off |\n"
-        "  identify <slot|mac> | renumber <slot|mac> <new 0-40> | replace <slot> <mac> |\n"
+        "  identify <slot|mac> | renumber <slot|mac> <new 0-16> | replace <slot> <mac> |\n"
         "  brightness <slot|mac> <0-255> | unpair <slot|mac> |\n"
         "  source <atem|vmix|obs|none> <host> [port] |\n"
         "  password <text> | name <text> | network <id> | key <32 hex> | channel <1-13> |\n"
+        "  bank <auto|1-3> (1 = cameras 1-16, 2 = 17-32, 3 = 33-48) |\n"
         "  assign <slot> input <n> [me <n>|aux <n>] | assign <slot> scene <a>|<b> | unassign <slot>");
   } else if (line == "standby on" || line == "standby off") {
     station_panel::setStandby(line == "standby on");
@@ -274,12 +358,15 @@ void handleLine(const std::string& line) {
   } else if (line == "reset") {
     settings::erase();
     config = tally::BridgeConfig::defaults();
+    activeBank = 1;  // defaults are the inputs of bank 1
+    frame.bank = 1;
     // A reset station is a new station: receivers must be paired again.
     createNetwork();
     source.configure(config.source);
     espnow_link::setChannel(config.channel);
     frame.header.networkId = config.networkId;
     recompute();
+    updateGroup();
     Serial.println("configuration reset to defaults (not connected to any source)");
   } else if (handleReceiverCommand(line)) {
     // handled
@@ -353,6 +440,10 @@ tally::StationView stationView(std::uint32_t now) {
     v.receivers.push_back(sr);
   }
   v.standby = station_panel::standby();
+  v.bank = activeBank;
+  v.bankAuto = config.bank == 0;
+  v.bankConflict = bankClash;
+  v.groupSize = static_cast<std::uint8_t>(group.size() + 1);
   return v;
 }
 
@@ -386,6 +477,17 @@ void runPanelAction(const tally::StationAction& a) {
       configChanged(previousSource, previousChannel);
       settings::save(config);
       Serial.printf("panel: %s\n", line.c_str());
+      break;
+    }
+    case tally::StationActionType::SetBank: {
+      const std::string line = a.value == 0 ? std::string("bank auto") : "bank " + std::to_string(a.value);
+      const tally::SourceConfig previousSource = config.source;
+      const std::uint8_t previousChannel = config.channel;
+      if (applyLine(line).empty()) {
+        configChanged(previousSource, previousChannel);
+        settings::save(config);
+        Serial.printf("panel: %s\n", line.c_str());
+      }
       break;
     }
     case tally::StationActionType::SetChannel: {
@@ -433,6 +535,9 @@ void setup() {
   config = settings::load();
   if (tally::needsNetwork(config)) createNetwork();
   frame.header.networkId = config.networkId;
+  // Assignments on flash already belong to this bank.
+  activeBank = config.bank != 0 ? config.bank : (config.autoBank != 0 ? config.autoBank : 1);
+  frame.bank = activeBank;
 
   // Pins come from the board definition (LAN8720, clock on GPIO17).
   ETH.begin();
@@ -443,6 +548,7 @@ void setup() {
   source.configure(config.source);
   web_ui::begin({statusJson, [] { return tally::configJson(config); }, applyWebConfig,
                  webCommand});
+  updateGroup();
   Serial.println("type 'help' for commands");
 }
 
@@ -452,6 +558,14 @@ void loop() {
   if (source.fetch(snapshotVersion, snapshot)) recompute();
 
   const std::uint32_t now = millis();
+  station_discovery::poll(ETH.hasIP(), config.networkId);
+  static std::uint32_t lastGroupCheck = 0;
+  if (now - lastGroupCheck >= 1000) {
+    lastGroupCheck = now;
+    std::uint32_t version = 0;
+    station_discovery::peers(version);
+    if (version != peersVersion) updateGroup();
+  }
   // Standby (on/off key): receivers lose the signal and show it.
   const bool standby = station_panel::standby();
   if (standby && pairing.isOpen(now)) stopPairing();

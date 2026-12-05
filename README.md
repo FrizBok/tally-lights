@@ -2,7 +2,9 @@
 
 Drahtloses Tally-System für Kameras: Eine **Bridge** im Regienetz liest den
 Tally-Zustand von ATEM (Mini und Constellation), OBS und vMix und funkt ihn per
-ESP-NOW (2,4 GHz, ohne Router) an bis zu 40 **Empfänger** an den Kameras.
+ESP-NOW (2,4 GHz, ohne Router) an bis zu 16 **Empfänger** an den Kameras.
+Für mehr Kameras arbeiten bis zu drei Stationen am selben Mischer zusammen
+(17–32, 33–48), siehe [docs/station.md](docs/station.md).
 Jeder Empfänger hat eine LED vorne für Publikum und Moderation sowie LED und
 Display hinten für den Kameramann.
 
@@ -59,20 +61,23 @@ GitHub Actions baut bei jedem Push beide Firmwares und führt alle Tests aus.
 Die Bridge holt sich per DHCP eine Adresse im Regienetz; sie steht in der
 seriellen Konsole unter `status`. Im Browser `http://<adresse>/` öffnen:
 
-- **Live-Tally** aller 40 Plätze
+- **Live-Tally** der 16 Plätze; im Verbund mit weiteren Stationen am selben
+  Mischer alle Stationen als Reiter und alle Kameras untereinander
 - **Empfänger** mit Akku, Signal in beide Richtungen, Firmware; „Blinken“ lässt
   einen Empfänger zur Identifikation weiß blinken. Die Nummer jedes Geräts
   lässt sich hier per Auswahlfeld ändern (siehe „Tally im Betrieb tauschen“
   in [docs/receiver.md](docs/receiver.md)).
 - **Einstellungen**: Quelle (ATEM, vMix, OBS) mit Adresse, Port und
-  OBS-Passwort, Stationsname, Funkkanal und pro Empfänger die Zuordnung
+  OBS-Passwort, Stationsname, Funkkanal, Bank (Kameras 1–16, 17–32, 33–48)
+  und pro Empfänger die Zuordnung
   (Eingang mit Haupt-M/E, M/E oder Aux; bei OBS eine oder mehrere Szenen).
   „Speichern“ übernimmt alles sofort und dauerhaft.
 
 ![Weboberfläche](docs/img/web-ui.png)
 
 Die Seite liegt in `web/index.html`. Zum Bearbeiten ohne Hardware:
-`python3 tools/web_preview.py` und `http://localhost:8080` öffnen.
+`python3 tools/web_preview.py` und `http://localhost:8080` öffnen
+(`--group` simuliert eine zweite Station am selben Mischer).
 
 ### Serielle Konsole
 

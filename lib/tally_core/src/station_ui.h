@@ -9,7 +9,8 @@
 //   menu "Pairing starten" or BUT1 on the board -> 60 s pairing window,
 //             BUT1 again -> stop
 //
-// Menu: Pairing, Kameras, Quelle, Helligkeit alle, Funkkanal, Info.
+// Menu: Pairing, Kameras, Quelle, Helligkeit alle, Funkkanal, Bank, Info.
+// Camera numbers on screen are global: bank 2 shows slots 1..16 as 17..32.
 // "Quelle" picks ATEM/OBS/vMix and the mixer's IP address digit group by
 // digit group, so the station can be set up without the web page (only an
 // OBS password still needs the web page or the console).
@@ -58,6 +59,11 @@ struct StationView {
   std::array<TallyState, kStationGridSlots> tally{};
   std::vector<StationReceiver> receivers;
   bool standby = false;  // switched off with the on/off key
+  // Camera bank (station_group.h): 1 = cameras 1-16, 2 = 17-32, 3 = 33-48.
+  std::uint8_t bank = 1;
+  bool bankAuto = true;
+  bool bankConflict = false;  // another station on the same mixer uses this bank
+  std::uint8_t groupSize = 1; // stations on the same mixer, this one included
 };
 
 enum class StationActionType : std::uint8_t {
@@ -68,6 +74,7 @@ enum class StationActionType : std::uint8_t {
   SetBrightnessAll,  // value 0..255
   SetChannel,        // value 1..13
   SetSource,         // source, text = host ("" for none)
+  SetBank,           // value 0 = auto, 1..kMaxBanks
 };
 
 struct StationAction {
@@ -110,7 +117,7 @@ class StationUi {
   std::vector<StationAction> takeActions();
 
   enum class Page : std::uint8_t {
-    Home, Menu, Cameras, Camera, ConfirmUnpair, Brightness, Channel, Info, Pairing,
+    Home, Menu, Cameras, Camera, ConfirmUnpair, Brightness, Channel, Bank, Info, Pairing,
     SourceType, SourceAddress
   };
   Page page() const { return page_; }
@@ -127,6 +134,7 @@ class StationUi {
   MacAddress camera_{};       // Camera / ConfirmUnpair
   int brightnessPercent_ = 40;
   int channel_ = 1;
+  int bank_ = 0;  // Bank page: 0 = auto
   SourceType sourceType_ = SourceType::None;
   std::array<int, 4> address_{{192, 168, 10, 240}};
   int octet_ = 0;  // SourceAddress: group being edited
@@ -174,7 +182,8 @@ class PowerKey {
 //   faint glow       standby
 std::uint8_t stationRingLevel(const StationView& view, std::uint32_t nowMs);
 
-// One camera in the list, e.g. "3  PGM  80%  -61".
-std::string cameraLine(const StationReceiver& r, TallyState state);
+// One camera in the list, e.g. "3  PGM  80%  -61"; the number is global
+// (bank 2: slot 3 shows as 19).
+std::string cameraLine(const StationReceiver& r, TallyState state, std::uint8_t bank = 1);
 
 }  // namespace tally

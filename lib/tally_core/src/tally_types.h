@@ -6,8 +6,15 @@
 
 namespace tally {
 
-// Maximum number of receiver slots the system is designed for.
-constexpr std::size_t kMaxReceivers = 40;
+// Receiver slots per station. More cameras: add a station with the next
+// bank (bank 1 = cameras 1-16, bank 2 = 17-32, bank 3 = 33-48).
+constexpr std::size_t kMaxReceivers = 16;
+constexpr std::uint8_t kMaxBanks = 3;
+
+// Camera number shown for a slot of a station in `bank`.
+inline constexpr unsigned cameraNumber(std::uint8_t bank, unsigned slot) {
+  return (bank >= 1 && bank <= kMaxBanks ? (bank - 1u) * kMaxReceivers : 0u) + slot;
+}
 
 // Receiver ids are 1-based (1..kMaxReceivers). 0 means "unassigned".
 using ReceiverId = std::uint8_t;

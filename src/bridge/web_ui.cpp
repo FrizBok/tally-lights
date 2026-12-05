@@ -15,6 +15,9 @@ Handlers h;
 
 void sendJson(int code, const std::string& body) {
   server.sendHeader("Cache-Control", "no-store");
+  // The page of one station also shows the other stations on the same mixer
+  // and reads their /api/status. Requests use text/plain, so no preflight.
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   server.send(code, "application/json", body.c_str());
 }
 

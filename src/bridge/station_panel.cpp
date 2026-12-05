@@ -165,7 +165,7 @@ void drawHome(const tally::Screen& s, const tally::StationView& v, std::uint32_t
     }
   }
 
-  // Cameras 1..16 in two rows of eight.
+  // Cameras 1..16 (bank 2: 17..32, ...) in two rows of eight.
   bool online[tally::kStationGridSlots] = {};
   for (const auto& r : v.receivers) {
     if (r.online && tally::isValidReceiverId(r.id) && r.id <= tally::kStationGridSlots) {
@@ -183,14 +183,14 @@ void drawHome(const tally::Screen& s, const tally::StationView& v, std::uint32_t
       fill = kPreview;
       fg = kText;
     }
-    char tileKey[12];
-    std::snprintf(tileKey, sizeof tileKey, "%04x%04x", fill, fg);
+    char tileKey[16];
+    std::snprintf(tileKey, sizeof tileKey, "%04x%04x%u", fill, fg, static_cast<unsigned>(v.bank));
     if (!changed(1 + i, tileKey)) continue;
     const int x = 1 + static_cast<int>(i % 8) * (kTileW + kGap);
     const int y = kTop + static_cast<int>(i / 8) * (kTileH + kGap);
     tft.fillRoundRect(x, y, kTileW, kTileH, 5, fill);
     char num[4];
-    std::snprintf(num, sizeof num, "%u", static_cast<unsigned>(i + 1));
+    std::snprintf(num, sizeof num, "%u", tally::cameraNumber(v.bank, static_cast<unsigned>(i + 1)));
     textCentered(x + kTileW / 2, y + kTileH / 2 + 8, num, fg, &FreeSansBold12pt7b);
   }
 
@@ -242,7 +242,7 @@ void drawValue(const tally::Screen& s) {
 
 void drawText(const tally::Screen& s) {
   drawTitle(s.title);
-  constexpr int kLines = 5;
+  constexpr int kLines = 6;
   const bool hint = !s.hint.empty();
   for (int i = 0; i < kLines; ++i) {
     // The last line gives way to the hint.

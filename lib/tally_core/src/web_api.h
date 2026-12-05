@@ -4,10 +4,12 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "bridge_config.h"
 #include "radio_protocol.h"
 #include "receiver_registry.h"
+#include "station_group.h"
 
 namespace tally {
 
@@ -21,13 +23,19 @@ struct BridgeStatus {
   std::uint32_t pairingSeconds = 0;  // > 0 while the pairing window is open
   const TallyFrame* frame = nullptr;
   const ReceiverRegistry* receivers = nullptr;
+  std::uint8_t bank = 1;      // bank in use (config.bank may be 0 = auto)
+  bool bankConflict = false;
+  // Other stations on the same mixer (station_group.h), for the shared view.
+  const std::vector<PeerStation>* group = nullptr;
 };
 
 // {"firmware":..., "ethernet":..., "source":{...}, "radio":{...},
-//  "tally":["program","off",...40], "receivers":[{...}]}
+//  "bank":{"bank":2,"auto":true,"first":17,"conflict":false},
+//  "group":[{"ip","name","bank","channel"}, ...],
+//  "tally":["program","off",...16], "receivers":[{...}]}
 std::string statusJson(const BridgeStatus& status, const BridgeConfig& config);
 
-// {"source":{"type","host","port","hasPassword"}, "network", "channel",
+// {"source":{"type","host","port","hasPassword"}, "network", "channel", "bank" (0 = auto),
 //  "slots":[{"slot":1,"kind":"input","input":1,"bus":"main","index":1}, ...]}
 // The password itself is never sent back.
 std::string configJson(const BridgeConfig& config);

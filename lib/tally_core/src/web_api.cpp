@@ -27,6 +27,21 @@ std::string statusJson(const BridgeStatus& s, const BridgeConfig& config) {
   radio["network"] = config.networkId;
   radio["name"] = config.name;
   radio["pairing"] = s.pairingSeconds;
+  JsonObject bank = doc["bank"].to<JsonObject>();
+  bank["bank"] = s.bank;
+  bank["auto"] = config.bank == 0;
+  bank["first"] = cameraNumber(s.bank, 1);
+  bank["conflict"] = s.bankConflict;
+  JsonArray group = doc["group"].to<JsonArray>();
+  if (s.group) {
+    for (const PeerStation& p : *s.group) {
+      JsonObject o = group.add<JsonObject>();
+      o["ip"] = ipToString(p.ip);
+      o["name"] = p.name;
+      o["bank"] = p.bank;
+      o["channel"] = p.channel;
+    }
+  }
 
   JsonArray tally = doc["tally"].to<JsonArray>();
   for (ReceiverId id = 1; id <= kMaxReceivers; ++id) {
@@ -69,6 +84,7 @@ std::string configJson(const BridgeConfig& c) {
   doc["network"] = c.networkId;
   doc["name"] = c.name;
   doc["channel"] = c.channel;
+  doc["bank"] = c.bank;
   JsonArray slots = doc["slots"].to<JsonArray>();
   for (std::size_t i = 0; i < kMaxReceivers; ++i) {
     const Assignment& a = c.assignments[i];

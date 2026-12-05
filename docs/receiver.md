@@ -52,9 +52,12 @@ Unten im Display stehen Akkustand und Empfangsstärke.
   0,3 s nach dem Drehen und wird sofort an die Bridge gemeldet.
 - **Kurz drücken:** Helligkeit vorne wechseln (niedrig, mittel, hoch).
 - **1,5 s halten:** Nummer wählen. Die Nummer blinkt; kurz drücken zählt
-  hoch (nach 40 wieder 1), erneut 1,5 s halten speichert. Ohne Eingabe
-  bricht die Auswahl nach 10 s ab. Das braucht man nur noch für die
-  Nummern 17 bis 40 oder ohne Drehschalter.
+  hoch (nach 16 wieder 1), erneut 1,5 s halten speichert. Ohne Eingabe
+  bricht die Auswahl nach 10 s ab. Das braucht man nur noch ohne
+  Drehschalter.
+- **Kameras 17 bis 48:** Der Empfänger zählt immer 1 bis 16 an seiner
+  Station. Ist er an eine zweite Station am selben Mischer gekoppelt (Bank 2),
+  zeigt er 16 mehr an: Schalterstellung 3 = Kamera 19.
 
 ### Drehschalter und Nummer aus der Weboberfläche
 

@@ -30,7 +30,7 @@ static void test_crc16_known_vector() {
 }
 
 static void test_tally_frame_size_fits_espnow() {
-  TEST_ASSERT_EQUAL(26, kTallyFrameSize);  // 9 header + 11 payload + 4 signature + 2 crc
+  TEST_ASSERT_EQUAL(21, kTallyFrameSize);  // 9 header + 6 payload + 4 signature + 2 crc
   TEST_ASSERT_TRUE(kTallyFrameSize <= kMaxFrameSize);
   TEST_ASSERT_TRUE(kStatusFrameSize <= kMaxFrameSize);
   TEST_ASSERT_TRUE(kCommandFrameSize <= kMaxFrameSize);
@@ -64,22 +64,29 @@ static void test_tally_wire_layout() {
   f.header.sequence = 0x0304;
   f.setState(1, TallyState::Program);   // bits 0-1 of byte 0 -> 0b10
   f.setState(2, TallyState::Preview);   // bits 2-3 of byte 0 -> 0b01
-  f.setState(40, TallyState::Program);  // bits 6-7 of byte 9 -> 0b10
+  f.setState(16, TallyState::Program);  // bits 6-7 of byte 3 -> 0b10
+  f.bank = 2;
   std::uint8_t buf[kMaxFrameSize];
   encode(f, buf, sizeof buf);
-  const std::uint8_t expectedHeader[] = {'T', 'L', 2, 1, 0x02, 0x01, 0x04, 0x03, 11};
+  const std::uint8_t expectedHeader[] = {'T', 'L', 3, 1, 0x02, 0x01, 0x04, 0x03, 6};
   TEST_ASSERT_EQUAL_UINT8_ARRAY(expectedHeader, buf, sizeof expectedHeader);
-  TEST_ASSERT_EQUAL_HEX8(0x00, buf[9]);  // flags
-  TEST_ASSERT_EQUAL_HEX8(0x06, buf[10]);
-  TEST_ASSERT_EQUAL_HEX8(0x80, buf[19]);
+  TEST_ASSERT_EQUAL_HEX8(0x00, buf[9]);   // flags
+  TEST_ASSERT_EQUAL_HEX8(0x02, buf[10]);  // bank
+  TEST_ASSERT_EQUAL_HEX8(0x06, buf[11]);
+  TEST_ASSERT_EQUAL_HEX8(0x80, buf[14]);
+  TallyFrame d;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, kTallyFrameSize, 0x0102, d));
+  TEST_ASSERT_EQUAL(2, d.bank);
+  TEST_ASSERT_EQUAL(19u, cameraNumber(d.bank, 3));
+  TEST_ASSERT_EQUAL(3u, cameraNumber(1, 3));
 }
 
 static void test_state_for_out_of_range_is_off() {
   TallyFrame f;
   f.states.fill(TallyState::Program);
   TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Off), static_cast<int>(f.stateFor(0)));
-  TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Off), static_cast<int>(f.stateFor(41)));
-  TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Program), static_cast<int>(f.stateFor(40)));
+  TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Off), static_cast<int>(f.stateFor(17)));
+  TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Program), static_cast<int>(f.stateFor(16)));
 }
 
 static void test_decode_rejects_corruption() {

@@ -3,7 +3,7 @@
 // registry. Kept free of radio I/O so it can be unit tested.
 //
 //   identify <slot|mac>
-//   renumber <slot|mac> <new 0-40>     0 = no number
+//   renumber <slot|mac> <new 0-16>     0 = no number
 //   brightness <slot|mac> <0-255>
 //   replace <slot> <mac>               device <mac> takes over <slot>; any other
 //                                      online device with that number is set to 0

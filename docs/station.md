@@ -23,6 +23,38 @@ zusätzlich nicht die Funkzeit.
 Nach einem Kanalwechsel (Menü oder Weboberfläche) finden die Empfänger den
 neuen Kanal selbst wieder, nach wenigen Sekunden.
 
+## Mehr als 16 Kameras: zweite Station
+
+Eine Station versorgt bis zu 16 Kameras. Für mehr kommt eine zweite (und
+dritte) Station dazu, die **dieselbe Quelle mit derselben Mischer-Adresse**
+eingestellt hat. Solche Stationen bilden einen Verbund:
+
+- Sie finden sich im Regienetz selbst (mDNS, Dienst `_tally._tcp`).
+- Jede bekommt eine **Bank**: 1 = Kameras 1–16, 2 = 17–32, 3 = 33–48.
+  Automatisch nimmt eine neue Station die nächste freie Bank; im Menü
+  *Bank* oder in der Weboberfläche lässt sich die Bank fest einstellen.
+  Eine automatische Bank bleibt, auch wenn die andere Station mal weg ist,
+  damit sich während einer Sendung keine Nummer ändert.
+- Der Drehschalter am Empfänger bleibt bei 1 bis 16. Ein Empfänger an der
+  zweiten Station mit Stellung 3 zeigt **19** an. Display und Startseite der
+  Station zeigen ebenfalls 17–32.
+- Eingänge folgen der Bank: Platz 3 der zweiten Station hört standardmäßig
+  auf Eingang 19. Selbst geänderte Zuordnungen bleiben, wie sie sind.
+- Liegen zwei Stationen auf demselben Funkkanal, wechselt die mit der höheren
+  Bank auf einen freien von 1, 6, 11. Ihre Empfänger finden den neuen Kanal
+  selbst.
+- Die Weboberfläche jeder Station zeigt oben alle Stationen des Verbunds als
+  Reiter und die Live-Tally aller Kameras untereinander.
+
+Stationen mit einem **anderen Mischer** (andere Adresse oder andere Quelle)
+gehören zu einer anderen Regie und bleiben getrennt: eigene Weboberfläche,
+Bank 1, eigene Nummern ab 1. Nutzen zwei Stationen am selben Mischer
+dieselbe Bank (beide fest eingestellt), meldet das Display „Bank 1 doppelt!“
+und die Weboberfläche einen roten Hinweis.
+
+Alle Stationen und Empfänger brauchen dafür Firmware 0.11 (Funkprotokoll
+Version 3).
+
 ## Pairing
 
 1. An der Station im Menü *Pairing starten* wählen (oder
@@ -63,7 +95,8 @@ Knopf.
 
 **Startseite:** oben ein Punkt für die Quelle (grün verbunden, rot getrennt,
 grau keine), Quelle und Funkkanal („ATEM ok K6“), rechts beim Pairing ein
-blaues Feld mit der Restzeit. In der Mitte die Kameras 1 bis 16 als Kacheln:
+blaues Feld mit der Restzeit, im Verbund dahinter die Bank („B2“). In der
+Mitte die Kameras 1 bis 16 (Bank 2: 17 bis 32) als Kacheln:
 rot = Program, grün = Preview, grau = Empfänger online, dunkel = keiner da.
 Unten die wichtigste Meldung (Warnungen blinken gelb): Pairing-Zeit, Pack
 gezogen, Kamera offline, doppelte Nummer, Akku unter 20 %, Mischer getrennt,
@@ -80,7 +113,8 @@ sonst Stationsname und IP.
   am Gerät.
 - **Helligkeit alle:** vordere LED aller Empfänger in 10-%-Schritten
 - **Funkkanal:** 1 bis 13
-- **Info:** Name, IP, Netz-ID, Kanal, Quelle, Firmware
+- **Bank:** Automatisch, 1–16, 17–32 oder 33–48 (siehe „Mehr als 16 Kameras“)
+- **Info:** Name, IP, Netz-ID, Kanal, Bank, Quelle, Firmware
 
 **Leuchtring am Ein/Aus-Taster** (Status-LED, einfarbig grün; was genau
 los ist, steht auf dem Display):
