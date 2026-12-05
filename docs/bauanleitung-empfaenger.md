@@ -45,7 +45,7 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | Schiebeschalter | 1 | Ein/Aus, rechte Seite |
 | Widerstand 330 Ω | 2 | R1, R2 (Datenleitungen) |
 | Widerstand 100 kΩ | 2 | R3, R4 (Akkumessung) |
-| Elko 470 µF / 6,3 V, niedrig | 1 | an 5 V der LEDs |
+| Elko 470 µF / 10 V, Ø 6,3 × 12 mm (höchstens Ø 6,3) | 1 | an 5 V der LEDs, liegt flach zwischen Platine und Akku |
 | Kondensator 100 nF | 1 | neben dem Elko |
 | Silikonlitze AWG 26–28 | Farben siehe unten | |
 | Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
@@ -106,8 +106,8 @@ Ladeplatine ein Stück über.
 | R1, R2 330 Ω, stehend | vorne | Spalte 10 und 11, Reihe 3–6 |
 | Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 10, 11, 12, Reihe 1 |
 | Lötpunkte Taster | vorne | Spalte 13, 14, Reihe 1 |
-| Elko 470 µF, liegend | vorne | Spalte 12–14, Reihe 3–5 |
-| 100 nF | vorne | Spalte 15, Reihe 3–5 |
+| Elko 470 µF, 6 × 12 mm, liegend | vorne | Körper über Spalte 12–14, Reihe 2–6; Beinchen nach unten umgebogen in Spalte 12 (−, Streifen) und 13 (+), Reihe 7 |
+| 100 nF | vorne | Spalte 12–13, Reihe 9, neben den Elko-Beinchen |
 | Lötpunkt 5 V vom Boost | vorne | Spalte 15, Reihe 10 |
 | Ladeplatine auf Schaumklebeband | vorne | Spalte 16–24 und rechter Rand, Reihe 1–5, steht 2 mm über die Oberkante (Platz bis zum Deckel), USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
 | Boost auf Schaumklebeband | vorne | Spalte 18–24 und rechter Rand, Reihe 7–10 (bis an die Unterkante), Eingang (+/−) links, Ausgang (+/−) rechts |
