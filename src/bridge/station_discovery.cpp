@@ -66,10 +66,10 @@ void queryTask(void*) {
 void setTxt() {
   char num[8];
   std::snprintf(num, sizeof num, "%u", current.bank);
-  MDNS.addServiceTxt("tally", "tcp", "bank", num);
+  MDNS.addServiceTxt("tally", "tcp", "bank", static_cast<const char*>(num));
   MDNS.addServiceTxt("tally", "tcp", "auto", current.bankAuto ? "1" : "0");
   std::snprintf(num, sizeof num, "%u", current.channel);
-  MDNS.addServiceTxt("tally", "tcp", "ch", num);
+  MDNS.addServiceTxt("tally", "tcp", "ch", static_cast<const char*>(num));
   MDNS.addServiceTxt("tally", "tcp", "src", tally::toString(current.sourceType));
   MDNS.addServiceTxt("tally", "tcp", "host", current.sourceHost.c_str());
   MDNS.addServiceTxt("tally", "tcp", "name", current.name.c_str());
