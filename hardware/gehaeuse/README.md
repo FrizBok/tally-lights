@@ -27,6 +27,8 @@ erzeugt.
 ![Tally A Explosion](img/tally-a-explosion.png)
 ![Tally A Schnitt](img/tally-a-schnitt.png)
 ![Tally A Schnitt XIAO](img/tally-a-schnitt-xiao.png)
+![Tally A rechte Seite: Ladebuchse mit Blitz, Schiebeschalter](img/tally-a-rechts.png)
+![Tally A linke Seite: XIAO-Buchse mit Code-Symbol](img/tally-a-links.png)
 
 Platz für jedes Modul: LiPo 68 × 36 × 11 hochkant mit 0,6 mm Luft rundum,
 Lochraster 70 × 30 in Führungsnuten 1,7 mm (1,7 tief), XIAO mit USB-C links,
@@ -169,6 +171,10 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 - **Tally, Taster in der Rückwand:** Der Taster sitzt auf der Hauptplatine
   (wo vorher der Drehschalter war), der Knopf geht durch die Rückwand. Die
   Taster-Fassung im Deckel ist entfallen.
+- **Tally, Buchsen beschriftet:** Blitz neben der Ladebuchse, „</>“ neben
+  der XIAO-Buchse, 4 mm hoch, 0,5 mm vertieft, zum Ausmalen mit weißem
+  Lackstift. Abschaltbar mit `LABEL_CHG` und `LABEL_DATA`, Größe
+  `LABEL_H`, Tiefe `LABEL_D` in `tally-a.scad`.
 - **Tally, Schiebeschalter in einer gedruckten Halterung** an der rechten Seitenwand, mit Litzen statt auf der Platine
   (siehe oben).
 - **Tally, Deckelschrauben M2** statt M2,5 (siehe oben).

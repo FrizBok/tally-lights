@@ -49,6 +49,8 @@ VIEWS = [
     ("tally-a.scad", "tally-a-hinten.png", ["-D", 'PART="assembly"', "--camera=0,0,0,62,0,215,230"]),
     ("tally-a.scad", "tally-a-explosion.png", ["-D", 'PART="assembly"', "-D", "EXPLODE=22", "--camera=0,0,0,58,0,215,300"]),
     ("tally-a.scad", "tally-a-offen.png", ["-D", 'PART="open"', "--camera=0,0,0,40,0,200,230"]),
+    ("tally-a.scad", "tally-a-rechts.png", ["-D", 'PART="assembly"', "--camera=0,0,0,80,0,90,200"]),
+    ("tally-a.scad", "tally-a-links.png", ["-D", 'PART="assembly"', "--camera=0,0,0,80,0,270,200"]),
     ("station.scad", "station-vorne.png", ["-D", 'PART="assembly"', "--camera=0,0,0,65,0,20,420"]),
     ("station.scad", "station-explosion.png", ["-D", 'PART="assembly"', "-D", "EXPLODE=34", "--camera=0,0,0,55,0,25,480"]),
     ("station.scad", "station-hinten.png", ["-D", 'PART="assembly"', "--camera=0,0,0,62,0,200,420"]),

@@ -176,6 +176,9 @@ Zum Flashen über das XIAO-USB den Jumper J1 ziehen, sonst arbeiten zwei
 2. Kondensatoren unten vorne einkleben, Regler flach auf den Boden vor der
    Platine (Schaumklebeband).
 3. USB-C-Breakout in die Tasche rechts kleben, Buchse bündig zur Wand.
+   Wie bei A gehört neben die Eingangsbuchse ein Blitz und neben die
+   XIAO-Buchse „</>“ (B hat noch keine eigene Druckdatei; die Symbole beim
+   Zeichnen mit übernehmen).
 4. Diffusor, Lichtleiste, OLED und Rück-LED wie bei A.
 5. Tasterknopf von innen in die Rückwand stecken, Platine in die Nuten
    schieben, Antenne unter den Deckel, Deckel zu.

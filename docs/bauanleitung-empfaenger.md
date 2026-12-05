@@ -235,6 +235,12 @@ das ist vernachlässigbar.
 
 ## Einbau
 
+Vorher: Neben den beiden USB-Buchsen sind Symbole 0,5 mm tief eingedruckt,
+ein Blitz an der Ladebuchse (rechts) und „</>“ an der XIAO-Buchse (links,
+Daten und Flashen). Mit einem weißen Lackstift ausmalen und die
+überstehende Farbe sofort mit einem Tuch abziehen; in der Vertiefung
+bleibt sie stehen.
+
 1. **Zuerst alle Gewindeeinsätze einschmelzen** (1/4″ von unten, 4 × M2
    für den Deckel). Nie mit Akku im Gehäuse.
 2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.

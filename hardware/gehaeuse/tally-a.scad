@@ -84,6 +84,14 @@ SW_C = [D - WALL - 0.1 - SW_BODY[1]/2, 15];  // Mitte Y, Z
 SW_X1 = W - WALL - SW_GAP;   // Schalterfront (Knopfseite)
 SW_X0 = SW_X1 - SW_BODY[0];
 
+// ---------- Beschriftung der USB-Buchsen (vertieft, mit Lackstift ausmalen) ----------
+LABEL_CHG  = true;          // Blitz neben der Ladebuchse (rechts)
+LABEL_DATA = true;          // "</>" neben der XIAO-Buchse (links), false = ohne
+LABEL_D = 0.5;              // Tiefe
+LABEL_H = 4;                // Höhe des Symbols
+LABEL_STROKE = 0.7;         // Strichbreite "</>"
+LABEL_GAP = 6.2;            // Abstand Symbolmitte -> Buchsenmitte (Richtung vorne)
+
 // ---------- Diffusor ----------
 WIN_W = 62;                // Lichtfenster
 WIN_Z0 = 27;               // Unterkante Fenster
@@ -115,6 +123,26 @@ module rrect_y(w, h, r, t) {   // gerundetes Rechteck in XZ, Dicke t entlang Y
     rotate([-90, 0, 0]) linear_extrude(t)
         offset(r) square([w - 2*r, h - 2*r], center = true);
 }
+// Symbole in 2D, LABEL_H hoch, um (0,0) zentriert
+module sym_bolt() {
+    k = LABEL_H / 4;
+    scale(k) polygon([[0.5, 2], [-1.2, -0.25], [-0.1, -0.25], [-0.5, -2], [1.2, 0.45], [0.1, 0.45]]);
+}
+module sym_stroke(p, q) { hull() { translate(p) circle(d = LABEL_STROKE, $fn = 16); translate(q) circle(d = LABEL_STROKE, $fn = 16); } }
+module sym_code() {
+    k = LABEL_H / 4;
+    sym_stroke([-1.5*k, 1.3*k], [-2.7*k, 0]); sym_stroke([-2.7*k, 0], [-1.5*k, -1.3*k]);
+    sym_stroke([-0.55*k, -1.75*k], [0.55*k, 1.75*k]);
+    sym_stroke([1.5*k, 1.3*k], [2.7*k, 0]); sym_stroke([2.7*k, 0], [1.5*k, -1.3*k]);
+}
+// in eine Seitenwand vertiefen; right=true: Wand bei X = W (von außen lesbar)
+module engrave_side(right, y, z) {
+    if (right)
+        translate([W - LABEL_D, y, z]) rotate([90, 0, 90]) linear_extrude(LABEL_D + 1) children();
+    else
+        translate([LABEL_D, y, z]) rotate([90, 0, -90]) linear_extrude(LABEL_D + 1) children();
+}
+
 module rrect_x(w, h, r, t) {   // in YZ, Dicke t entlang X
     rotate([0, 90, 0]) linear_extrude(t)
         offset(r) square([h - 2*r, w - 2*r], center = true);
@@ -187,6 +215,9 @@ module body() {
         // USB-C links (XIAO) und rechts (Laden), hochkant
         translate([-e, XIAO_USB_Y, XIAO_CZ]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 0.5);
         translate([W - WALL - 1, CHG_USB_Y, CHG_USB_Z]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 2);
+        // Beschriftung: Blitz an der Ladebuchse, "</>" an der XIAO-Buchse
+        if (LABEL_CHG)  engrave_side(true,  CHG_USB_Y - LABEL_GAP, CHG_USB_Z) sym_bolt();
+        if (LABEL_DATA) engrave_side(false, XIAO_USB_Y - LABEL_GAP, XIAO_CZ) sym_code();
         // Schiebeschalter: Platz in der Innenleiste, Schlitz für den Knopf
         translate([SW_X0 - 0.2, SW_C[0] - SW_BODY[1]/2 - 0.15, SW_C[1] - SW_BODY[2]/2 - 0.15])
             cube([SW_BODY[0] + 0.3, SW_BODY[1] + 0.3, SW_BODY[2] + 0.3]);
