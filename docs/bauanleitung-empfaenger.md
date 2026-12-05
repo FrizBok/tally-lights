@@ -16,7 +16,8 @@ Drucken die echten Teile nachmessen.
 Von vorne nach hinten:
 
 1. **Lichtkammer:** Diffusor, 6 mm dahinter die Lichtleiste auf einem
-   gedruckten Halter. Darunter im Boden das 1/4″-Einschmelzgewinde.
+   gedruckten Halter. Darunter im Boden das 1/4″-Einschmelzgewinde mit
+   zwei ARRI-Passstiftlöchern links und rechts (Verdrehsicherung).
 2. **Akku** 68 × 36 × 11 mm, hochkant in einem gedruckten Schacht.
 3. **Hauptplatine** (ganze Lochrasterplatte 3 × 7 cm) senkrecht in zwei
    Führungsnuten. Die Nuten sitzen in Innenleisten an den Seitenwänden,
@@ -52,6 +53,7 @@ Unter dem Deckel: nur die Antenne (hinten links).
 | Kondensator 100 nF | 1 | neben dem Elko |
 | Silikonlitze AWG 26–28 | Farben siehe unten | |
 | Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
+| Bohrer Ø 3,0 mm (HSS) | 1 | zum Aufbohren der ARRI-Stiftlöcher, einmal für alle Gehäuse |
 | Einschmelzmuttern M2 kurz (Ø 3,6 × 3) + Schrauben M2 × 6 Senkkopf | 4 | Deckel |
 | Schaumklebeband 1 mm, doppelseitig (Montageband, z. B. 3M VHB), Schrumpfschlauch, Heißkleber | | hält Ladeplatine und Boost |
 
@@ -271,25 +273,34 @@ bleibt sie stehen.
 
 1. **Zuerst alle Gewindeeinsätze einschmelzen** (1/4″ von unten, 4 × M2
    für den Deckel). Nie mit Akku im Gehäuse.
-2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
-3. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
+2. **ARRI-Stiftlöcher aufbohren:** Links und rechts vom 1/4″-Gewinde sitzen
+   zwei Löcher Ø 3 mm auf einem Lochkreis Ø 10,4 mm (ARRI Pin-Lock für
+   1/4″-20). Der Messingeinsatz ist dicker, als zwischen Gewinde und
+   Stiften Platz ist, und ragt nach dem Einschmelzen etwa 0,7 mm in beide
+   Löcher. Darum erst einschmelzen, dann jedes Loch mit einem Ø-3,0-Bohrer
+   6 mm tief nachbohren (Klebeband am Bohrer als Tiefenmarke, langsam,
+   möglichst im Bohrständer). Das gedruckte Loch führt den Bohrer, das
+   Messing lässt sich leicht mitbohren. Späne ausblasen und prüfen: Ein
+   Zubehör mit ARRI-Stiften muss sich bündig aufschrauben lassen.
+3. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
+4. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
    hinter ihr Fenster kleben.
-4. Tasterknopf von innen in die Öffnung der Rückwand stecken (Kragen nach
+5. Tasterknopf von innen in die Öffnung der Rückwand stecken (Kragen nach
    innen). Er fällt nicht heraus, sobald die Platine sitzt.
-5. Schiebeschalter in seine Halterung: Er liegt quer, Knopf nach rechts,
+6. Schiebeschalter in seine Halterung: Er liegt quer, Knopf nach rechts,
    Lötfahnen nach links. Von vorne zwischen die beiden Leisten an der
    Rückwand legen und nach rechts schieben, bis der Knopf durch den
    Schlitz der rechten Seitenwand schaut. Von außen schalten: Er muss
    sauber rasten und darf nicht am Schlitz schleifen. Die Leisten nehmen
    die Schaltkraft auf; wer mag, setzt einen Tropfen Heißkleber links an
    den Schalterkörper.
-6. Platine von oben in die Nuten schieben; der Taster gleitet dabei unter
+7. Platine von oben in die Nuten schieben; der Taster gleitet dabei unter
    den Knopf. Knopf von außen drücken: Es muss klicken. Die Platine liegt
    jetzt am Schalter an und hält ihn in der Halterung.
-7. Akku in den Schacht, Kabel über die Oberkante, einstecken.
-8. Antenne unter den Deckel kleben, u.FL am XIAO einklicken. Deckel
+8. Akku in den Schacht, Kabel über die Oberkante, einstecken.
+9. Antenne unter den Deckel kleben, u.FL am XIAO einklicken. Deckel
    aufsetzen und verschrauben; er hält die Platine.
-9. Station: Empfänger koppeln (siehe [station.md](station.md#pairing)),
+10. Station: Empfänger koppeln (siehe [station.md](station.md#pairing)),
    Nummer per Taster wählen (1,5 s halten, kurz drücken zählt hoch,
    1,5 s halten speichert) oder in der Weboberfläche setzen.
 

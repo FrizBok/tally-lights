@@ -108,6 +108,13 @@ BOSSES = [[3.9, 6.3], [W-3.9, 6.3], [4.7, 36.3], [W-4.7, 36.3]];
 
 TRIPOD_D = 8.1; TRIPOD_L = 7.0;    // 1/4"-20 kurz (CNC Kitchen 6,4 mm, Ø8,7)
 TRIPOD_C = [W/2, 6.3];
+// ARRI-Pin-Lock (1/4"-20): 2 Passstifte Ø3 auf Lochkreis Ø10,4, Loch Ø3 E7,
+// mindestens 5,2 tief (ARRI "Pin-Lock Standard"). Stifte links/rechts vom Gewinde.
+ARRI_PINS = true;
+ARRI_PCD = 10.4;            // Lochkreis
+ARRI_PIN_D = 3.0;           // gedruckt Ø3 als Führung, nach dem Einschmelzen mit Ø3 aufbohren:
+                            // der Einsatz (Ø8,7) ragt ca. 0,7 mm in die Löcher, das Messing wird mitgebohrt
+ARRI_PIN_L = 6;             // Tiefe (min. 5,2)
 
 // ---------- Hilfen ----------
 module rbox(s, r = R, ch = 0) {
@@ -167,7 +174,7 @@ module body_solid() {
     // Trennwand Lichtkammer/Akku (trägt vorne die Lichtleiste)
     translate([WALL - e, PART_Y, 0]) cube([W - 2*WALL + 2*e, PART_T, H - 2]);
     // Dom für 1/4"-Gewinde
-    translate([TRIPOD_C[0] - 7, WALL - e, 0]) cube([14, PART_Y - WALL + 2*e, TRIPOD_L + 2]);
+    translate([TRIPOD_C[0] - 9, WALL - e, 0]) cube([18, PART_Y - WALL + 2*e, TRIPOD_L + 2]);
     // Akku: seitliche Führungsrippen und hinterer Anschlag
     bx0 = (W - BAT[0])/2 - BAT_CLR;   // Innenkante der Rippen
     for (x = [[WALL - e, bx0], [W - bx0, W - WALL + e]])
@@ -212,6 +219,11 @@ module body() {
         // 1/4"-Einschmelzgewinde von unten
         translate([TRIPOD_C[0], TRIPOD_C[1], -e]) cylinder(d = TRIPOD_D, h = TRIPOD_L, $fn = 60);
         translate([TRIPOD_C[0], TRIPOD_C[1], -e]) cylinder(d1 = TRIPOD_D + 1.2, d2 = TRIPOD_D, h = 0.6, $fn = 60);
+        // ARRI-Passstiftlöcher, unten leicht angefast
+        if (ARRI_PINS) for (sx = [-1, 1]) translate([TRIPOD_C[0] + sx*ARRI_PCD/2, TRIPOD_C[1], -e]) {
+            cylinder(d = ARRI_PIN_D, h = ARRI_PIN_L, $fn = 32);
+            cylinder(d1 = ARRI_PIN_D + 0.8, d2 = ARRI_PIN_D, h = 0.4, $fn = 32);
+        }
         // USB-C links (XIAO) und rechts (Laden), hochkant
         translate([-e, XIAO_USB_Y, XIAO_CZ]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 0.5);
         translate([W - WALL - 1, CHG_USB_Y, CHG_USB_Z]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 2);

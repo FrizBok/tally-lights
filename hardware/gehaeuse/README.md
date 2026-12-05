@@ -37,7 +37,24 @@ OLED auf vier Stiften hinter dem Fenster 23 × 12, Rück-LED Ø 5,
 Lichtleiste auf der Trennwand 8 mm hinter dem Diffusor, FPC-Antenne in einer
 0,3-mm-Mulde unter dem Deckel, 6×6-Taster auf der Platinen-Rückseite mit
 gedrucktem Knopf durch die Rückwand (Öffnung Ø 6,6, Knopf 0,5 mm versenkt,
-der Kragen innen hält ihn), 1/4″-Gewinde im Boden.
+der Kragen innen hält ihn), 1/4″-Gewinde im Boden mit ARRI-Passstiftlöchern.
+
+### ARRI-Passstiftlöcher am 1/4″-Gewinde
+
+![Tally A von unten](img/tally-a-unten.png)
+
+Nach ARRI „Pin-Lock Standard“ für 1/4″-20: zwei Stifte Ø 3 auf einem
+Lochkreis Ø 10,4 mm, Loch Ø 3 E7, mindestens 5,2 mm tief; die Stifte am
+Zubehör stehen höchstens 4,8 mm vor. Hier liegen die Löcher links und
+rechts vom Gewinde (quer zum Gehäuse; nach vorne wäre die Wand zu nah),
+6 mm tief, der Dom ist dafür 18 mm breit. Abschaltbar mit `ARRI_PINS`.
+
+Der Haken: Ein 1/4″-Einschmelzeinsatz hat Ø 8,7 mm, zwischen Gewindemitte
+und Stiftloch sind aber nur 3,6 mm. Der Einsatz ragt also etwa 0,7 mm in
+beide Löcher. ARRI-Teile haben das Gewinde direkt im Metall. Lösung: Loch
+Ø 3,0 drucken, Einsatz einschmelzen, danach mit einem Ø-3,0-Bohrer 6 mm
+tief nachbohren; Messing bohrt sich leicht, und der Stift sitzt danach zum
+Teil im Messing, was eher stabiler ist.
 
 ### Ein/Aus: Schiebeschalter in einer gedruckten Halterung
 
@@ -136,7 +153,7 @@ angeschrägt.
 | Wo | Einsatz | Loch | Schraube | Stück |
 | --- | --- | --- | --- | --- |
 | Tally Deckel | M2 kurz, Ø 3,6 × 3 | Ø 3,2 × 4 | M2 × 6 Senkkopf DIN 965 | 4 |
-| Tally Boden | 1/4″-20 kurz, Ø 8,7 × 6,4 (z. B. CNC Kitchen) | Ø 8,1 × 7 | Stativschraube | 1 |
+| Tally Boden | 1/4″-20 kurz, Ø 8,7 × 6,4 (z. B. CNC Kitchen) | Ø 8,1 × 7 | Stativschraube | 1 (danach ARRI-Stiftlöcher Ø 3,0 nachbohren) |
 | Station Haube | M3, Ø 4,6 × 4–5,7 | Ø 4,0 × 6 | M3 × 8 Linsen-/Zylinderkopf, von unten | 4 |
 | Station Blende | M3 | Ø 4,0 × 5,5 | M3 × 8 Senkkopf DIN 7991, von unten | 2 |
 | Station Olimex | M3 | Ø 4,0 | M3 × 6 | 4 |
@@ -171,6 +188,8 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 - **Tally, Taster in der Rückwand:** Der Taster sitzt auf der Hauptplatine
   (wo vorher der Drehschalter war), der Knopf geht durch die Rückwand. Die
   Taster-Fassung im Deckel ist entfallen.
+- **Tally, ARRI-Passstiftlöcher** am 1/4″-Gewinde, Dom 18 statt 14 mm
+  breit (siehe oben).
 - **Tally, Buchsen beschriftet:** Blitz neben der Ladebuchse, „</>“ neben
   der XIAO-Buchse, 4 mm hoch, 0,5 mm vertieft, zum Ausmalen mit weißem
   Lackstift. Abschaltbar mit `LABEL_CHG` und `LABEL_DATA`, Größe
