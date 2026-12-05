@@ -101,6 +101,7 @@ Siehe [Simulatoren](docs/simulators.md).
 - [Funkprotokoll](docs/protocol.md)
 - [Inbetriebnahme Schritt für Schritt](docs/setup.md)
 - [Station: Bedienteil (Farbdisplay, Drehrad, Ein/Aus), Pairing, Versorgung](docs/station.md)
+- [Station bauen: Lochraster, Verdrahtung, Einbau](docs/station-bau.md)
 - [Empfänger: Verdrahtung und Bedienung](docs/receiver.md)
 - [Bauanleitung Empfänger: Lochraster, Verdrahtung, Einbau](docs/bauanleitung-empfaenger.md)
 - [Empfänger Variante B: USB-C mit AA-Wechselpack](docs/receiver-usb.md)

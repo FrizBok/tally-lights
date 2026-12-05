@@ -26,13 +26,15 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 
 ## Station
 
+- [ ] Bedienplatine vor dem ersten Einschalten durchgepiept: kein Schluss 3,3 V–GND und 5 V–GND ([station-bau.md](station-bau.md))
+- [ ] Bedienplatine gleitet in den Führungsnuten, Deckelrippe hält sie ohne Klappern
 - [ ] Farbdisplay (ST7789) zeigt nach dem Start die Startseite, Tally 1–16 live in Rot/Grün
 - [ ] Ein/Aus 2 s: Display dunkel, Ring glimmt schwach, Empfänger zeigen „kein Signal“; kurzer Druck weckt
 - [ ] Drehrad: ein Klick = ein Eintrag in beide Richtungen (sonst `kEncoderTransitionsPerDetent`)
 - [ ] Rad halten = zurück, kurzer Druck = Auswahl, kein Doppelauslösen
 - [ ] BUT1 auf der Olimex startet/stoppt Pairing (Service)
 - [ ] Quelle und Mischer-IP nur am Gerät einstellen, nach Neustart noch da
-- [ ] Status-LED: grün verbunden, rot blinkend Mischer weg, blau beim Pairing
+- [ ] LED-Ring: leuchtet verbunden, blinkt langsam bei Mischer weg, schnell beim Pairing; Helligkeit neben Monitoren ok (`kRingBrightness`)
 - [ ] USB-C allein versorgt die Station (mit Switch ohne PoE)
 - [ ] PoE und USB-C gleichzeitig: kein Neustart beim Ein-/Ausstecken, nichts wird warm
 - [ ] Externe SMA-Antenne: Reichweite gegenüber der Klebeantenne
