@@ -209,7 +209,10 @@ function renderTally() {
     const first = (x.s && x.s.bank ? x.s.bank.first : (x.bank - 1) * 16 + 1);
     const tally = x.s ? x.s.tally : Array(16).fill('off');
     const cfg = x.url === base ? config : (configs[x.url] || {}).cfg;
-    const used = cfg ? cfg.slots.map(c => c.kind !== 'none') : tally.map(() => true);
+    // Bright: the camera follows a mixer input and a receiver with its number is online
+    // (as on the station display). Dim: nothing assigned or no device.
+    const online = new Set(x.s ? x.s.receivers.filter(r => r.online && r.id).map(r => r.id) : []);
+    const used = tally.map((_, i) => online.has(i + 1) && (!cfg || cfg.slots[i].kind !== 'none'));
     const tiles = tally.map((t, i) =>
       `<div class="slot ${t !== 'off' ? t : ''} ${used[i] ? '' : 'unused'}">${first + i}` +
       `<small>${t === 'program' ? 'PGM' : t === 'preview' ? 'PVW' : '&nbsp;'}</small></div>`).join('');
