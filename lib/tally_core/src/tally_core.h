@@ -18,3 +18,6 @@
 #include "channel_scanner.h"
 #include "receiver_commands.h"
 #include "web_api.h"
+#include "pairing.h"
+#include "station_ui.h"
+#include "quadrature.h"

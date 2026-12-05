@@ -25,6 +25,8 @@ std::string statusJson(const BridgeStatus& s, const BridgeConfig& config) {
   radio["ok"] = s.radioOk;
   radio["channel"] = config.channel;
   radio["network"] = config.networkId;
+  radio["name"] = config.name;
+  radio["pairing"] = s.pairingSeconds;
 
   JsonArray tally = doc["tally"].to<JsonArray>();
   for (ReceiverId id = 1; id <= kMaxReceivers; ++id) {
@@ -65,6 +67,7 @@ std::string configJson(const BridgeConfig& c) {
   source["port"] = c.source.effectivePort();
   source["hasPassword"] = !c.source.password.empty();
   doc["network"] = c.networkId;
+  doc["name"] = c.name;
   doc["channel"] = c.channel;
   JsonArray slots = doc["slots"].to<JsonArray>();
   for (std::size_t i = 0; i < kMaxReceivers; ++i) {

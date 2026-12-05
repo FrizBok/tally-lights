@@ -1,5 +1,7 @@
 #include "radio_protocol.h"
 
+#include "util/sha256.h"
+
 namespace tally {
 namespace {
 
@@ -25,23 +27,41 @@ std::uint8_t* writeHeader(const FrameHeader& h, FrameType type, std::uint8_t pay
   return out + kHeaderSize;
 }
 
-std::size_t finish(std::uint8_t* out, std::size_t payloadLen) {
-  const std::size_t crcPos = kHeaderSize + payloadLen;
+void signature(const std::uint8_t* data, std::size_t len, const NetworkKey& key,
+               std::uint8_t* out) {
+  const Sha256Digest mac = hmacSha256(key.data(), key.size(), data, len);
+  for (std::size_t i = 0; i < kTagSize; ++i) out[i] = mac[i];
+}
+
+std::size_t finish(std::uint8_t* out, std::size_t payloadLen, const NetworkKey& key) {
+  const std::size_t tagPos = kHeaderSize + payloadLen;
+  signature(out, tagPos, key, out + tagPos);
+  const std::size_t crcPos = tagPos + kTagSize;
   put16(out + crcPos, crc16(out, crcPos));
   return crcPos + kCrcSize;
+}
+
+bool signatureOk(const std::uint8_t* data, std::size_t len, const NetworkKey& key) {
+  const std::size_t tagPos = len - kTrailerSize;
+  std::uint8_t expected[kTagSize];
+  signature(data, tagPos, key, expected);
+  std::uint8_t diff = 0;
+  for (std::size_t i = 0; i < kTagSize; ++i) diff |= expected[i] ^ data[tagPos + i];
+  return diff == 0;
 }
 
 // Common checks for the typed decoders. On success `payload` points at the
 // payload and `payloadLen` holds its length.
 DecodeResult open(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                  FrameType expectedType, std::size_t expectedPayload, FrameHeader& header,
-                  const std::uint8_t*& payload) {
+                  const NetworkKey& key, FrameType expectedType, std::size_t expectedPayload,
+                  FrameHeader& header, const std::uint8_t*& payload) {
   DecodeResult r = peekHeader(data, len, header);
   if (r != DecodeResult::Ok) return r;
   if (header.type != expectedType) return DecodeResult::WrongType;
   if (header.networkId != expectedNetwork) return DecodeResult::WrongNetwork;
   // Newer minor revisions may append fields; accept longer payloads.
   if (data[8] < expectedPayload) return DecodeResult::BadLength;
+  if (!signatureOk(data, len, key)) return DecodeResult::BadSignature;
   payload = data + kHeaderSize;
   return DecodeResult::Ok;
 }
@@ -61,7 +81,8 @@ std::uint16_t crc16(const std::uint8_t* data, std::size_t len) {
   return crc;
 }
 
-std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity) {
+std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity,
+                   const NetworkKey& key) {
   if (capacity < kTallyFrameSize) return 0;
   std::uint8_t* p = writeHeader(f.header, FrameType::Tally, kTallyPayloadSize, out);
   p[0] = f.flags;
@@ -71,10 +92,11 @@ std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity)
     const std::uint8_t v = static_cast<std::uint8_t>(f.states[i]) & 0x03;
     bits[i / 4] |= static_cast<std::uint8_t>(v << ((i % 4) * 2));
   }
-  return finish(out, kTallyPayloadSize);
+  return finish(out, kTallyPayloadSize, key);
 }
 
-std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity) {
+std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity,
+                   const NetworkKey& key) {
   if (capacity < kStatusFrameSize) return 0;
   std::uint8_t* p = writeHeader(f.header, FrameType::Status, kStatusPayloadSize, out);
   p[0] = f.receiverId;
@@ -84,25 +106,26 @@ std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity
   p[5] = f.flags;
   put16(p + 6, f.firmwareVersion);
   p[8] = f.brightness;
-  return finish(out, kStatusPayloadSize);
+  return finish(out, kStatusPayloadSize, key);
 }
 
-std::size_t encode(const CommandFrame& f, std::uint8_t* out, std::size_t capacity) {
+std::size_t encode(const CommandFrame& f, std::uint8_t* out, std::size_t capacity,
+                   const NetworkKey& key) {
   if (capacity < kCommandFrameSize) return 0;
   std::uint8_t* p = writeHeader(f.header, FrameType::Command, kCommandPayloadSize, out);
   for (std::size_t i = 0; i < 6; ++i) p[i] = f.targetMac[i];
   p[6] = static_cast<std::uint8_t>(f.command);
   p[7] = f.argument;
-  return finish(out, kCommandPayloadSize);
+  return finish(out, kCommandPayloadSize, key);
 }
 
 DecodeResult peekHeader(const std::uint8_t* data, std::size_t len, FrameHeader& out) {
-  if (data == nullptr || len < kHeaderSize + kCrcSize) return DecodeResult::TooShort;
+  if (data == nullptr || len < kHeaderSize + kTrailerSize) return DecodeResult::TooShort;
   if (data[0] != kMagic0 || data[1] != kMagic1) return DecodeResult::BadMagic;
   if (data[2] != kProtocolVersion) return DecodeResult::BadVersion;
   const std::size_t payloadLen = data[8];
-  if (kHeaderSize + payloadLen + kCrcSize != len) return DecodeResult::BadLength;
-  const std::size_t crcPos = kHeaderSize + payloadLen;
+  if (kHeaderSize + payloadLen + kTrailerSize != len) return DecodeResult::BadLength;
+  const std::size_t crcPos = kHeaderSize + payloadLen + kTagSize;
   if (crc16(data, crcPos) != get16(data + crcPos)) return DecodeResult::BadCrc;
   out.type = static_cast<FrameType>(data[3]);
   out.networkId = get16(data + 4);
@@ -111,10 +134,11 @@ DecodeResult peekHeader(const std::uint8_t* data, std::size_t len, FrameHeader& 
 }
 
 DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                    TallyFrame& out) {
+                    TallyFrame& out, const NetworkKey& key) {
   const std::uint8_t* p = nullptr;
   FrameHeader h;
-  DecodeResult r = open(data, len, expectedNetwork, FrameType::Tally, kTallyPayloadSize, h, p);
+  DecodeResult r =
+      open(data, len, expectedNetwork, key, FrameType::Tally, kTallyPayloadSize, h, p);
   if (r != DecodeResult::Ok) return r;
   out.header = h;
   out.flags = p[0];
@@ -128,10 +152,11 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
 }
 
 DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                    StatusFrame& out) {
+                    StatusFrame& out, const NetworkKey& key) {
   const std::uint8_t* p = nullptr;
   FrameHeader h;
-  DecodeResult r = open(data, len, expectedNetwork, FrameType::Status, kStatusPayloadSize, h, p);
+  DecodeResult r =
+      open(data, len, expectedNetwork, key, FrameType::Status, kStatusPayloadSize, h, p);
   if (r != DecodeResult::Ok) return r;
   out.header = h;
   out.receiverId = p[0];
@@ -145,17 +170,138 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
 }
 
 DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                    CommandFrame& out) {
+                    CommandFrame& out, const NetworkKey& key) {
   const std::uint8_t* p = nullptr;
   FrameHeader h;
   DecodeResult r =
-      open(data, len, expectedNetwork, FrameType::Command, kCommandPayloadSize, h, p);
+      open(data, len, expectedNetwork, key, FrameType::Command, kCommandPayloadSize, h, p);
   if (r != DecodeResult::Ok) return r;
   out.header = h;
   for (std::size_t i = 0; i < 6; ++i) out.targetMac[i] = p[i];
   out.command = static_cast<CommandType>(p[6]);
   out.argument = p[7];
   return DecodeResult::Ok;
+}
+
+std::size_t encode(const PairOfferFrame& f, std::uint8_t* out, std::size_t capacity) {
+  if (capacity < kPairOfferFrameSize) return 0;
+  FrameHeader h = f.header;
+  h.networkId = kPairingNetwork;
+  std::uint8_t* p = writeHeader(h, FrameType::PairOffer, kPairOfferPayloadSize, out);
+  put16(p, f.networkId);
+  p[2] = f.channel;
+  for (std::size_t i = 0; i < f.key.size(); ++i) p[3 + i] = f.key[i];
+  std::uint8_t* name = p + 3 + f.key.size();
+  bool ended = false;
+  for (std::size_t i = 0; i < kStationNameMax; ++i) {
+    if (f.name[i] == '\0') ended = true;
+    name[i] = ended ? 0 : static_cast<std::uint8_t>(f.name[i]);
+  }
+  return finish(out, kPairOfferPayloadSize, kOpenKey);
+}
+
+std::size_t encode(const PairRequestFrame& f, std::uint8_t* out, std::size_t capacity) {
+  if (capacity < kPairRequestFrameSize) return 0;
+  FrameHeader h = f.header;
+  h.networkId = kPairingNetwork;
+  std::uint8_t* p = writeHeader(h, FrameType::PairRequest, kPairRequestPayloadSize, out);
+  for (std::size_t i = 0; i < 6; ++i) p[i] = f.mac[i];
+  put16(p + 6, f.networkId);
+  p[8] = f.receiverId;
+  put16(p + 9, f.firmwareVersion);
+  return finish(out, kPairRequestPayloadSize, kOpenKey);
+}
+
+std::size_t encode(const PairAcceptFrame& f, std::uint8_t* out, std::size_t capacity) {
+  if (capacity < kPairAcceptFrameSize) return 0;
+  FrameHeader h = f.header;
+  h.networkId = kPairingNetwork;
+  std::uint8_t* p = writeHeader(h, FrameType::PairAccept, kPairAcceptPayloadSize, out);
+  for (std::size_t i = 0; i < 6; ++i) p[i] = f.targetMac[i];
+  put16(p + 6, f.networkId);
+  return finish(out, kPairAcceptPayloadSize, kOpenKey);
+}
+
+DecodeResult decode(const std::uint8_t* data, std::size_t len, PairOfferFrame& out) {
+  const std::uint8_t* p = nullptr;
+  FrameHeader h;
+  DecodeResult r = open(data, len, kPairingNetwork, kOpenKey, FrameType::PairOffer,
+                        kPairOfferPayloadSize, h, p);
+  if (r != DecodeResult::Ok) return r;
+  out.header = h;
+  out.networkId = get16(p);
+  out.channel = p[2];
+  for (std::size_t i = 0; i < out.key.size(); ++i) out.key[i] = p[3 + i];
+  const std::uint8_t* name = p + 3 + out.key.size();
+  for (std::size_t i = 0; i < kStationNameMax; ++i) {
+    // Printable ASCII only; the name goes straight to a display.
+    const std::uint8_t c = name[i];
+    out.name[i] = (c >= 0x20 && c < 0x7F) ? static_cast<char>(c) : '\0';
+    if (c == 0) break;
+  }
+  out.name[kStationNameMax] = '\0';
+  return DecodeResult::Ok;
+}
+
+DecodeResult decode(const std::uint8_t* data, std::size_t len, PairRequestFrame& out) {
+  const std::uint8_t* p = nullptr;
+  FrameHeader h;
+  DecodeResult r = open(data, len, kPairingNetwork, kOpenKey, FrameType::PairRequest,
+                        kPairRequestPayloadSize, h, p);
+  if (r != DecodeResult::Ok) return r;
+  out.header = h;
+  for (std::size_t i = 0; i < 6; ++i) out.mac[i] = p[i];
+  out.networkId = get16(p + 6);
+  out.receiverId = p[8];
+  out.firmwareVersion = get16(p + 9);
+  return DecodeResult::Ok;
+}
+
+DecodeResult decode(const std::uint8_t* data, std::size_t len, PairAcceptFrame& out) {
+  const std::uint8_t* p = nullptr;
+  FrameHeader h;
+  DecodeResult r = open(data, len, kPairingNetwork, kOpenKey, FrameType::PairAccept,
+                        kPairAcceptPayloadSize, h, p);
+  if (r != DecodeResult::Ok) return r;
+  out.header = h;
+  for (std::size_t i = 0; i < 6; ++i) out.targetMac[i] = p[i];
+  out.networkId = get16(p + 6);
+  return DecodeResult::Ok;
+}
+
+std::string keyToHex(const NetworkKey& key) {
+  static const char* kDigits = "0123456789abcdef";
+  std::string s;
+  for (std::uint8_t b : key) {
+    s += kDigits[b >> 4];
+    s += kDigits[b & 0x0F];
+  }
+  return s;
+}
+
+bool keyFromHex(const std::string& hex, NetworkKey& out) {
+  if (hex.size() != out.size() * 2) return false;
+  auto nibble = [](char c) -> int {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+  };
+  NetworkKey k{};
+  for (std::size_t i = 0; i < k.size(); ++i) {
+    const int hi = nibble(hex[i * 2]), lo = nibble(hex[i * 2 + 1]);
+    if (hi < 0 || lo < 0) return false;
+    k[i] = static_cast<std::uint8_t>(hi << 4 | lo);
+  }
+  out = k;
+  return true;
+}
+
+bool isZeroKey(const NetworkKey& key) {
+  for (std::uint8_t b : key) {
+    if (b != 0) return false;
+  }
+  return true;
 }
 
 const char* toString(DecodeResult r) {
@@ -168,6 +314,7 @@ const char* toString(DecodeResult r) {
     case DecodeResult::BadCrc: return "bad crc";
     case DecodeResult::WrongType: return "wrong type";
     case DecodeResult::WrongNetwork: return "wrong network";
+    case DecodeResult::BadSignature: return "bad signature";
   }
   return "?";
 }

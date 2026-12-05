@@ -72,15 +72,24 @@ offenen Eingänge Stellung 0 und der Empfänger nimmt Nummer 1.
 
 Der Empfänger sucht den Kanal der Bridge selbst: Hört er 3 s nichts, prüft
 er die Kanäle 1 bis 13 nacheinander und bleibt auf dem ersten, auf dem
-Pakete seines Netzes ankommen. Den Kanal merkt er sich für den nächsten
-Start. Einzustellen ist nur die Netz-ID, falls nicht 1.
+Pakete seiner Station ankommen. Den Kanal merkt er sich für den nächsten
+Start.
+
+## Pairing
+
+Ein neuer Empfänger gehört zu keiner Station und zeigt „KOPPELN“. An der
+Station den Pair-Knopf drücken, dann am Empfänger den Knopf **5 s halten**.
+Ablauf und Anzeigen in [station.md](station.md#pairing).
 
 ## Serielle Konsole (115200 Baud)
 
 ```
 info              Firmware, MAC, Nummer, Netz, Kanal, Paketstatistik
+pair              Pairing starten (wie Knopf 5 s halten)
+unpair            Station vergessen
 id 5              Nummer setzen (0 = keine)
-network 1         Netz-ID, muss zur Bridge passen
+network 1         Netz-ID von Hand (normalerweise per Pairing)
+key <32 hex>      Schlüssel von Hand (Bridge: `show` zeigt ihn)
 preview on|off    vorne auch Preview (grün) zeigen
 power battery|pack  Variante A (Akku) oder B (AA-Pack, siehe receiver-usb.md)
 packtime 300      Variante B: erwartete Pack-Laufzeit in Minuten
@@ -99,6 +108,8 @@ renumber 24:6F:28:AA:00:05 7        Gerät mit dieser MAC bekommt Nummer 7 (0 = 
 replace 4 24:6F:28:AA:00:05         Gerät übernimmt Nummer 4, ein noch aktives
                                     altes Gerät mit Nummer 4 verliert seine Nummer
 brightness 5 200                    Helligkeit vorne setzen (0-255)
+unpair 5                            Empfänger vergisst diese Station
+pair / pair stop                    Pairing-Fenster öffnen (60 s) / schließen
 ```
 
 Statt der Nummer geht bei `identify`, `renumber` und `brightness` auch die
@@ -108,7 +119,8 @@ MAC-Adresse. Zwei Empfänger mit derselben Nummer werden in `receivers` als
 ## Tally im Betrieb tauschen
 
 Fällt ein Empfänger aus (Akku leer, defekt), ein Ersatzgerät einschalten.
-Es findet den Funkkanal selbst. Dann eine der drei Wege:
+Ist es noch nicht mit dieser Station gekoppelt, zuerst koppeln (Pair-Knopf,
+Empfängerknopf 5 s). Den Funkkanal findet es selbst. Dann eine der drei Wege:
 
 - **Weboberfläche:** Ein Ersatzgerät ohne Nummer erscheint oben unter
   **Empfänger** als „Neues Gerät ohne Nummer“ mit Knöpfen „Ersetzt Nr. X“

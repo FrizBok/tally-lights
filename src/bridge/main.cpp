@@ -2,14 +2,21 @@
 //
 // Connects to the configured video source over Ethernet, computes the
 // tally of every receiver slot and broadcasts it over ESP-NOW. Receivers
-// answer with status frames (battery, signal). The web interface follows in
-// section 4; until then configure over the serial console, e.g.:
+// answer with status frames (battery, signal). Configure over the web page
+// or the serial console, e.g.:
 //
 //   source atem 192.168.10.240
 //   assign 2 input 5 me 2
 //   save
+//
+// At the first start the station creates its own network (random id and
+// key) on the quietest of channels 1/6/11. Receivers join it by pairing:
+// pair button, OLED menu, web page or console "pair", then hold the
+// receiver's button 5 s. Only frames signed with the key count.
 #include <Arduino.h>
 #include <ETH.h>
+#include <WiFi.h>
+#include <esp_random.h>
 
 #include <cstdio>
 #include <string>
@@ -21,6 +28,7 @@
 #include "console.h"
 #include "settings.h"
 #include "source_runner.h"
+#include "station_panel.h"
 #include "web_ui.h"
 
 namespace {
@@ -35,6 +43,9 @@ tally::TxScheduler scheduler;
 tally::ReceiverRegistry receivers;
 bool radioOk = false;
 std::uint16_t commandSequence = 0;
+tally::PairingWindow pairing;
+
+void createNetwork();
 
 void printTally() {
   Serial.print(frame.sourceConnected() ? "tally:" : "tally: (source disconnected)");
@@ -70,8 +81,10 @@ void printStatus() {
     Serial.println(ETH.linkUp() ? "ethernet: link up, no IP yet" : "ethernet: no link");
   }
   Serial.printf("source: %s\n", source.statusLine().c_str());
-  Serial.printf("radio: %s, channel %u, network %u\n", radioOk ? "on" : "FAILED", config.channel,
-                config.networkId);
+  Serial.printf("radio: %s, channel %u, network %u, station \"%s\"\n", radioOk ? "on" : "FAILED",
+                config.channel, config.networkId, config.name.c_str());
+  const std::uint32_t pairLeft = pairing.remainingMs(millis());
+  if (pairLeft > 0) Serial.printf("pairing open, %lus left\n", static_cast<unsigned long>(pairLeft / 1000));
   printTally();
 }
 
@@ -106,12 +119,24 @@ void sendCommand(const tally::PlannedCommand& planned) {
   cmd.command = planned.type;
   cmd.argument = planned.argument;
   std::uint8_t buf[tally::kMaxFrameSize];
-  const std::size_t n = tally::encode(cmd, buf, sizeof buf);
+  const std::size_t n = tally::encode(cmd, buf, sizeof buf, config.key);
   // Commands are not acknowledged; send a few times like tally changes.
   for (int i = 0; i < 3; ++i) {
     espnow_link::broadcast(buf, n);
     delay(5);
   }
+  // An unpaired receiver no longer reports; drop it from the list now.
+  if (planned.type == tally::CommandType::Unpair) receivers.remove(planned.mac);
+}
+
+void startPairing() {
+  pairing.open(millis());
+  Serial.println("pairing open for 60 s: hold the receiver button 5 s");
+}
+
+void stopPairing() {
+  pairing.close();
+  Serial.println("pairing closed");
 }
 
 // identify / renumber / brightness / replace (see receiver_commands.h).
@@ -131,6 +156,14 @@ bool handleReceiverCommand(const std::string& line) {
     printReceivers();
     return true;
   }
+  if (line == "pair") {
+    startPairing();
+    return true;
+  }
+  if (line == "pair stop") {
+    stopPairing();
+    return true;
+  }
   bool recognized = false;
   const std::string error = runReceiverCommand(line, recognized);
   if (!recognized) return false;
@@ -144,6 +177,14 @@ bool handleReceiverCommand(const std::string& line) {
 
 // Receiver commands from the web page; never touches the configuration.
 std::string webCommand(const std::string& line) {
+  if (line == "pair") {
+    startPairing();
+    return std::string();
+  }
+  if (line == "pair stop") {
+    stopPairing();
+    return std::string();
+  }
   bool recognized = false;
   return runReceiverCommand(line, recognized);
 }
@@ -180,6 +221,7 @@ std::string statusJson() {
   s.sourceConnected = snapshot.connected;
   s.radioOk = radioOk;
   s.uptimeMs = millis();
+  s.pairingSeconds = (pairing.remainingMs(s.uptimeMs) + 999) / 1000;
   s.frame = &frame;
   s.receivers = &receivers;
   return tally::statusJson(s, config);
@@ -211,11 +253,11 @@ std::vector<std::string> applyWebConfig(const std::string& body) {
 void handleLine(const std::string& line) {
   if (line == "help") {
     Serial.println(
-        "commands: show | status | save | reset | receivers |\n"
+        "commands: show | status | save | reset | receivers | pair | pair stop |\n"
         "  identify <slot|mac> | renumber <slot|mac> <new 0-40> | replace <slot> <mac> |\n"
-        "  brightness <slot|mac> <0-255> |\n"
+        "  brightness <slot|mac> <0-255> | unpair <slot|mac> |\n"
         "  source <atem|vmix|obs|none> <host> [port] |\n"
-        "  password <text> | network <id> | channel <1-13> |\n"
+        "  password <text> | name <text> | network <id> | key <32 hex> | channel <1-13> |\n"
         "  assign <slot> input <n> [me <n>|aux <n>] | assign <slot> scene <a>|<b> | unassign <slot>");
   } else if (line == "show") {
     printConfig();
@@ -226,6 +268,8 @@ void handleLine(const std::string& line) {
   } else if (line == "reset") {
     settings::erase();
     config = tally::BridgeConfig::defaults();
+    // A reset station is a new station: receivers must be paired again.
+    createNetwork();
     source.configure(config.source);
     espnow_link::setChannel(config.channel);
     frame.header.networkId = config.networkId;
@@ -248,6 +292,130 @@ void handleLine(const std::string& line) {
 
 Console console(handleLine);
 
+std::uint32_t hardwareRandom() { return esp_random(); }
+
+// First start (or after reset): own network id and key, quietest channel.
+void createNetwork() {
+  WiFi.mode(WIFI_STA);
+  const int found = WiFi.scanNetworks(false, true);
+  std::vector<std::uint8_t> channels;
+  std::vector<std::int8_t> rssi;
+  for (int i = 0; i < found; ++i) {
+    channels.push_back(static_cast<std::uint8_t>(WiFi.channel(i)));
+    rssi.push_back(static_cast<std::int8_t>(WiFi.RSSI(i)));
+  }
+  WiFi.scanDelete();
+  const std::uint8_t channel = tally::pickQuietChannel(channels.data(), rssi.data(), channels.size());
+  tally::createNetwork(config, hardwareRandom, channel);
+  Serial.printf("new station network %u on channel %u (%d Wi-Fi networks nearby)\n",
+                config.networkId, config.channel, found < 0 ? 0 : found);
+  if (!settings::save(config)) Serial.println("ERROR: saving the new network failed");
+}
+
+tally::StationView stationView(std::uint32_t now) {
+  tally::StationView v;
+  v.ip = ethernetText();
+  switch (config.source.type) {
+    case tally::SourceType::Atem: v.sourceName = "ATEM"; break;
+    case tally::SourceType::Obs: v.sourceName = "OBS"; break;
+    case tally::SourceType::Vmix: v.sourceName = "vMix"; break;
+    default: v.sourceName = "keine"; break;
+  }
+  v.sourceType = config.source.type;
+  v.sourceHost = config.source.host;
+  v.sourceConnected = snapshot.connected;
+  v.radioOk = radioOk;
+  v.stationName = config.name;
+  v.networkId = config.networkId;
+  v.channel = config.channel;
+  v.firmware = std::to_string(tally::kFirmwareMajor) + "." + std::to_string(tally::kFirmwareMinor);
+  v.pairingSeconds = (pairing.remainingMs(now) + 999) / 1000;
+  v.paired = pairing.events();
+  for (std::size_t i = 0; i < tally::kStationGridSlots; ++i) {
+    v.tally[i] = frame.stateFor(static_cast<tally::ReceiverId>(i + 1));
+  }
+  for (const auto& r : receivers.all()) {
+    tally::StationReceiver sr;
+    sr.mac = r.mac;
+    sr.id = r.id;
+    sr.online = r.online(now);
+    sr.duplicate = tally::isValidReceiverId(r.id) && receivers.withId(r.id, now).size() > 1;
+    sr.batteryPercent = r.batteryPercent;
+    sr.onBuffer = (r.flags & tally::StatusFrame::kFlagOnBuffer) != 0;
+    sr.rssi = r.rssiAtReceiver < r.rssiAtBridge ? r.rssiAtReceiver : r.rssiAtBridge;
+    sr.brightness = r.brightness;
+    v.receivers.push_back(sr);
+  }
+  return v;
+}
+
+void runPanelAction(const tally::StationAction& a) {
+  switch (a.type) {
+    case tally::StationActionType::StartPairing: startPairing(); break;
+    case tally::StationActionType::StopPairing: stopPairing(); break;
+    case tally::StationActionType::Identify:
+      sendCommand({a.mac, tally::CommandType::Identify, 5});
+      break;
+    case tally::StationActionType::Unpair:
+      sendCommand({a.mac, tally::CommandType::Unpair, 0});
+      break;
+    case tally::StationActionType::SetBrightnessAll:
+      for (const auto& r : receivers.all()) {
+        if (r.online(millis())) sendCommand({r.mac, tally::CommandType::SetBrightness, a.value});
+      }
+      break;
+    case tally::StationActionType::SetSource: {
+      // Same path as the console: "source vmix 192.168.10.5" (default port).
+      const std::string line = a.source == tally::SourceType::None
+                                   ? std::string("source none")
+                                   : std::string("source ") + tally::toString(a.source) + " " + a.text;
+      const tally::SourceConfig previousSource = config.source;
+      const std::uint8_t previousChannel = config.channel;
+      const std::string error = applyLine(line);
+      if (!error.empty()) {
+        Serial.printf("panel: %s: %s\n", line.c_str(), error.c_str());
+        break;
+      }
+      configChanged(previousSource, previousChannel);
+      settings::save(config);
+      Serial.printf("panel: %s\n", line.c_str());
+      break;
+    }
+    case tally::StationActionType::SetChannel: {
+      // Receivers find the new channel by themselves within a few seconds.
+      const tally::SourceConfig previousSource = config.source;
+      const std::uint8_t previousChannel = config.channel;
+      config.channel = a.value;
+      configChanged(previousSource, previousChannel);
+      settings::save(config);
+      Serial.printf("radio channel %u\n", config.channel);
+      break;
+    }
+  }
+}
+
+void sendPairingFrames(std::uint32_t now) {
+  if (!pairing.offerDue(now)) return;
+  const tally::PairOfferFrame offer =
+      pairing.offer(config.networkId, config.channel, config.key, config.name);
+  std::uint8_t buf[tally::kMaxFrameSize];
+  const std::size_t n = tally::encode(offer, buf, sizeof buf);
+  espnow_link::broadcast(buf, n);
+}
+
+void onPairRequest(const RadioPacket& packet, std::uint32_t now) {
+  tally::PairRequestFrame request;
+  if (tally::decode(packet.data, packet.len, request) != tally::DecodeResult::Ok) return;
+  if (request.mac != packet.from) return;  // must ask for itself
+  tally::PairAcceptFrame accept;
+  if (!pairing.onRequest(request, config.networkId, now, accept)) return;
+  std::uint8_t buf[tally::kMaxFrameSize];
+  const std::size_t n = tally::encode(accept, buf, sizeof buf);
+  espnow_link::broadcast(buf, n);
+  Serial.printf("paired %s (number %u)\n", tally::macToString(request.mac).c_str(),
+                request.receiverId);
+}
+
 }  // namespace
 
 void setup() {
@@ -256,11 +424,13 @@ void setup() {
   Serial.printf("\ntally bridge %u.%u\n", tally::kFirmwareMajor, tally::kFirmwareMinor);
 
   config = settings::load();
+  if (tally::needsNetwork(config)) createNetwork();
   frame.header.networkId = config.networkId;
 
   // Pins come from the board definition (LAN8720, clock on GPIO17).
   ETH.begin();
   radioOk = espnow_link::begin(config.channel);
+  station_panel::begin();
   if (!radioOk) Serial.println("ERROR: ESP-NOW radio failed to start");
   source.begin();
   source.configure(config.source);
@@ -278,16 +448,30 @@ void loop() {
   if (scheduler.poll(now)) {
     ++frame.header.sequence;
     std::uint8_t buf[tally::kMaxFrameSize];
-    const std::size_t n = tally::encode(frame, buf, sizeof buf);
+    const std::size_t n = tally::encode(frame, buf, sizeof buf, config.key);
     espnow_link::broadcast(buf, n);
   }
+  sendPairingFrames(now);
 
   RadioPacket packet;
   while (espnow_link::receive(packet)) {
+    tally::FrameHeader header;
+    if (tally::peekHeader(packet.data, packet.len, header) != tally::DecodeResult::Ok) continue;
+    if (header.networkId == tally::kPairingNetwork) {
+      if (header.type == tally::FrameType::PairRequest) onPairRequest(packet, now);
+      continue;
+    }
     tally::StatusFrame status;
-    if (tally::decode(packet.data, packet.len, config.networkId, status) == tally::DecodeResult::Ok) {
+    if (tally::decode(packet.data, packet.len, config.networkId, status, config.key) ==
+        tally::DecodeResult::Ok) {
       receivers.onStatus(packet.from, status, packet.rssi, now);
     }
+  }
+
+  static std::uint32_t lastPanel = 0;
+  if (now - lastPanel >= 20) {
+    lastPanel = now;
+    for (const auto& action : station_panel::poll(stationView(now), now)) runPanelAction(action);
   }
   static std::uint32_t lastPrune = 0;
   if (now - lastPrune > 60000) {

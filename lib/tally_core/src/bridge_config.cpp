@@ -122,6 +122,25 @@ std::string applyConfigLine(BridgeConfig& c, const std::string& rawLine) {
     c.networkId = static_cast<std::uint16_t>(v);
     return std::string();
   }
+  if (cmd == "key") {
+    NetworkKey k{};
+    if (w.size() != 2 || !keyFromHex(w[1], k) || isZeroKey(k)) return "key must be 32 hex digits, not all zero";
+    c.key = k;
+    return std::string();
+  }
+  if (cmd == "name") {
+    std::string n = restAfterWords(line, 1);
+    if (n.empty()) return "usage: name <text, up to 12 characters>";
+    for (char ch : n) {
+      if (static_cast<unsigned char>(ch) < 0x20 || static_cast<unsigned char>(ch) >= 0x7F) {
+        return "name: plain letters, digits and spaces only";
+      }
+    }
+    if (n.size() > kStationNameMax) n.resize(kStationNameMax);
+    while (!n.empty() && n.back() == ' ') n.pop_back();
+    c.name = n;
+    return std::string();
+  }
   if (cmd == "channel") {
     unsigned long v = 0;
     if (w.size() != 2 || !parseUint(w[1], 1, 13, v)) return "channel must be 1-13";
@@ -180,6 +199,8 @@ std::string serializeConfig(const BridgeConfig& c) {
   }
   if (!c.source.password.empty()) out += "password " + c.source.password + "\n";
   out += "network " + std::to_string(c.networkId) + "\n";
+  if (!isZeroKey(c.key)) out += "key " + keyToHex(c.key) + "\n";
+  out += "name " + c.name + "\n";
   out += "channel " + std::to_string(c.channel) + "\n";
   for (std::size_t i = 0; i < kMaxReceivers; ++i) {
     const Assignment& a = c.assignments[i];
@@ -190,6 +211,42 @@ std::string serializeConfig(const BridgeConfig& c) {
     }
   }
   return out;
+}
+
+bool needsNetwork(const BridgeConfig& c) { return isZeroKey(c.key); }
+
+void createNetwork(BridgeConfig& c, std::uint32_t (*random32)(), std::uint8_t channel) {
+  std::uint16_t id = 0;
+  while (id == kPairingNetwork || id == 0xFFFF) id = static_cast<std::uint16_t>(random32());
+  c.networkId = id;
+  do {
+    for (std::size_t i = 0; i < c.key.size(); i += 4) {
+      const std::uint32_t r = random32();
+      for (std::size_t b = 0; b < 4; ++b) c.key[i + b] = static_cast<std::uint8_t>(r >> (8 * b));
+    }
+  } while (isZeroKey(c.key));
+  if (channel >= 1 && channel <= 13) c.channel = channel;
+}
+
+std::uint8_t pickQuietChannel(const std::uint8_t* channels, const std::int8_t* rssi,
+                              std::size_t count) {
+  static const std::uint8_t kCandidates[3] = {1, 6, 11};
+  long best = -1;
+  std::uint8_t bestChannel = 1;
+  for (std::uint8_t cand : kCandidates) {
+    long load = 0;
+    for (std::size_t i = 0; i < count; ++i) {
+      const int distance = channels[i] > cand ? channels[i] - cand : cand - channels[i];
+      if (distance >= 5) continue;  // 20 MHz channels 5 apart do not overlap
+      const long strength = rssi[i] < -95 ? 5 : rssi[i] + 100;  // -100 dBm ~ 0
+      load += strength * (5 - distance);
+    }
+    if (best < 0 || load < best) {
+      best = load;
+      bestChannel = cand;
+    }
+  }
+  return bestChannel;
 }
 
 }  // namespace tally

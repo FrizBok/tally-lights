@@ -22,7 +22,8 @@ START = time.monotonic()
 
 CONFIG = {
     "source": {"type": "atem", "host": "192.168.10.240", "port": 9910, "hasPassword": False},
-    "network": 1,
+    "network": 48213,
+    "name": "Regie",
     "channel": 6,
     "slots": [{"slot": i, "kind": "input", "input": i, "bus": "main", "index": 1} for i in range(1, 41)],
 }
@@ -38,6 +39,7 @@ RECEIVERS = [
     for i, p in enumerate([(92, -48, -51), (64, -63, -60), (15, -88, -84), (100, -55, -57)])
 ]
 RECEIVERS[3]["gone"] = 6
+PAIRING = {"until": 0.0}
 RECEIVERS[1]["pack"] = (12, 20)  # AA-pack receiver, pack pulled 12-20 s of every 40 s
 RECEIVERS.append({"mac": "24:6F:28:AA:00:05", "id": 0, "profile": (98, -52, -50), "appears": 8, "gone": None})
 
@@ -64,6 +66,17 @@ def receiver_command(line: str) -> str:
                 r["id"] = 0
         by_mac[w[2].upper()]["id"] = int(w[1])
         return ""
+    if w == ["pair"]:
+        PAIRING["until"] = t + 60
+        return ""
+    if w == ["pair", "stop"]:
+        PAIRING["until"] = 0.0
+        return ""
+    if w[:1] == ["unpair"] and len(w) == 2:
+        if w[1].upper() not in by_mac:
+            return "unknown receiver " + w[1]
+        RECEIVERS.remove(by_mac[w[1].upper()])
+        return ""
     if w[:1] in (["identify"], ["brightness"]):
         return ""
     return "unknown command"
@@ -88,15 +101,16 @@ def status() -> dict:
                           "power": "pack" if pack else "battery", "onBuffer": on_buffer,
                           "duplicate": False, "batteryMv": 3600 + batt * 6, "batteryPercent": batt,
                           "usb": batt == 100, "rssiRx": rx, "rssiTx": tx, "linkIssues": rx < -85,
-                          "brightness": 96, "firmware": "0.6",
+                          "brightness": 96, "firmware": "0.8",
                           "seenAgo": int(t % 2) if online else int(t - r["gone"])})
     for r in receivers:
         r["duplicate"] = r["id"] != 0 and r["online"] and sum(
             1 for o in receivers if o["online"] and o["id"] == r["id"]) > 1
-    return {"firmware": "0.6", "ethernet": "192.168.10.20", "uptime": int(t),
+    return {"firmware": "0.8", "ethernet": "192.168.10.20", "uptime": int(t),
             "source": {"type": CONFIG["source"]["type"], "connected": True,
                        "status": "ATEM: connected to ATEM Mini Pro at 192.168.10.240"},
-            "radio": {"ok": True, "channel": CONFIG["channel"], "network": CONFIG["network"]},
+            "radio": {"ok": True, "channel": CONFIG["channel"], "network": CONFIG["network"],
+                      "name": CONFIG["name"], "pairing": max(0, int(PAIRING["until"] - t))},
             "tally": tally, "receivers": receivers}
 
 
@@ -124,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/config":
             for line in body.splitlines():
                 w = line.split()
+                if w[:1] == ["name"] and len(w) > 1:
+                    CONFIG["name"] = line.split(None, 1)[1][:12]
                 if w[:1] == ["source"]:
                     CONFIG["source"]["type"] = w[1]
                     if len(w) > 2:

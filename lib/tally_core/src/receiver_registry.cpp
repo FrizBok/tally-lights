@@ -50,4 +50,10 @@ void ReceiverRegistry::prune(std::uint32_t nowMs, std::uint32_t maxAgeMs) {
                    receivers_.end());
 }
 
+void ReceiverRegistry::remove(const MacAddress& mac) {
+  receivers_.erase(std::remove_if(receivers_.begin(), receivers_.end(),
+                                  [&](const ReceiverInfo& r) { return r.mac == mac; }),
+                   receivers_.end());
+}
+
 }  // namespace tally

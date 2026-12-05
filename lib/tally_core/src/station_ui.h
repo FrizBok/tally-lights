@@ -1,0 +1,151 @@
+// Operation of the station (bridge) with its OLED, a rotary encoder with
+// push button and the pair button. Pure logic: the firmware feeds in the
+// input events and a snapshot of the station, draws the Screen it gets back
+// and carries out the StationActions.
+//
+//   Home      live tally of cameras 1..16, source and radio state,
+//             one line with the most important warning
+//   turn      -> camera list,  click -> menu,  hold the knob 1 s -> back
+//   pair key  -> start pairing (60 s window), pressed again -> stop
+//
+// Menu: Pairing, Kameras, Quelle, Helligkeit alle, Funkkanal, Info.
+// "Quelle" picks ATEM/OBS/vMix and the mixer's IP address digit group by
+// digit group, so the station can be set up without the web page (only an
+// OBS password still needs the web page or the console).
+// After kIdleMs without input the display returns to Home.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "indicator.h"
+#include "pairing.h"
+#include "radio_protocol.h"
+#include "receiver_registry.h"
+#include "sources/source_session.h"
+
+namespace tally {
+
+constexpr std::size_t kStationGridSlots = 16;  // cameras shown on Home
+
+struct StationReceiver {
+  MacAddress mac{};
+  ReceiverId id = kUnassignedReceiver;
+  bool online = false;
+  bool duplicate = false;
+  std::uint8_t batteryPercent = 255;  // 255 = unknown
+  bool onBuffer = false;              // variant B: AA pack pulled
+  std::int8_t rssi = 0;               // weaker of both directions
+  std::uint8_t brightness = 0;
+};
+
+struct StationView {
+  std::string ip;            // or a reason like "kein Kabel"
+  std::string sourceName;    // "ATEM", "OBS", "vMix", "keine"
+  SourceType sourceType = SourceType::None;
+  std::string sourceHost;    // configured mixer address
+  bool sourceConnected = false;
+  bool radioOk = false;
+  std::string stationName;
+  std::uint16_t networkId = 0;
+  std::uint8_t channel = 1;
+  std::string firmware;
+  std::uint32_t pairingSeconds = 0;  // > 0 while the window is open
+  std::vector<PairingEvent> paired;  // receivers paired in this window
+  std::array<TallyState, kStationGridSlots> tally{};
+  std::vector<StationReceiver> receivers;
+};
+
+enum class StationActionType : std::uint8_t {
+  StartPairing,
+  StopPairing,
+  Identify,          // mac
+  Unpair,            // mac
+  SetBrightnessAll,  // value 0..255
+  SetChannel,        // value 1..13
+  SetSource,         // source, text = host ("" for none)
+};
+
+struct StationAction {
+  StationActionType type = StationActionType::StartPairing;
+  MacAddress mac{};
+  std::uint8_t value = 0;
+  SourceType source = SourceType::None;
+  std::string text;
+};
+
+struct Screen {
+  enum class Kind : std::uint8_t { Home, List, Value, Text };
+  Kind kind = Kind::Home;
+  std::string title;
+  std::vector<std::string> lines;  // List: entries, Text: lines
+  int selected = -1;               // List: highlighted entry
+  std::string value;               // Value: big value in the middle
+  std::string hint;                // Value/Text: small line at the bottom
+  // Home only: bottom line (warning or name and address).
+  std::string footer;
+  bool footerAlert = false;
+};
+
+class StationUi {
+ public:
+  static constexpr std::uint32_t kIdleMs = 30000;
+  static constexpr std::uint8_t kBatteryWarnPercent = 20;
+
+  void onTurn(int steps, const StationView& view, std::uint32_t nowMs);
+  void onClick(const StationView& view, std::uint32_t nowMs);
+  void onBack(std::uint32_t nowMs);  // knob held
+  void onPairButton(const StationView& view, std::uint32_t nowMs);
+  // Call every loop: falls back to Home after kIdleMs.
+  void poll(const StationView& view, std::uint32_t nowMs);
+
+  Screen screen(const StationView& view, std::uint32_t nowMs) const;
+
+  // Actions to carry out, oldest first; clears the list.
+  std::vector<StationAction> takeActions();
+
+  enum class Page : std::uint8_t {
+    Home, Menu, Cameras, Camera, ConfirmUnpair, Brightness, Channel, Info, Pairing,
+    SourceType, SourceAddress
+  };
+  Page page() const { return page_; }
+
+ private:
+  void go(Page p, int cursor = 0);
+  std::vector<const StationReceiver*> cameraList(const StationView& view) const;
+  const StationReceiver* currentCamera(const StationView& view) const;
+  int itemCount(const StationView& view) const;
+  std::string homeFooter(const StationView& view, bool& alert) const;
+
+  Page page_ = Page::Home;
+  int cursor_ = 0;
+  MacAddress camera_{};       // Camera / ConfirmUnpair
+  int brightnessPercent_ = 40;
+  int channel_ = 1;
+  SourceType sourceType_ = SourceType::None;
+  std::array<int, 4> address_{{192, 168, 10, 240}};
+  int octet_ = 0;  // SourceAddress: group being edited
+  std::uint32_t lastInputMs_ = 0;
+  std::vector<StationAction> actions_;
+};
+
+// "192.168.10.240" -> {192,168,10,240}; false if not a dotted IPv4 address.
+bool parseIpv4(const std::string& text, std::array<int, 4>& out);
+// Source names on the display: ATEM, OBS, vMix, keine.
+const char* sourceLabel(SourceType t);
+
+// Status LED on the station front:
+//   red       radio failed
+//   blue      pairing window open (blinks 2 Hz)
+//   amber     a receiver needs attention (pack pulled, offline, battery low; blinks 1 Hz)
+//   green     connected to the mixer
+//   red blink mixer configured but not connected
+//   dim white no source configured
+Rgb stationLedColor(const StationView& view, std::uint32_t nowMs);
+
+// One camera in the list, e.g. "3  PGM  80%  -61".
+std::string cameraLine(const StationReceiver& r, TallyState state);
+
+}  // namespace tally

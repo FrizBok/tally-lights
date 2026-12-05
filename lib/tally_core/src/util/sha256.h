@@ -1,4 +1,5 @@
-// Minimal SHA-256 for the OBS WebSocket authentication. Portable so the
+// Minimal SHA-256 for the OBS WebSocket authentication and the radio frame
+// signature. Portable so the
 // same code runs in unit tests and on the ESP32.
 #pragma once
 
@@ -33,5 +34,9 @@ class Sha256 {
   std::size_t bufferLen_ = 0;
   std::uint64_t totalLen_ = 0;
 };
+
+// HMAC-SHA256 (RFC 2104). Used to sign radio frames with the station key.
+Sha256Digest hmacSha256(const std::uint8_t* key, std::size_t keyLen, const std::uint8_t* data,
+                        std::size_t len);
 
 }  // namespace tally

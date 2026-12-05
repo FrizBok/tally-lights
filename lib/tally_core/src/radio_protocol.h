@@ -1,8 +1,9 @@
 // Over-the-air protocol between bridge and receivers.
 //
-// All frames share a 9 byte header and end with a CRC-16/CCITT-FALSE over
-// everything before it. Multi-byte fields are little endian. The layout is
-// transport independent: ESP-NOW today, a 868 MHz radio later.
+// All frames share a 9 byte header, carry a 4 byte signature made with the
+// station key and end with a CRC-16/CCITT-FALSE over everything before it.
+// Multi-byte fields are little endian. The layout is transport independent:
+// ESP-NOW today, a 868 MHz radio later.
 //
 //   offset size field
 //   0      2    magic 'T','L'
@@ -12,12 +13,19 @@
 //   6      2    sequence number (wraps)
 //   8      1    payload length in bytes
 //   9      n    payload
-//   9+n    2    crc16
+//   9+n    4    signature: first 4 bytes of HMAC-SHA256(key, bytes 0..9+n-1)
+//   13+n   2    crc16
+//
+// Every station has its own network id and 16 byte key. A receiver learns
+// both when it is paired (PairOffer/PairRequest/PairAccept, sent on network 0
+// with the all-zero key). Frames with a wrong signature are dropped, so a
+// second station nearby can never switch on a tally.
 #pragma once
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include "tally_types.h"
 
@@ -25,9 +33,18 @@ namespace tally {
 
 constexpr std::uint8_t kMagic0 = 'T';
 constexpr std::uint8_t kMagic1 = 'L';
-constexpr std::uint8_t kProtocolVersion = 1;
+constexpr std::uint8_t kProtocolVersion = 2;
 constexpr std::size_t kHeaderSize = 9;
+constexpr std::size_t kTagSize = 4;
 constexpr std::size_t kCrcSize = 2;
+constexpr std::size_t kTrailerSize = kTagSize + kCrcSize;
+
+using NetworkKey = std::array<std::uint8_t, 16>;
+// Pairing frames travel on this network id with the all-zero key.
+constexpr std::uint16_t kPairingNetwork = 0;
+constexpr NetworkKey kOpenKey{};
+// Longest station name in a pair offer.
+constexpr std::size_t kStationNameMax = 12;
 // ESP-NOW v1 payload limit; every frame must fit.
 constexpr std::size_t kMaxFrameSize = 250;
 
@@ -35,6 +52,9 @@ enum class FrameType : std::uint8_t {
   Tally = 1,     // bridge -> all: tally state of every receiver slot
   Status = 2,    // receiver -> bridge: battery, signal, firmware
   Command = 3,   // bridge -> one receiver: identify, set id, brightness
+  PairOffer = 4,   // bridge -> all, network 0: "pair with me", while the window is open
+  PairRequest = 5, // receiver -> bridge, network 0: "I want to join network n"
+  PairAccept = 6,  // bridge -> one receiver, network 0: "joined"
 };
 
 struct FrameHeader {
@@ -67,7 +87,7 @@ struct TallyFrame {
 };
 
 constexpr std::size_t kTallyPayloadSize = 1 + kTallyBytes;
-constexpr std::size_t kTallyFrameSize = kHeaderSize + kTallyPayloadSize + kCrcSize;
+constexpr std::size_t kTallyFrameSize = kHeaderSize + kTallyPayloadSize + kTrailerSize;
 
 // --- Status frame ----------------------------------------------------------
 
@@ -91,7 +111,7 @@ struct StatusFrame {
 };
 
 constexpr std::size_t kStatusPayloadSize = 9;
-constexpr std::size_t kStatusFrameSize = kHeaderSize + kStatusPayloadSize + kCrcSize;
+constexpr std::size_t kStatusFrameSize = kHeaderSize + kStatusPayloadSize + kTrailerSize;
 
 // --- Command frame ---------------------------------------------------------
 
@@ -99,6 +119,7 @@ enum class CommandType : std::uint8_t {
   Identify = 1,       // arg: seconds to blink
   SetReceiverId = 2,  // arg: new id
   SetBrightness = 3,  // arg: 0..255
+  Unpair = 4,         // arg unused: forget network and key
 };
 
 struct CommandFrame {
@@ -111,15 +132,56 @@ struct CommandFrame {
 };
 
 constexpr std::size_t kCommandPayloadSize = 8;
-constexpr std::size_t kCommandFrameSize = kHeaderSize + kCommandPayloadSize + kCrcSize;
+constexpr std::size_t kCommandFrameSize = kHeaderSize + kCommandPayloadSize + kTrailerSize;
+
+// --- Pairing frames ------------------------------------------------------
+
+struct PairOfferFrame {
+  FrameHeader header;  // networkId = kPairingNetwork
+  std::uint16_t networkId = 0;  // network the receiver joins
+  std::uint8_t channel = 1;     // radio channel of that network
+  NetworkKey key{};
+  char name[kStationNameMax + 1] = {};  // station name, zero terminated
+};
+
+constexpr std::size_t kPairOfferPayloadSize = 2 + 1 + 16 + kStationNameMax;
+constexpr std::size_t kPairOfferFrameSize = kHeaderSize + kPairOfferPayloadSize + kTrailerSize;
+
+struct PairRequestFrame {
+  FrameHeader header;
+  std::array<std::uint8_t, 6> mac{};  // requesting receiver
+  std::uint16_t networkId = 0;        // network it wants to join
+  ReceiverId receiverId = kUnassignedReceiver;
+  std::uint16_t firmwareVersion = 0;
+};
+
+constexpr std::size_t kPairRequestPayloadSize = 11;
+constexpr std::size_t kPairRequestFrameSize =
+    kHeaderSize + kPairRequestPayloadSize + kTrailerSize;
+
+struct PairAcceptFrame {
+  FrameHeader header;
+  std::array<std::uint8_t, 6> targetMac{};
+  std::uint16_t networkId = 0;
+};
+
+constexpr std::size_t kPairAcceptPayloadSize = 8;
+constexpr std::size_t kPairAcceptFrameSize = kHeaderSize + kPairAcceptPayloadSize + kTrailerSize;
 
 // --- Encoding --------------------------------------------------------------
 
 // Each encoder writes into `out` and returns the number of bytes written, or
-// 0 if `capacity` is too small.
-std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity);
-std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity);
-std::size_t encode(const CommandFrame& f, std::uint8_t* out, std::size_t capacity);
+// 0 if `capacity` is too small. `key` signs the frame; pairing frames always
+// use kOpenKey.
+std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity,
+                   const NetworkKey& key = kOpenKey);
+std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity,
+                   const NetworkKey& key = kOpenKey);
+std::size_t encode(const CommandFrame& f, std::uint8_t* out, std::size_t capacity,
+                   const NetworkKey& key = kOpenKey);
+std::size_t encode(const PairOfferFrame& f, std::uint8_t* out, std::size_t capacity);
+std::size_t encode(const PairRequestFrame& f, std::uint8_t* out, std::size_t capacity);
+std::size_t encode(const PairAcceptFrame& f, std::uint8_t* out, std::size_t capacity);
 
 enum class DecodeResult : std::uint8_t {
   Ok,
@@ -130,21 +192,32 @@ enum class DecodeResult : std::uint8_t {
   BadCrc,
   WrongType,
   WrongNetwork,
+  BadSignature,
 };
 
 const char* toString(DecodeResult r);
 
 // Validates magic, version, length and CRC and returns the header. Does not
-// check the network id.
+// check the network id or the signature.
 DecodeResult peekHeader(const std::uint8_t* data, std::size_t len, FrameHeader& out);
 
-// Full decoders. `expectedNetwork` must match the frame's network id.
+// Full decoders. `expectedNetwork` must match the frame's network id and the
+// signature must match `key`.
 DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                    TallyFrame& out);
+                    TallyFrame& out, const NetworkKey& key = kOpenKey);
 DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                    StatusFrame& out);
+                    StatusFrame& out, const NetworkKey& key = kOpenKey);
 DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
-                    CommandFrame& out);
+                    CommandFrame& out, const NetworkKey& key = kOpenKey);
+// Pairing frames: network kPairingNetwork, key kOpenKey.
+DecodeResult decode(const std::uint8_t* data, std::size_t len, PairOfferFrame& out);
+DecodeResult decode(const std::uint8_t* data, std::size_t len, PairRequestFrame& out);
+DecodeResult decode(const std::uint8_t* data, std::size_t len, PairAcceptFrame& out);
+
+// Key as 32 hex digits and back.
+std::string keyToHex(const NetworkKey& key);
+bool keyFromHex(const std::string& hex, NetworkKey& out);
+bool isZeroKey(const NetworkKey& key);
 
 std::uint16_t crc16(const std::uint8_t* data, std::size_t len);
 
