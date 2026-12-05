@@ -1,6 +1,8 @@
 # Empfänger: Aufbau und Bedienung
 
-Diese Seite beschreibt Variante A mit eingebauter 18650-Zelle. Variante B
+Diese Seite beschreibt Variante A mit eingebautem Akku (LiPo-Flachakku 3,7 V,
+3000 mAh). Wie man ihn auf Lochraster baut und ins Gehäuse setzt, steht in
+[bauanleitung-empfaenger.md](bauanleitung-empfaenger.md). Variante B
 ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
 [receiver-usb.md](receiver-usb.md).
 
@@ -9,7 +11,7 @@ ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
 | XIAO-Pin | GPIO | Anschluss |
 | --- | --- | --- |
 | D0 | 1 | Akkuspannung über Spannungsteiler 2 × 100 kΩ (Akku+ → 100k → D0 → 100k → GND) |
-| D1 | 2 | LED-Ring vorne (WS2812B), Daten-Eingang über 330 Ω |
+| D1 | 2 | Lichtleiste vorne (8 × WS2812B), Daten-Eingang über 330 Ω |
 | D2 | 3 | LED hinten (WS2812B), Daten-Eingang über 330 Ω |
 | D3 | 4 | Taster gegen GND |
 | D4 | 5 | OLED SDA |
@@ -28,7 +30,8 @@ ESP32 eingeschaltet. Stellung 0 ist Nummer 1, Stellung F ist Nummer 16. Am
 besten die Skala am Gehäuse gleich mit 1 bis 16 beschriften.
 
 Die Antenne kommt an die u.FL-Buchse des XIAO. Die Pinbelegung steht auch in
-`src/receiver/pins.h`; Ringgröße (12 oder 16 LEDs) wird dort eingestellt.
+`src/receiver/pins.h`; die Zahl der LEDs vorne (8) wird dort eingestellt. Das
+OLED ist um 180° gedreht eingebaut (Pins unten), die Firmware dreht das Bild.
 
 ## Anzeige
 
@@ -139,7 +142,7 @@ dann in der Spalte „Nr.“ umstellen.
 ## Strombedarf
 
 Das Ziel von 12 h mit einer 3000-mAh-Zelle erlaubt im Schnitt etwa 250 mA.
-Der ESP32 braucht mit ständig aktivem Empfang rund 100 mA. Ein 16er-Ring in
-Rot bei mittlerer Helligkeit (96/255) liegt grob bei 16 × 20 mA × 0,38 ≈
-120 mA, solange die Kamera auf Sendung ist. Das ist eine Schätzung; der
+Der ESP32 braucht mit ständig aktivem Empfang rund 100 mA. Die Lichtleiste
+(8 LEDs) in Rot braucht bei voller Helligkeit grob 8 × 20 mA = 160 mA, bei
+mittlerer Stufe (96/255) etwa 60 mA, solange die Kamera auf Sendung ist. Das ist eine Schätzung; der
 echte Verbrauch wird beim Hardwaretest gemessen.

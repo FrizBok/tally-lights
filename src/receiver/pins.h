@@ -2,7 +2,7 @@
 //
 //   XIAO pin  GPIO  connected to
 //   D0        1     battery voltage via 2 x 100 kOhm divider (Bat+ -> D0 -> GND)
-//   D1        2     front WS2812B ring, data in (330 Ohm series resistor)
+//   D1        2     front light bar (8 x WS2812B), data in (330 Ohm series resistor)
 //   D2        3     back WS2812B LED, data in (330 Ohm series resistor)
 //   D3        4     push button to GND (internal pull-up)
 //   D4        5     OLED SDA
@@ -14,6 +14,9 @@
 //   D8        7     variant B only: USB-C input voltage via 2 x 100 kOhm divider
 //                   (D0 then measures the supercap instead of the cell)
 //   5V / GND        LED power from the 5 V boost output of the battery module
+//
+// The OLED is mounted upside down (pins at the bottom), so the picture is
+// rotated by 180 degrees in main.cpp. Build guide: docs/bauanleitung-empfaenger.md
 #pragma once
 
 #include <cstdint>
@@ -30,7 +33,7 @@ constexpr int kDialBits[4] = {43, 44, 8, 9};  // bit 1, 2, 4, 8 of the hex switc
 }  // namespace pins
 
 namespace hw {
-constexpr std::uint16_t kFrontLedCount = 16;  // LEDs on the front (ring or light bar)
+constexpr std::uint16_t kFrontLedCount = 8;  // light bar behind the front diffuser
 constexpr std::uint16_t kBackLedCount = 1;
 constexpr std::uint8_t kBackBrightness = 40;  // operator side, fixed and dim
 constexpr float kBatteryDivider = 2.0f;       // 100k / 100k

@@ -1,0 +1,206 @@
+# Bauanleitung Empfänger (Lochraster)
+
+Diese Anleitung baut **Variante A**: LiPo-Flachakku, Lichtleiste vorne,
+Display und Drehschalter hinten, alles auf einer Lochrasterplatine, die
+senkrecht in Führungsnuten im Gehäuse steckt. Die Unterschiede für
+Variante B (AA-Pack) stehen am Ende. Maße und Skizzen des Gehäuses:
+[Gehäuseentwurf](https://claude.ai/artifact/9MfLMRgp1LgNV6rhunUhZj).
+
+Alle Maße sind aus Datenblättern geschätzt. Vor dem Bohren, Schneiden und
+Drucken die echten Teile nachmessen.
+
+## Aufbau im Gehäuse (76 × 42 × 41 mm)
+
+Von vorne nach hinten:
+
+1. **Lichtkammer:** Diffusor, 6 mm dahinter die Lichtleiste auf einem
+   gedruckten Halter. Darunter im Boden das 1/4″-Einschmelzgewinde.
+2. **Akku** 68 × 36 × 11 mm, hochkant in einem gedruckten Schacht.
+3. **Hauptplatine** (Lochraster) senkrecht in zwei Führungsnuten. Vorne
+   XIAO und Lademodul, hinten der Drehschalter.
+4. **Rückwand:** OLED, Rück-LED, Achse des Drehschalters.
+
+Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
+
+## Material
+
+| Teil | Menge | Hinweis |
+| --- | --- | --- |
+| Lochraster 2,54 mm, 1,6 mm dick | 75 × 30 mm | 29 × 11 Löcher, rundum ein halbes Raster Rand |
+| Seeed XIAO ESP32-S3 mit FPC-Antenne | 1 | |
+| Stiftleiste 2,54 mm | 2 × 7 | für den XIAO |
+| Lade-/Boostmodul USB-C, 5 V Ausgang | 1 | muss laden und gleichzeitig versorgen |
+| LiPo 3,7 V 3000 mAh, 68 × 36 × 11, JST | 1 | mit Schutzschaltung |
+| JST-Buchse passend zum Akkustecker | 1 | Polarität prüfen, siehe unten |
+| Kodierdrehschalter ECE ERD216RSZ | 1 | 16 Stellungen, Hex, Real-Code |
+| OLED 0,96″ SSD1306 I2C | 1 | |
+| LED-Streifen WS2812B, 144 LEDs/m | 8 LEDs | Lichtleiste vorne |
+| WS2812B einzeln oder 1 LED vom Streifen | 1 | Rück-LED |
+| Taster 6 × 6 mm | 1 | mit gedrucktem Knopf Ø 6 mm |
+| Schiebeschalter | 1 | Ein/Aus, rechte Seite |
+| Widerstand 330 Ω | 2 | R1, R2 (Datenleitungen) |
+| Widerstand 100 kΩ | 2 | R3, R4 (Akkumessung) |
+| Elko 470 µF / 6,3 V, niedrig | 1 | an 5 V der LEDs |
+| Kondensator 100 nF | 1 | neben dem Elko |
+| Silikonlitze AWG 26–28 | Farben siehe unten | |
+| Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
+| Gewindeeinsätze M2,5 + Schrauben | 4 | Deckel |
+| Schaumklebeband 1 mm, Schrumpfschlauch | | |
+
+## Kabelfarben
+
+| Farbe | Bedeutung |
+| --- | --- |
+| rot | 5 V |
+| schwarz | GND |
+| gelb | 3,3 V (nur OLED) |
+| orange | Daten Lichtleiste |
+| grün | Daten Rück-LED |
+| blau | SDA |
+| weiß | SCL |
+| lila | Taster |
+
+## Platine
+
+Die Platine hat zwei Seiten: Die **Vorderseite** zeigt zum Akku und trägt
+die Bauteile, die **Rückseite** zeigt zum Display, dort liegen die
+Drahtbrücken und der Drehschalter. Spalten 1–29 zählen von links nach
+rechts, von vorne gesehen; Reihen 1–11 von oben nach unten.
+
+![Lochraster Vorderseite](img/lochraster-a-vorne.svg)
+
+![Lochraster Rückseite](img/lochraster-a-hinten.svg)
+
+| Teil | Seite | Lage (Spalte, Reihe) |
+| --- | --- | --- |
+| XIAO, USB-C nach links über den Rand | vorne | Pins Spalte 3–9, Reihe 3 (D0…D6) und Reihe 9 (5V, GND, 3V3, D10, D9, D8, D7) |
+| JST-Buchse Akku | vorne | Spalte 11–12, Reihe 1 |
+| R3, R4 100 kΩ, stehend | vorne | Spalte 11 und 12, Reihe 3–7 |
+| R1, R2 330 Ω, stehend | vorne | Spalte 13 und 14, Reihe 3–7 |
+| Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 13, 14, 15, Reihe 1 |
+| Lötpunkte Taster | vorne | Spalte 17, 18, Reihe 1 |
+| Elko 470 µF, liegend | vorne | Spalte 16–18, Reihe 4–5 |
+| 100 nF | vorne | Spalte 19, Reihe 4–5 |
+| Lötpunkt 5 V vom Ein/Aus-Schalter | vorne | Spalte 19, Reihe 11 |
+| Lademodul auf Schaumklebeband | vorne | Spalte 20–29, Reihe 1–9, USB-C nach rechts über den Rand |
+| Drehschalter, Achse nach hinten | hinten | Spalte 15–18, Reihe 7–10 |
+| Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 22, 21, 20, Reihe 1 |
+
+Der Reihenabstand des XIAO (hier 6 Raster) und die Pinlage des Drehschalters
+am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
+
+### Verbindungen auf der Platine (Drahtbrücken, Rückseite)
+
+| Von | Nach |
+| --- | --- |
+| XIAO 5V | 5-V-Lötpunkt (vom Schalter), Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
+| XIAO GND | GND-Bahn entlang Reihe 11: Elko −, 100 nF, R4, Drehschalter C, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
+| Akku + (JST) | R3 → D0 → R4 → GND (Spannungsteiler) |
+| D1 | R1 → DIN Lichtleiste |
+| D2 | R2 → DIN Rück-LED |
+| D3 | Taster (zweiter Anschluss an GND) |
+| D6, D7, D9, D10 | Drehschalter 1, 2, 4, 8 |
+
+### Kabel zu den Teilen
+
+| Von | Nach | Farbe | Länge |
+| --- | --- | --- | --- |
+| JST-Buchse + / − | Lademodul B+ / B− | rot / schwarz | 40 mm |
+| Lademodul OUT+ | Ein/Aus-Schalter Mitte | rot | 40 mm |
+| Ein/Aus-Schalter außen | 5-V-Lötpunkt Spalte 19, Reihe 11 | rot | 50 mm |
+| Lademodul OUT− | GND-Bahn | schwarz | 30 mm |
+| Lötpunkte Lichtleiste | Lichtleiste 5V / DIN / GND | rot / orange / schwarz | 70 mm |
+| Lötpunkte Rück-LED | Rück-LED 5V / DIN / GND | rot / grün / schwarz | 40 mm |
+| XIAO 3V3 / GND / D4 / D5 (Rückseite) | OLED VCC / GND / SDA / SCL | gelb / schwarz / blau / weiß | 50 mm |
+| Lötpunkte Taster | Taster im Deckel | lila / schwarz | 100 mm |
+| XIAO u.FL | Antenne | Antennenkabel | 65 mm |
+
+Der Ein/Aus-Schalter trennt die 5 V vom Lademodul zur Platine. Der Akku
+bleibt am Lademodul, also lädt er auch, wenn der Schalter auf Aus steht.
+Der Spannungsteiler hängt direkt am Akku und zieht dauerhaft etwa 20 µA;
+das ist vernachlässigbar.
+
+## Kabelführung im Gehäuse
+
+- **Lichtleiste:** drei Litzen vom rechten Ende der Leiste über die
+  Oberkante des Akkus (2 mm Luft unter dem Deckel, rechts von der Antenne)
+  zu den Lötpunkten oben auf der Platine.
+- **Akku:** das Kabel kommt oben links aus dem Akku, läuft über die
+  Oberkante nach hinten zur JST-Buchse.
+- **Ein/Aus-Schalter:** sitzt rechts hinter der Platine. Die zwei Litzen vom
+  Lademodul durch ein freies Loch in Spalte 28 auf die Rückseite führen.
+- **OLED und Rück-LED:** auf der Rückseite, kurze Wege. Die OLED-Pins
+  zeigen nach unten.
+- **Taster und Antenne:** im Deckel. Die Taster-Litzen so lang lassen, dass
+  der Deckel neben dem Gehäuse liegen kann.
+- Nichts darf auf die Flächen des Akkus drücken. Litzen mit einem Tropfen
+  Heißkleber an Wänden oder Halter fixieren, nie am Akku.
+
+## Reihenfolge beim Löten
+
+1. Gehäuse als Probe drucken. Lochraster 75 × 30 mm zuschneiden und prüfen,
+   ob es sich leicht in die Nuten schieben lässt (Nut 1,8 mm breit, 1,5 mm
+   tief). Notfalls die Kanten etwas anschleifen.
+2. Firmware einmal auf den XIAO flashen, solange er noch lose ist
+   (`pio run -e receiver -t upload`).
+3. Stiftleisten von der Rückseite durch die Platine stecken, den
+   Kunststoffträger abziehen, den XIAO direkt aufsetzen und verlöten. So
+   liegt er flach (etwa 5 mm über der Platine), was in die Lücke vor dem
+   Akku passt. Die Pins auf der Rückseite kurz abknipsen.
+4. Widerstände, Elko, 100 nF und JST-Buchse einlöten.
+5. Drehschalter von der Rückseite einsetzen und auf der Vorderseite löten.
+6. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
+   mit dem Durchgangsprüfer messen, besonders 5 V gegen GND (darf keinen
+   Durchgang haben).
+7. Lademodul mit Schaumklebeband aufkleben, Litzen anlöten.
+8. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
+   jede Lötstelle mit Schrumpfschlauch.
+
+## Erster Test (noch ohne Akku)
+
+1. XIAO-USB einstecken, Ein/Aus-Schalter auf Aus.
+2. Serielle Konsole (115200), `info`: Firmware, Nummer, Drehschalter.
+3. Drehschalter durchdrehen: `info` zeigt Stellung 0–F und Nummer 1–16.
+4. Display zeigt die Nummer aufrecht; Taster kurz drücken ändert die
+   Helligkeit.
+5. Mit laufender Station: Lichtleiste und Rück-LED zeigen Rot und Grün.
+
+## Akku anschließen
+
+1. **Polarität messen.** Bei JST-Steckern ist sie nicht einheitlich. Rot
+   muss an B+ des Lademoduls. Falsch herum kann das Modul oder den Akku
+   zerstören.
+2. Akku einstecken, USB-C am Lademodul: Lade-LED leuchtet.
+3. Schalter an: Empfänger startet, `info` zeigt die Akkuspannung.
+
+## Einbau
+
+1. **Zuerst alle Gewindeeinsätze einschmelzen** (1/4″ von unten, 4 × M2,5
+   für den Deckel). Nie mit Akku im Gehäuse.
+2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
+3. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
+   hinter ihr Fenster kleben.
+4. Achse des Drehschalters so kürzen, dass sie in der Mulde endet. Platine
+   von oben in die Nuten schieben, die Achse fädelt dabei ins Loch.
+5. Ein/Aus-Schalter rechts einsetzen.
+6. Akku in den Schacht, Kabel über die Oberkante, einstecken.
+7. Antenne unter den Deckel kleben, u.FL am XIAO einklicken, Taster im
+   Deckel. Deckel aufsetzen und verschrauben; er hält die Platine.
+8. Station: Empfänger koppeln (siehe [station.md](station.md#pairing)),
+   Nummer am Drehschalter einstellen.
+
+## Variante B (AA-Pack)
+
+Gleicher Aufbau, aber 72 × 36 × 34 mm:
+
+- Statt Akku liegen zwei Superkondensatoren 10 F / 3 V (Ø 10 × 30 mm)
+  vorne unten unter der Lichtkammer.
+- Die Platine ist 71 × 23 mm und steckt hinter den Kondensatoren in den
+  Nuten. Vorne XIAO, Pufferschaltung (siehe
+  [receiver-usb.md](receiver-usb.md)) und rechts eine kleine
+  USB-C-Buchsenplatine für das Pack; hinten der Drehschalter.
+- LTC3225 und LM66100 gibt es nur als kleine SMD-Bauteile: auf
+  Adapterplatinen (DFN bzw. SOT-23/SC70 auf 2,54 mm) löten und dann auf das
+  Lochraster stecken. Für die 3,3 V geht auch ein fertiges TPS63802-Modul.
+- Kein Ein/Aus-Schalter am Empfänger, der sitzt am Pack.
+- Konsole: `power pack`.
