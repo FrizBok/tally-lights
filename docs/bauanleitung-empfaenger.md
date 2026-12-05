@@ -53,7 +53,7 @@ Unter dem Deckel: nur die Antenne (hinten links).
 | Silikonlitze AWG 26–28 | Farben siehe unten | |
 | Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
 | Einschmelzmuttern M2 kurz (Ø 3,6 × 3) + Schrauben M2 × 6 Senkkopf | 4 | Deckel |
-| Schaumklebeband 1 mm, Schrumpfschlauch | | |
+| Schaumklebeband 1 mm, doppelseitig (Montageband, z. B. 3M VHB), Schrumpfschlauch, Heißkleber | | hält Ladeplatine und Boost |
 
 ## Lochrasterplatten kaufen
 
@@ -201,12 +201,40 @@ das ist vernachlässigbar.
    Boost leuchtet im Betrieb (etwa 1 mA); wer sie nicht will, lötet sie aus.
 8. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
    Vor dem Aufkleben die Pad-Reihenfolge an der Ladeplatine ablesen.
+   Wie das hält, steht gleich unten.
 9. Kabel an Lichtleiste, Rück-LED und OLED löten, jede Lötstelle mit
    Schrumpfschlauch.
 10. Schiebeschalter: die beiden roten Litzen an die mittlere und eine
     äußere Lötfahne löten, Schrumpfschlauch über jede Fahne (die dritte
     bleibt frei, Schrumpfschlauch auch dort, damit nichts an GND kommt).
     Die Fahnen nicht umbiegen, sie zeigen später nach innen zur Platine.
+
+### Wie Ladeplatine und Boost halten
+
+Beide Module werden **nicht** eingelötet, sondern liegen flach auf
+doppelseitigem Schaumklebeband (1 mm, möglichst ein festes Montageband wie
+3M VHB, kein weiches Teppichband). Stiftleisten als Beine gehen hier nicht:
+Vor der Platine ist bis zum Akkuschacht nur gut 6 mm Platz, und die
+USB-C-Buchse der Ladeplatine liegt schon jetzt nur etwa 0,4 mm vor dem
+Schacht. Mit 2,5 mm hohen Stiften stieße sie an, und die Buchse säße nicht
+mehr in der Öffnung der Seitenwand.
+
+So hält es trotzdem fest:
+
+- **Klebeband vollflächig:** je ein Stück so groß wie das Modul, aber die
+  Lötpads frei lassen. Platine vorher mit Isopropanol entfetten, das Modul
+  eine halbe Minute fest andrücken. Das Band isoliert zugleich gegen die
+  Lötaugen darunter: Auf der Vorderseite unter den Modulen keine Lötstellen
+  setzen, die höher als 1 mm sind (Drahtbrücken liegen hinten).
+- **Ladeplatine:** Beim Einstecken des USB-C-Kabels drückt die Kraft das
+  Modul nach links. Darum zusätzlich eine Raupe Heißkleber an der linken
+  Kante und hinter der Buchse zwischen Modul und Platine. Die Öffnung in
+  der Seitenwand führt die Buchse, sobald alles eingebaut ist; seitlich
+  und nach vorne kann sie nicht weg.
+- **Boost:** wiegt fast nichts; Schaumklebeband reicht, dazu halten ihn die
+  vier angelöteten Litzen.
+- **Litzen:** vor dem Aufkleben anlöten, mit 1–2 mm Schrumpfschlauch an
+  der Lötstelle, damit nichts auf ein Nachbarpad kippt.
 
 ## Erster Test (noch ohne Akku)
 
