@@ -20,7 +20,7 @@ ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
 | D7 | 44 | Drehschalter Bit 2 |
 | D9 | 8 | Drehschalter Bit 4 |
 | D10 | 9 | Drehschalter Bit 8 |
-| 5V | – | 5-V-Ausgang des Boosts hinter der TP4056-Ladeplatine (versorgt XIAO und LEDs) |
+| 5V | – | 5-V-Ausgang des Mini-Boosts hinter der TP4056-Ladeplatine (versorgt XIAO und LEDs) |
 | GND | – | gemeinsame Masse |
 
 Der Drehschalter ist ein 16-stelliger Hex-Kodierschalter mit Real-Code

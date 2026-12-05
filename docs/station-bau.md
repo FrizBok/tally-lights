@@ -107,7 +107,7 @@ einen einzelnen Stift einlöten oder den Draht direkt anlöten. EXT1 Pin 1 ist
 
 ## Teile zusätzlich zur Station
 
-- Lochrasterplatine 2,54 mm mit Lötpunkten, mindestens 61 × 30,5 mm
+- Lochrasterplatine 2,54 mm, 1,6 mm, doppelseitig, mindestens 61 × 30,5 mm (24 × 12 Löcher): aus einer Platte 5 × 7 cm oder größer zuschneiden (siehe [Lochrasterplatten kaufen](bauanleitung-empfaenger.md#lochrasterplatten-kaufen)). Die 3 × 7 cm Platte der Empfänger reicht nicht, sie hat nur 10 Reihen.
 - Wannenstecker 2×5, Stiftleisten 1×8, 1×4, 1×2
 - Drehgeber EC11 mit Taster, Knopf Ø 17 mm für 6-mm-Welle
 - 12-mm-Metalltaster mit LED-Ring, **tastend** (momentary), LED grün 3 V

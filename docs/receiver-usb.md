@@ -17,19 +17,19 @@ info                zeigt Puffer, Kondensatorspannung und Pack-Alter
 ```
 USB-C (5 V, CC1/CC2 je 5,1 kΩ nach GND)
   ├── LM66100 (ideale Diode 1) ─────────────┐
-  └── LTC3225 (Lader, 150 mA, Ausgleich) ── 2 × 10 F in Reihe (5 F, 4,8 V)
+  └── LTC3225 (Lader, 75 mA, Ausgleich) ── 2 × 10 F in Reihe (5 F, 4,8 V)
                                              └── LM66100 (ideale Diode 2) ─┤
                                                                            │
                          Versorgungsschiene: 5 V mit Pack, 4,8 bis 1,5 V im Puffer
-                           ├── TPS63802 Buck-Boost 3,3 V → XIAO 3V3, Display
-                           └── LED-Ring vorne + LED hinten (WS2812)
+                           ├── Buck-Boost 3,3 V (Pololu S8V9F3) → XIAO 3V3, Display
+                           └── Lichtleiste vorne + LED hinten (WS2812)
 ```
 
 | XIAO-Pin | GPIO | Anschluss |
 | --- | --- | --- |
 | D0 | 1 | Kondensatorspannung über 2 × 100 kΩ (statt Akkuspannung bei Variante A) |
 | D8 | 7 | USB-Eingangsspannung über 2 × 100 kΩ |
-| 3V3 | – | 3,3 V aus dem TPS63802 (XIAO-eigener USB nur zum Flashen) |
+| 3V3 | – | 3,3 V aus dem Buck-Boost über Jumper J1 (zum Flashen über XIAO-USB ziehen); XIAO-5V bleibt frei |
 
 Die übrigen Pins wie bei Variante A.
 
@@ -39,9 +39,9 @@ Die übrigen Pins wie bei Variante A.
 | --- | --- |
 | USB-C-Buchse, nur Strom | 6-polig, 2 × 5,1 kΩ an CC1/CC2 |
 | Superkondensator | 2 × 10 F, 2,7–3,0 V, zylindrisch, niedriger ESR |
-| Kondensator-Lader | LTC3225 (Ausgang auf 4,8 V) |
+| Kondensator-Lader | LTC3225 (Ausgang auf 4,8 V, R_PROG 24 kΩ = 75 mA) |
 | Ideale Dioden | 2 × LM66100 |
-| Buck-Boost 3,3 V | TPS63802 |
+| Buck-Boost 3,3 V | Pololu S8V9F3 (Modul, 1,4–16 V Eingang) |
 | Spannungsteiler | 2 × (100 kΩ + 100 kΩ) |
 
 Keine Knopfzellen-Superkondensatoren (5,5 V, 1 F): Ihr Innenwiderstand ist
@@ -49,7 +49,7 @@ für 300 mA Last zu hoch.
 
 ## AA-Pack (selbst gebaut)
 
-2 × AA-Halter, fertiges 5-V-Step-up-Modul mit Eingang ab etwa 1,8 V,
+2 × AA-Halter, 5-V-Step-up Pololu U1V11F5 (startet ab 0,5 V),
 USB-C-Buchse, Ein-Schalter, gedrucktes Gehäuse mit Clip. Ein eigenes Pack
 schaltet bei kleinem Strom nicht ab wie viele fertige Powerbanks. Der
 Zelltyp ist egal; nur `packtime` an die Zellen anpassen.
@@ -80,3 +80,5 @@ Zelltyp ist egal; nur `packtime` an die Zellen anpassen.
   startet normal, sobald wieder ein Pack steckt.
 - Die Akkuprozent sind bei Variante B eine Schätzung aus der Zeit, nicht
   gemessen: Durch USB sieht der Empfänger die Zellspannung nicht.
+
+Bauanleitung: [bauanleitung-empfaenger-b.md](bauanleitung-empfaenger-b.md).

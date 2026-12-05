@@ -16,7 +16,9 @@ Von vorne nach hinten:
 1. **Lichtkammer:** Diffusor, 6 mm dahinter die Lichtleiste auf einem
    gedruckten Halter. Darunter im Boden das 1/4″-Einschmelzgewinde.
 2. **Akku** 68 × 36 × 11 mm, hochkant in einem gedruckten Schacht.
-3. **Hauptplatine** (Lochraster) senkrecht in zwei Führungsnuten. Vorne
+3. **Hauptplatine** (ganze Lochrasterplatte 3 × 7 cm) senkrecht in zwei
+   Führungsnuten. Die Nuten sitzen in Innenleisten an den Seitenwänden,
+   weil die Platte 70 mm breit ist und das Gehäuse für den Akku breiter. Vorne
    XIAO, Ladeplatine und Boost, hinten der Drehschalter.
 4. **Rückwand:** OLED, Rück-LED, Achse des Drehschalters.
 
@@ -26,11 +28,11 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 
 | Teil | Menge | Hinweis |
 | --- | --- | --- |
-| Lochraster 2,54 mm, 1,6 mm dick | 75 × 30 mm | 29 × 11 Löcher, rundum ein halbes Raster Rand |
+| Lochraster 2,54 mm, 1,6 mm dick, doppelseitig | 70 × 30 mm | eine ganze 3 × 7 cm Platte (z. B. QUARKZMAN, 24 × 10 Löcher), kein Zuschnitt |
 | Seeed XIAO ESP32-S3 mit FPC-Antenne | 1 | |
 | Stiftleiste 2,54 mm | 2 × 7 | für den XIAO |
 | Ladeplatine USB-C TP4056 mit Schutz, 28 × 17 mm (ARCELI) | 1 | lädt mit 1 A, gibt nur die Akkuspannung aus (3,0–4,2 V) |
-| 5-V-Step-up, z. B. Pololu U3V16F5 (8 × 13 mm) | 1 | macht die 5 V für XIAO und LEDs; gleichwertig: ab 2,7 V Eingang, mindestens 600 mA |
+| Mini-Boostmodul 5/8/9/12 V (GTIWUNG), 22 × 11 mm, 1,2 g | 1 | macht die 5 V für XIAO und LEDs; Lötpads A und B **offen lassen** (= 5 V) |
 | LiPo 3,7 V 3000 mAh, 68 × 36 × 11, JST | 1 | mit Schutzschaltung |
 | JST-Buchse passend zum Akkustecker | 1 | Polarität prüfen, siehe unten |
 | Kodierdrehschalter ECE ERD216RSZ | 1 | 16 Stellungen, Hex, Real-Code |
@@ -47,6 +49,26 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
 | Gewindeeinsätze M2,5 + Schrauben | 4 | Deckel |
 | Schaumklebeband 1 mm, Schrumpfschlauch | | |
+
+## Lochrasterplatten kaufen
+
+Alle Platinen sind Lochraster 2,54 mm, 1,6 mm dick, doppelseitig mit
+durchkontaktierten Lötaugen (die üblichen grünen oder blauen FR4-Platten).
+
+| Platine | Zuschnitt | Löcher | aus Platte | Stück je Platte |
+| --- | --- | --- | --- | --- |
+| Empfänger A | 70 × 30 mm, ganze Platte | 24 × 10 | 3 × 7 cm (z. B. QUARKZMAN 70 × 30) | 1 |
+| Empfänger B | 70 × 23 mm | 24 × 9 | 3 × 7 cm (z. B. QUARKZMAN 70 × 30, 24 × 10) | 1 (eine Reihe abtrennen) |
+| Station, Bedienplatine | 61 × 30,5 mm | 24 × 12 | 5 × 7 cm oder größer | 1 (die 3 × 7 cm Platte hat nur 10 Reihen) |
+| Taster im Deckel (A und B) | ca. 10 × 10 mm | 4 × 4 | Reststücke | viele |
+
+**Für 8 Empfänger, egal ob A oder B:** 8 Platten 3 × 7 cm (eine
+10er-Packung, zwei bleiben für Fehler und den Taster). **Für die Station:**
+eine Platte 5 × 7 cm oder größer.
+
+Schneiden (nur B und Station): mit Cutter entlang einer Lochreihe mehrmals ritzen und über
+eine Tischkante brechen, Kanten glatt feilen. Danach in den Nuten des
+Probedrucks testen.
 
 ## Kabelfarben
 
@@ -65,8 +87,10 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 
 Die Platine hat zwei Seiten: Die **Vorderseite** zeigt zum Akku und trägt
 die Bauteile, die **Rückseite** zeigt zum Display, dort liegen die
-Drahtbrücken und der Drehschalter. Spalten 1–29 zählen von links nach
-rechts, von vorne gesehen; Reihen 1–11 von oben nach unten.
+Drahtbrücken und der Drehschalter. Spalten 1–24 zählen von links nach
+rechts, von vorne gesehen; Reihen 1–10 von oben nach unten. Die Platte
+hat links und rechts gut 5 mm Rand ohne Löcher; dort stecken XIAO-Buchse und
+Ladeplatine ein Stück über.
 
 ![Lochraster Vorderseite](img/lochraster-a-vorne.svg)
 
@@ -74,19 +98,19 @@ rechts, von vorne gesehen; Reihen 1–11 von oben nach unten.
 
 | Teil | Seite | Lage (Spalte, Reihe) |
 | --- | --- | --- |
-| XIAO, USB-C nach links über den Rand | vorne | Pins Spalte 3–9, Reihe 3 (D0…D6) und Reihe 9 (5V, GND, 3V3, D10, D9, D8, D7) |
-| JST-Buchse Akku | vorne | Spalte 11–12, Reihe 1 |
-| R3, R4 100 kΩ, stehend | vorne | Spalte 11 und 12, Reihe 3–7 |
-| R1, R2 330 Ω, stehend | vorne | Spalte 13 und 14, Reihe 3–7 |
-| Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 13, 14, 15, Reihe 1 |
-| Lötpunkte Taster | vorne | Spalte 16, 17, Reihe 1 |
-| Elko 470 µF, liegend | vorne | Spalte 15–17, Reihe 4–5 |
-| 100 nF | vorne | Spalte 19, Reihe 8–9 |
-| Lötpunkt 5 V vom Boost | vorne | Spalte 19, Reihe 11 |
-| Ladeplatine auf Schaumklebeband | vorne | Spalte 18–29, Reihe 1–7, USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
-| Boost auf Schaumklebeband | vorne | Spalte 22–26, Reihe 8–11, VIN links, VOUT rechts |
-| Drehschalter, Achse nach hinten | hinten | Spalte 15–18, Reihe 7–10 |
-| Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 22, 21, 20, Reihe 1 |
+| XIAO, USB-C nach links über den Rand | vorne | Pins Spalte 1–7, Reihe 2 (D0…D6) und Reihe 8 (5V, GND, 3V3, D10, D9, D8, D7) |
+| JST-Buchse Akku | vorne | Spalte 8–9, Reihe 1 |
+| R3, R4 100 kΩ, stehend | vorne | Spalte 8 und 9, Reihe 3–6 |
+| R1, R2 330 Ω, stehend | vorne | Spalte 10 und 11, Reihe 3–6 |
+| Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 10, 11, 12, Reihe 1 |
+| Lötpunkte Taster | vorne | Spalte 13, 14, Reihe 1 |
+| Elko 470 µF, liegend | vorne | Spalte 12–14, Reihe 3–5 |
+| 100 nF | vorne | Spalte 15, Reihe 3–5 |
+| Lötpunkt 5 V vom Boost | vorne | Spalte 17, Reihe 10 |
+| Ladeplatine auf Schaumklebeband | vorne | Spalte 16–24 und rechter Rand, Reihe 1–6 (bis an die Oberkante), USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
+| Boost auf Schaumklebeband | vorne | Spalte 18–24 und rechter Rand, Reihe 7–10 (bis an die Unterkante), Eingang (+/−) links, Ausgang (+/−) rechts |
+| Drehschalter, Achse nach hinten | hinten | Spalte 13–16, Reihe 7–10 |
+| Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 19, 20, 21, Reihe 1 |
 
 Der Reihenabstand des XIAO (hier 6 Raster) und die Pinlage des Drehschalters
 am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
@@ -96,7 +120,7 @@ am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 | Von | Nach |
 | --- | --- |
 | XIAO 5V | 5-V-Lötpunkt (vom Boost), Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
-| XIAO GND | GND-Bahn entlang Reihe 11: Elko −, 100 nF, R4, Drehschalter C, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
+| XIAO GND | GND-Bahn entlang Reihe 10: Elko −, 100 nF, R4, Drehschalter C, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
 | Akku + (JST) | R3 → D0 → R4 → GND (Spannungsteiler) |
 | D1 | R1 → DIN Lichtleiste |
 | D2 | R2 → DIN Rück-LED |
@@ -109,9 +133,9 @@ am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 | --- | --- | --- | --- |
 | JST-Buchse + / − | Ladeplatine B+ / B− | rot / schwarz | 40 mm |
 | Ladeplatine OUT+ | Ein/Aus-Schalter Mitte | rot | 40 mm |
-| Ein/Aus-Schalter außen | Boost VIN | rot | 50 mm |
-| Boost VOUT | 5-V-Lötpunkt Spalte 19, Reihe 11 | rot | 25 mm |
-| Ladeplatine OUT−, Boost GND | GND-Bahn | schwarz | 30 mm |
+| Ein/Aus-Schalter außen | Boost Eingang + | rot | 50 mm |
+| Boost Ausgang + | 5-V-Lötpunkt Spalte 17, Reihe 10 | rot | 30 mm |
+| Ladeplatine OUT−, Boost Eingang − und Ausgang − | GND-Bahn | schwarz | 30 mm |
 | Lötpunkte Lichtleiste | Lichtleiste 5V / DIN / GND | rot / orange / schwarz | 70 mm |
 | Lötpunkte Rück-LED | Rück-LED 5V / DIN / GND | rot / grün / schwarz | 40 mm |
 | XIAO 3V3 / GND / D4 / D5 (Rückseite) | OLED VCC / GND / SDA / SCL | gelb / schwarz / blau / weiß | 50 mm |
@@ -134,7 +158,7 @@ das ist vernachlässigbar.
 - **Akku:** das Kabel kommt oben links aus dem Akku, läuft über die
   Oberkante nach hinten zur JST-Buchse.
 - **Ein/Aus-Schalter:** sitzt rechts hinter der Platine. Die zwei Litzen vom
-  Ladeplatine (OUT+) und zum Boost (VIN) durch ein freies Loch in Spalte 20 auf die Rückseite führen.
+  Ladeplatine (OUT+) und zum Boost (Eingang +) durch ein freies Loch in Spalte 17, Reihe 7 auf die Rückseite führen.
 - **OLED und Rück-LED:** auf der Rückseite, kurze Wege. Die OLED-Pins
   zeigen nach unten.
 - **Taster und Antenne:** im Deckel. Die Taster-Litzen so lang lassen, dass
@@ -144,9 +168,9 @@ das ist vernachlässigbar.
 
 ## Reihenfolge beim Löten
 
-1. Gehäuse als Probe drucken. Lochraster 75 × 30 mm zuschneiden und prüfen,
-   ob es sich leicht in die Nuten schieben lässt (Nut 1,8 mm breit, 1,5 mm
-   tief). Notfalls die Kanten etwas anschleifen.
+1. Gehäuse als Probe drucken. Die ganze 3 × 7 cm Platte in die Nuten der
+   Innenleisten schieben: sie soll leicht gleiten (Nut 1,7 mm breit,
+   1,7 mm tief). Notfalls die Kanten etwas anschleifen.
 2. Firmware einmal auf den XIAO flashen, solange er noch lose ist
    (`pio run -e receiver -t upload`).
 3. Stiftleisten von der Rückseite durch die Platine stecken, den
@@ -158,9 +182,12 @@ das ist vernachlässigbar.
 6. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
    mit dem Durchgangsprüfer messen, besonders 5 V gegen GND (darf keinen
    Durchgang haben).
-7. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
+7. Boost vorher einzeln prüfen: Eingang an Akku oder Labornetzteil 3,7 V,
+   am Ausgang 5 V messen. A und B bleiben offen. Die kleine LED auf dem
+   Boost leuchtet im Betrieb (etwa 1 mA); wer sie nicht will, lötet sie aus.
+8. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
    Vor dem Aufkleben die Pad-Reihenfolge an der Ladeplatine ablesen.
-8. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
+9. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
    jede Lötstelle mit Schrumpfschlauch.
 
 ## Erster Test (noch ohne Akku)
@@ -180,7 +207,9 @@ das ist vernachlässigbar.
 2. Akku einstecken, USB-C an der Ladeplatine: Lade-LED (rot) leuchtet,
    bei vollem Akku blau oder grün. Vor dem Einbau sichtbar, danach nicht
    mehr. 3000 mAh sind mit 1 A in gut drei Stunden voll.
-3. Schalter an, am Lötpunkt 5 V gegen GND messen: 4,9–5,1 V.
+3. Schalter an, am Lötpunkt 5 V gegen GND messen: 4,9–5,1 V. Zeigt das
+   Messgerät 8, 9 oder 12 V, ist an A oder B eine Brücke: sofort ausschalten,
+   Brücke entfernen. Der XIAO verträgt höchstens 5,5 V.
 4. Empfänger startet, `info` zeigt die Akkuspannung.
 
 ## Einbau
@@ -201,16 +230,5 @@ das ist vernachlässigbar.
 
 ## Variante B (AA-Pack)
 
-Gleicher Aufbau, aber 72 × 36 × 34 mm:
-
-- Statt Akku liegen zwei Superkondensatoren 10 F / 3 V (Ø 10 × 30 mm)
-  vorne unten unter der Lichtkammer.
-- Die Platine ist 71 × 23 mm und steckt hinter den Kondensatoren in den
-  Nuten. Vorne XIAO, Pufferschaltung (siehe
-  [receiver-usb.md](receiver-usb.md)) und rechts eine kleine
-  USB-C-Buchsenplatine für das Pack; hinten der Drehschalter.
-- LTC3225 und LM66100 gibt es nur als kleine SMD-Bauteile: auf
-  Adapterplatinen (DFN bzw. SOT-23/SC70 auf 2,54 mm) löten und dann auf das
-  Lochraster stecken. Für die 3,3 V geht auch ein fertiges TPS63802-Modul.
-- Kein Ein/Aus-Schalter am Empfänger, der sitzt am Pack.
-- Konsole: `power pack`.
+Eigene Anleitung mit Lochraster, Pufferschaltung und Pack:
+[bauanleitung-empfaenger-b.md](bauanleitung-empfaenger-b.md).
