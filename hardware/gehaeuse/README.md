@@ -31,8 +31,7 @@ erzeugt.
 Platz für jedes Modul: LiPo 68 × 36 × 11 hochkant mit 0,6 mm Luft rundum,
 Lochraster 70 × 30 in Führungsnuten 1,7 mm (1,7 tief), XIAO mit USB-C links,
 TP4056 mit USB-C rechts (beide Durchbrüche hochkant 10 × 4,4), Boost,
-OLED auf vier Stiften hinter dem Fenster 23 × 12, Drehschalter mit Achse in
-der Mulde Ø 13 und Tasche Ø 22 × 1,2 für den Skalenring, Rück-LED Ø 5,
+OLED auf vier Stiften hinter dem Fenster 23 × 12, Rück-LED Ø 5,
 Schiebeschalter rechts, Lichtleiste auf der Trennwand 8 mm hinter dem
 Diffusor, FPC-Antenne in einer 0,3-mm-Mulde unter dem Deckel, 6×6-Taster in
 einer Fassung im Deckel, 1/4″-Gewinde im Boden.
@@ -102,8 +101,7 @@ Verbinder unten hinten). Die Box sitzt mittig in 1 HE, Langlöcher 10 × 6,4 in
 Allgemein: 0,4-mm-Düse, 0,2 mm Schichthöhe, 3 Wände, 20–25 % Füllung,
 Rand um Einschmelzlöcher mindestens 3 Wände. Druckt ohne Stützen; die
 größten Überhänge (Dome unter dem Deckel, Zentrierrand) sind mit 40–45°
-angeschrägt. Der Kragen um die Drehschalter-Mulde steht 2,2 mm aus der
-Rückwand und hat unten einen kurzen Überhang, der ohne Stützen druckt.
+angeschrägt.
 
 ### Gewindeeinsätze und Schrauben
 
@@ -125,7 +123,6 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 
 | Maß | Parameter | Angenommen | Folge, wenn falsch |
 | --- | --- | --- | --- |
-| Tally: Höhe Drehschalter ERD216RSZ über Platine | `DIAL_BODY` | 6,8 mm | Kragen hinten wächst oder schrumpft automatisch |
 | Tally: Lochabstand OLED-Eckbohrungen | `OLED_HOLE_DX/DZ` | 23,5 × 23,8 | Stifte treffen nicht |
 | Tally: Lage Fenster auf dem OLED-Glas | `OLED_WIN_DZ` | 3,4 mm unter Modulmitte | Bild sitzt schief im Fenster |
 | Tally: Glasdicke OLED | `OLED_GLASS_T` | 1,8 | Abstand Stift-Schulter |
@@ -140,10 +137,9 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 
 ## Was sich gegenüber dem Entwurf geändert hat
 
-- **Tally, Kragen hinten:** Die Rückwand ist 2 mm dick, der Knopf 4 mm hoch.
-  Damit er versenkt bleibt, steht um die Mulde ein Kragen Ø 23 × 2,2 mm aus
-  der Rückwand (bei 6,8 mm Schalterhöhe). Der Skalenring liegt in dessen
-  Stirnseite.
+- **Tally, Rückwand glatt:** Der Drehschalter für die Nummer ist entfallen
+  (Nummer nur noch per Taster oder Weboberfläche), damit auch Mulde, Kragen
+  und Skalentasche.
 - **Tally, Ein/Aus-Schalter** sitzt etwas tiefer (Mitte 22 mm über dem
   Boden statt 34), weil oben hinten rechts der Schraubdom des Deckels steht.
 - **Tally, Deckelschrauben M2** statt M2,5 (siehe oben).

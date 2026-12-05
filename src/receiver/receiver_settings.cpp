@@ -18,8 +18,6 @@ Stored load() {
     }
     s.settings.powerMode = static_cast<tally::PowerMode>(p.getUChar("power", 0));
     s.settings.packMinutes = p.getUShort("packmin", s.settings.packMinutes);
-    s.settings.dialEnabled = p.getBool("dial", true);
-    s.settings.dialPosition = p.getUChar("dialpos", tally::ReceiverSettings::kNoDialPosition);
     s.channel = p.getUChar("channel", 1);
     s.settings.link = p.getUChar("link", 0) == 1 ? tally::LinkMode::Wifi : tally::LinkMode::EspNow;
     s.wifi.ssid = p.getString("ssid", "").c_str();
@@ -47,8 +45,6 @@ void save(const Stored& s) {
   p.putBytes("key", s.settings.key.data(), s.settings.key.size());
   p.putUChar("power", static_cast<std::uint8_t>(s.settings.powerMode));
   p.putUShort("packmin", s.settings.packMinutes);
-  p.putBool("dial", s.settings.dialEnabled);
-  p.putUChar("dialpos", s.settings.dialPosition);
   p.putUChar("channel", s.channel);
   p.putUChar("link", static_cast<std::uint8_t>(s.settings.link));
   p.putString("ssid", s.wifi.ssid.c_str());

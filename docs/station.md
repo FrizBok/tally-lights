@@ -35,8 +35,8 @@ eingestellt hat. Solche Stationen bilden einen Verbund:
   *Bank* oder in der Weboberfläche lässt sich die Bank fest einstellen.
   Eine automatische Bank bleibt, auch wenn die andere Station mal weg ist,
   damit sich während einer Sendung keine Nummer ändert.
-- Der Drehschalter am Empfänger bleibt bei 1 bis 16. Ein Empfänger an der
-  zweiten Station mit Stellung 3 zeigt **19** an. Display und Startseite der
+- Die Nummer am Empfänger bleibt bei 1 bis 16. Ein Empfänger an der
+  zweiten Station mit Nummer 3 zeigt **19** an. Display und Startseite der
   Station zeigen ebenfalls 17–32.
 - Eingänge folgen der Bank: Platz 3 der zweiten Station hört standardmäßig
   auf Eingang 19. Selbst geänderte Zuordnungen bleiben, wie sie sind.
@@ -72,7 +72,7 @@ Version 3).
 Kurzer Druck am Empfänger bricht die Suche ab. Findet er 60 s lang keine
 Station, zeigt er „KEINE STATION“ und bleibt bei seiner bisherigen Station.
 
-Die Kameranummer kommt weiter vom Drehschalter; Pairing ändert nur, zu
+Die Kameranummer bleibt, wie sie ist (Taster oder Weboberfläche); Pairing ändert nur, zu
 welcher Station ein Empfänger gehört.
 
 **Sicherheit:** Während das Fenster offen ist, sendet die Station ihren

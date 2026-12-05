@@ -1,7 +1,7 @@
 # Bauanleitung Empfänger (Lochraster)
 
 Diese Anleitung baut **Variante A**: LiPo-Flachakku, Lichtleiste vorne,
-Display und Drehschalter hinten, alles auf einer Lochrasterplatine, die
+Display hinten, alles auf einer Lochrasterplatine, die
 senkrecht in Führungsnuten im Gehäuse steckt. Die Unterschiede für
 Variante B (AA-Pack) stehen am Ende. Maße und Skizzen des Gehäuses:
 [Gehäuseentwurf](https://claude.ai/artifact/9MfLMRgp1LgNV6rhunUhZj).
@@ -21,8 +21,8 @@ Von vorne nach hinten:
 3. **Hauptplatine** (ganze Lochrasterplatte 3 × 7 cm) senkrecht in zwei
    Führungsnuten. Die Nuten sitzen in Innenleisten an den Seitenwänden,
    weil die Platte 70 mm breit ist und das Gehäuse für den Akku breiter. Vorne
-   XIAO, Ladeplatine und Boost, hinten der Drehschalter.
-4. **Rückwand:** OLED, Rück-LED, Achse des Drehschalters.
+   XIAO, Ladeplatine und Boost, hinten Drahtbrücken und Rück-LED-Anschluss.
+4. **Rückwand:** OLED, Rück-LED.
 
 Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 
@@ -37,7 +37,6 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | Mini-Boostmodul 5/8/9/12 V (GTIWUNG), 22 × 11 mm, 1,2 g | 1 | macht die 5 V für XIAO und LEDs; Lötpads A und B **offen lassen** (= 5 V) |
 | LiPo 3,7 V 3000 mAh, 68 × 36 × 11, JST | 1 | mit Schutzschaltung |
 | JST-Buchse passend zum Akkustecker | 1 | Polarität prüfen, siehe unten |
-| Kodierdrehschalter ECE ERD216RSZ | 1 | 16 Stellungen, Hex, Real-Code |
 | OLED 0,96″ SSD1306 I2C | 1 | |
 | LED-Streifen WS2812B, 144 LEDs/m | 8 LEDs | Lichtleiste vorne |
 | WS2812B einzeln oder 1 LED vom Streifen | 1 | Rück-LED |
@@ -89,7 +88,7 @@ Probedrucks testen.
 
 Die Platine hat zwei Seiten: Die **Vorderseite** zeigt zum Akku und trägt
 die Bauteile, die **Rückseite** zeigt zum Display, dort liegen die
-Drahtbrücken und der Drehschalter. Spalten 1–24 zählen von links nach
+Drahtbrücken. Spalten 1–24 zählen von links nach
 rechts, von vorne gesehen; Reihen 1–10 von oben nach unten. Die Platte
 hat links und rechts gut 5 mm Rand ohne Löcher; dort stecken XIAO-Buchse und
 Ladeplatine ein Stück über.
@@ -111,10 +110,9 @@ Ladeplatine ein Stück über.
 | Lötpunkt 5 V vom Boost | vorne | Spalte 15, Reihe 10 |
 | Ladeplatine auf Schaumklebeband | vorne | Spalte 16–24 und rechter Rand, Reihe 1–5, steht 2 mm über die Oberkante (Platz bis zum Deckel), USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
 | Boost auf Schaumklebeband | vorne | Spalte 18–24 und rechter Rand, Reihe 7–10 (bis an die Unterkante), Eingang (+/−) links, Ausgang (+/−) rechts |
-| Drehschalter, Achse nach hinten | hinten | Spalte 14–17, Reihe 6–9 (Achse in der Mitte, Spalte 16) |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 19, 20, 21, Reihe 1 |
 
-Der Reihenabstand des XIAO (hier 6 Raster) und die Pinlage des Drehschalters
+Den Reihenabstand des XIAO (hier 6 Raster)
 am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 
 ### Verbindungen auf der Platine (Drahtbrücken, Rückseite)
@@ -122,12 +120,11 @@ am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 | Von | Nach |
 | --- | --- |
 | XIAO 5V | 5-V-Lötpunkt (vom Boost), Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
-| XIAO GND | GND-Bahn entlang Reihe 10: Elko −, 100 nF, R4, Drehschalter C, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
+| XIAO GND | GND-Bahn entlang Reihe 10: Elko −, 100 nF, R4, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
 | Akku + (JST) | R3 → D0 → R4 → GND (Spannungsteiler) |
 | D1 | R1 → DIN Lichtleiste |
 | D2 | R2 → DIN Rück-LED |
 | D3 | Taster (zweiter Anschluss an GND) |
-| D6, D7, D9, D10 | Drehschalter 1, 2, 4, 8 |
 
 ### Kabel zu den Teilen
 
@@ -180,26 +177,25 @@ das ist vernachlässigbar.
    liegt er flach (etwa 5 mm über der Platine), was in die Lücke vor dem
    Akku passt. Die Pins auf der Rückseite kurz abknipsen.
 4. Widerstände, Elko, 100 nF und JST-Buchse einlöten.
-5. Drehschalter von der Rückseite einsetzen und auf der Vorderseite löten.
-6. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
+5. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
    mit dem Durchgangsprüfer messen, besonders 5 V gegen GND (darf keinen
    Durchgang haben).
-7. Boost vorher einzeln prüfen: Eingang an Akku oder Labornetzteil 3,7 V,
+6. Boost vorher einzeln prüfen: Eingang an Akku oder Labornetzteil 3,7 V,
    am Ausgang 5 V messen. A und B bleiben offen. Die kleine LED auf dem
    Boost leuchtet im Betrieb (etwa 1 mA); wer sie nicht will, lötet sie aus.
-8. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
+7. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
    Vor dem Aufkleben die Pad-Reihenfolge an der Ladeplatine ablesen.
-9. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
+8. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
    jede Lötstelle mit Schrumpfschlauch.
 
 ## Erster Test (noch ohne Akku)
 
 1. XIAO-USB einstecken, Ein/Aus-Schalter auf Aus.
-2. Serielle Konsole (115200), `info`: Firmware, Nummer, Drehschalter.
-3. Drehschalter durchdrehen: `info` zeigt Stellung 0–F und Nummer 1–16.
-4. Display zeigt die Nummer aufrecht; Taster kurz drücken ändert die
-   Helligkeit.
-5. Mit laufender Station: Lichtleiste und Rück-LED zeigen Rot und Grün.
+2. Serielle Konsole (115200), `info`: Firmware, Nummer.
+3. Display zeigt die Nummer aufrecht; Taster kurz drücken ändert die
+   Helligkeit. Taster 1,5 s halten: Nummer blinkt, kurz drücken zählt
+   hoch, 1,5 s halten speichert.
+4. Mit laufender Station: Lichtleiste und Rück-LED zeigen Rot und Grün.
 
 ## Akku anschließen
 
@@ -221,18 +217,14 @@ das ist vernachlässigbar.
 2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
 3. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
    hinter ihr Fenster kleben.
-4. Achse des Drehschalters so kürzen, dass der Knopf bündig mit der
-   Rückwand abschließt. Platine von oben in die Nuten schieben, die Achse
-   fädelt dabei in die Mulde. Skalenring in die Tasche um die Mulde kleben,
-   Schalter auf Stellung 0 drehen (Display zeigt 1) und den Knopf mit dem
-   Zeiger auf „1“ aufdrücken. Druckdateien und Anleitung:
-   [hardware/drehschalter](../hardware/drehschalter/README.md).
+4. Platine von oben in die Nuten schieben.
 5. Ein/Aus-Schalter rechts einsetzen.
 6. Akku in den Schacht, Kabel über die Oberkante, einstecken.
 7. Antenne unter den Deckel kleben, u.FL am XIAO einklicken, Taster im
    Deckel. Deckel aufsetzen und verschrauben; er hält die Platine.
 8. Station: Empfänger koppeln (siehe [station.md](station.md#pairing)),
-   Nummer am Drehschalter einstellen.
+   Nummer per Taster wählen (1,5 s halten, kurz drücken zählt hoch,
+   1,5 s halten speichert) oder in der Weboberfläche setzen.
 
 ## Variante B (AA-Pack)
 

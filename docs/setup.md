@@ -41,9 +41,9 @@ Nach **Speichern** zeigt die Kopfzeile grün „connected“.
 
 1. Empfänger nach [docs/receiver.md](receiver.md) verdrahten.
 2. `pio run -e receiver -t upload`
-3. Nummer vergeben: Drehschalter auf die Kameranummer stellen (1 bis 16).
-   Ohne Drehschalter: Taster 1,5 s halten, mit kurzen Drücken hochzählen,
-   wieder 1,5 s halten. Alternativ in der Empfänger-Konsole `id 3`.
+3. Nummer vergeben (1 bis 16): Taster 1,5 s halten, mit kurzen Drücken
+   hochzählen, wieder 1,5 s halten. Oder in der Weboberfläche in der
+   Spalte „Nr.“. Alternativ in der Empfänger-Konsole `id 3`.
    Mehr als 16 Kameras: zweite Station am selben Mischer, ihre Empfänger
    zeigen 17 bis 32 (siehe [station.md](station.md)).
 4. Koppeln: an der Station im Menü *Pairing starten* wählen (oder in der

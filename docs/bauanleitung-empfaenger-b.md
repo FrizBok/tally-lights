@@ -4,7 +4,7 @@ Variante B hat keinen Akku. Sie bekommt 5 V über USB-C aus einem selbst
 gebauten 2 × AA-Pack. Zwei Superkondensatoren halten das Tally beim
 Packwechsel etwa 35 s am Leuchten. Schaltung und Verhalten:
 [receiver-usb.md](receiver-usb.md). Lichtleiste, Display, Taster,
-Drehschalter, Kabelfarben und Einbau sind wie bei Variante A
+Kabelfarben und Einbau sind wie bei Variante A
 ([bauanleitung-empfaenger.md](bauanleitung-empfaenger.md)); hier stehen
 nur die Unterschiede.
 
@@ -19,9 +19,9 @@ Von vorne nach hinten:
 2. **Superkondensatoren:** 2 × 10 F (Ø 10 × 30 mm) liegend nebeneinander
    unten, unter der Lichtkammer. Daneben das 1/4″-Einschmelzgewinde.
 3. **Hauptplatine** (Lochraster 70 × 23 mm) senkrecht in den
-   Führungsnuten. Vorne XIAO und Pufferschaltung, hinten der Drehschalter.
+   Führungsnuten. Vorne XIAO und Pufferschaltung, hinten die Drahtbrücken.
    Der 3,3-V-Regler liegt flach im Boden vor der Platine.
-4. **Rückwand:** OLED, Rück-LED, Achse des Drehschalters.
+4. **Rückwand:** OLED, Rück-LED.
 5. **Rechte Seite:** USB-C-Buchse für das Pack, in eine gedruckte Tasche
    an der Seitenwand geklebt.
 
@@ -44,7 +44,7 @@ Von vorne nach hinten:
 | Elko 470 µF / 6,3 V, Ø 8 × 7 mm (flach) | 1 | an der 5-V-Schiene |
 | Kondensator 100 nF | 1 | neben dem Elko |
 | Stiftleiste 2-polig + Jumper | 1 | J1 |
-| Drehschalter, OLED, Lichtleiste, Rück-LED, Taster | je 1 | wie bei A |
+| OLED, Lichtleiste, Rück-LED, Taster | je 1 | wie bei A |
 
 Den Ladestrom setzt R7: 24 kΩ ergeben etwa 75 mA in die Kondensatoren und
 150 mA aus dem Pack. Mehr schafft der Step-up im Pack bei fast leeren
@@ -96,7 +96,6 @@ oben nach unten.
 | LM66100 „Puffer“ auf Adapter | vorne | Spalte 18–20, Reihe 6 und 9 |
 | R5, R6 100 kΩ, stehend | vorne | Spalte 22 und 23, Reihe 1–4 |
 | Lötpunkte USB-C VBUS / GND | vorne | Spalte 24, Reihe 1 und 2 |
-| Drehschalter, Achse nach hinten | hinten | Spalte 21–23, Reihe 6 und 8 (Achse Spalte 22, Reihe 7) |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 18, 19, 20, Reihe 1 |
 
 ### Verbindungen auf der Platine (Drahtbrücken, Rückseite)
@@ -117,14 +116,13 @@ steckt) und die **Schiene** (5 V mit Pack, im Puffer 4,8 V abwärts).
 | Schiene | Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED, Regler VIN |
 | Regler OUT | J1, von J1 weiter an XIAO 3V3 |
 | XIAO 5V | **nicht anschließen** |
-| GND-Bahn entlang Reihe 9 | XIAO GND, LTC3225 GND, beide LM66100 GND, Elko −, 100 nF, R4, R6, R7, Lötpunkt GND Kondensatoren, Regler GND, USB-C GND, Drehschalter C, Taster, GND Lichtleiste und Rück-LED |
+| GND-Bahn entlang Reihe 9 | XIAO GND, LTC3225 GND, beide LM66100 GND, Elko −, 100 nF, R4, R6, R7, Lötpunkt GND Kondensatoren, Regler GND, USB-C GND, Taster, GND Lichtleiste und Rück-LED |
 | R3 → D0 → R4 → GND | Kondensatorspannung |
 | R5 → D8 → R6 → GND | USB-Spannung (Pack steckt?) |
 | D1 → R1 | DIN Lichtleiste |
 | D2 → R2 | DIN Rück-LED |
 | D3 | Taster |
 | D4 / D5 | OLED SDA / SCL |
-| D6, D7, D9, D10 | Drehschalter 1, 2, 4, 8 |
 
 Der Regler-Pin EN bleibt frei, der Regler ist dann eingeschaltet.
 
@@ -150,11 +148,10 @@ graue Draht zu CX.
    unten).
 4. XIAO, Widerstände, Kondensatoren, Elko, J1 einlöten.
 5. Adapter einstecken und löten.
-6. Drehschalter von hinten einsetzen, vorne löten.
-7. Drahtbrücken nach der Tabelle, jede Verbindung mit dem
+6. Drahtbrücken nach der Tabelle, jede Verbindung mit dem
    Durchgangsprüfer messen. Schiene, VBUS und 3,3 V gegen GND dürfen keinen
    Durchgang haben.
-8. Kabel zu Kondensatoren, Regler, USB-C-Buchse, Lichtleiste, Rück-LED,
+7. Kabel zu Kondensatoren, Regler, USB-C-Buchse, Lichtleiste, Rück-LED,
    OLED und Taster.
 
 ## Erster Test
@@ -178,8 +175,7 @@ Zum Flashen über das XIAO-USB den Jumper J1 ziehen, sonst arbeiten zwei
 2. Kondensatoren unten vorne einkleben, Regler flach auf den Boden vor der
    Platine (Schaumklebeband).
 3. USB-C-Breakout in die Tasche rechts kleben, Buchse bündig zur Wand.
-4. Diffusor, Lichtleiste, OLED, Rück-LED, Skalenring und Knopf wie bei A.
-   Die Rück-LED sitzt bei B links neben der Skala.
+4. Diffusor, Lichtleiste, OLED und Rück-LED wie bei A.
 5. Platine in die Nuten schieben, Antenne und Taster im Deckel, Deckel
    zu.
 

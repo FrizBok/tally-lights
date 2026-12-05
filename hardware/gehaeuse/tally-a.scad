@@ -54,13 +54,6 @@ OLED_HOLE_DZ = 23.8;
 OLED_HOLE_D = 2.0;
 OLED_GLASS_T = 1.8;        // Glas + Klebeband bis zur Platine  MESSEN
 
-DIAL_C = [45.4, 12.9];     // Achse Drehschalter (Spalte 15,5 / Reihe 7,5)
-DIAL_BODY = [10, 6.8, 10]; // ERD216RSZ, Höhe über Platine  MESSEN
-KNOB_D = 11; KNOB_H = 4;   // Knopf aus hardware/drehschalter
-MULDE_D = 13;
-RING_POCKET = [22, 1.2];   // Tasche für den Skalenring
-COLLAR_D = 23;
-COLLAR = max(0, KNOB_H + 0.3 - (WALL + (D - WALL) - (PCB_Y + PCB[1] + DIAL_BODY[1])));
 
 LED_BACK = [61, 29];       // Rück-LED X, Z; Fenster Ø5, LED 5 x 5
 STRIP = [56, 2.2, 10];     // 8 x WS2812B vom 144/m-Streifen
@@ -154,9 +147,6 @@ module body_solid() {
             cylinder(d = 4, h = OLED_GLASS_T + e);
             cylinder(d = OLED_HOLE_D - 0.3, h = OLED_GLASS_T + 1.6 + 1.0, $fn = 16);
         }
-    // Kragen um die Mulde, falls der Knopf sonst nicht versenkt sitzt
-    if (COLLAR > 0)
-        translate([DIAL_C[0], D - e, DIAL_C[1]]) rotate([-90, 0, 0]) cylinder(d = COLLAR_D, h = COLLAR + e, $fn = 80);
     if (CLOSURE == "screws") for (c = BOSSES) boss(c);
 }
 
@@ -181,12 +171,6 @@ module body() {
             cube([SW[2] + 1 + e, SW[0] + 0.3, SW[1] + 0.3]);
         // OLED-Fenster
         translate([OLED_WIN_C[0], D - WALL - 1, OLED_WIN_C[1]]) rrect_y(OLED_WIN[0], OLED_WIN[1], 1, WALL + 2);
-        // Mulde + Achsloch + Skalentasche
-        translate([DIAL_C[0], D - WALL - 1, DIAL_C[1]]) rotate([-90, 0, 0]) {
-            cylinder(d = MULDE_D, h = WALL + COLLAR + 2, $fn = 64);
-        }
-        translate([DIAL_C[0], D + COLLAR - RING_POCKET[1], DIAL_C[1]]) rotate([-90, 0, 0])
-            cylinder(d = RING_POCKET[0], h = RING_POCKET[1] + 1, $fn = 96);
         // Rück-LED
         translate([LED_BACK[0], D - WALL - 1, LED_BACK[1]]) rotate([-90, 0, 0]) cylinder(d = 5, h = WALL + 2);
         translate([LED_BACK[0] - 2.8, D - WALL - 1, LED_BACK[1] - 2.8]) cube([5.6, 1.6, 5.6]);
@@ -272,16 +256,14 @@ module modules(sel = -1, lid_dz = 0) {
     if (sel < 0 || sel == 5) color("#9aa0a6") translate([PCB_X + PCB[0] - 7.3 + 0.5, CHG_USB_Y - USBC[1]/2, CHG_USB_Z - USBC[0]/2]) cube([7.3, USBC[1], USBC[0]]);
     if (sel < 0 || sel == 6) color("#3a7a50") translate([PCB_X + PCB[0] - BOOST[0], PCB_Y - 1 - BOOST[1], PCB_Z]) cube(BOOST);
     if (sel < 0 || sel == 7) color("#2a4fa8") translate([OLED_WIN_C[0] - OLED[0]/2, D - WALL - OLED[1], OLED_WIN_C[1] - OLED_WIN_DZ - OLED[2]/2]) cube(OLED);
-    if (sel < 0 || sel == 8) color("#3060c0") translate([DIAL_C[0] - 5, PCB_Y + PCB[1], DIAL_C[1] - 5]) cube(DIAL_BODY);
-    if (sel < 0 || sel == 9) color("white") translate([DIAL_C[0], PCB_Y + PCB[1] + DIAL_BODY[1], DIAL_C[1]]) rotate([-90, 0, 0]) cylinder(d = KNOB_D, h = D + COLLAR - (PCB_Y + PCB[1] + DIAL_BODY[1]) + 0.3 - 0.3);
-    if (sel < 0 || sel == 10) color("#eeeeee") translate([LED_BACK[0] - 2.5, D - WALL - 1.6 - 0.2, LED_BACK[1] - 2.5]) cube([5, 1.6, 5]);
-    if (sel < 0 || sel == 11) color("#e0262f") translate([(W - STRIP[0])/2, PART_Y - STRIP[1], STRIP_Z]) cube(STRIP);
-    if (sel < 0 || sel == 12) color("#222") translate([W - WALL - SW[2], SW_C[0] - SW[0]/2, SW_C[1] - SW[1]/2]) cube([SW[2], SW[0], SW[1]]);
-    if (sel < 0 || sel == 13) color("#c8a24a") translate([TRIPOD_C[0], TRIPOD_C[1], 0.3]) cylinder(d = 8.7, h = 6.4);
-    if (sel < 0 || sel == 14) translate([0, 0, lid_dz]) color("#d9a441") translate([ANT_X, ANT_Y, H - ANT[1] - 0.05]) cube([ANT[0], ANT[2], ANT[1]]);
-    if (sel < 0 || sel == 15) translate([0, 0, lid_dz]) color("#222") translate([BTN[0] - 3, BTN[1] - 3, H - 0.8 - BTN_H]) cube([6, 6, BTN_H]);
+    if (sel < 0 || sel == 8) color("#eeeeee") translate([LED_BACK[0] - 2.5, D - WALL - 1.6 - 0.2, LED_BACK[1] - 2.5]) cube([5, 1.6, 5]);
+    if (sel < 0 || sel == 9) color("#e0262f") translate([(W - STRIP[0])/2, PART_Y - STRIP[1], STRIP_Z]) cube(STRIP);
+    if (sel < 0 || sel == 10) color("#222") translate([W - WALL - SW[2], SW_C[0] - SW[0]/2, SW_C[1] - SW[1]/2]) cube([SW[2], SW[0], SW[1]]);
+    if (sel < 0 || sel == 11) color("#c8a24a") translate([TRIPOD_C[0], TRIPOD_C[1], 0.3]) cylinder(d = 8.7, h = 6.4);
+    if (sel < 0 || sel == 12) translate([0, 0, lid_dz]) color("#d9a441") translate([ANT_X, ANT_Y, H - ANT[1] - 0.05]) cube([ANT[0], ANT[2], ANT[1]]);
+    if (sel < 0 || sel == 13) translate([0, 0, lid_dz]) color("#222") translate([BTN[0] - 3, BTN[1] - 3, H - 0.8 - BTN_H]) cube([6, 6, BTN_H]);
 }
-N_MODULES = 16;
+N_MODULES = 14;
 
 // ---------- Ausgabe ----------
 if (PART == "body") body();
@@ -311,8 +293,8 @@ if (PART == "open") {
     color("#f3dede", 0.85) diffusor();
     modules(lid_dz = 30);
 }
-// Längsschnitt durch die Achse des Drehschalters (Ansicht von links)
-SECTION_X = DIAL_C[0];
+// Längsschnitt (Ansicht von links)
+SECTION_X = 45.4;
 module cutter() translate([-1, -10, -10]) cube([SECTION_X + 1, D + 20, H + 20]);
 if (PART == "section") {
     color("#3b3f45") intersection() { body(); cutter(); }

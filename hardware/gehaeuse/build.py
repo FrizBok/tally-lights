@@ -40,9 +40,9 @@ PARTS = {
 PLATES = {   # 3MF-Druckplatte (passt auf 180 x 180); Stationsteile einzeln drucken
     "tally-a": ["tally-a-gehaeuse", "tally-a-deckel", "tally-a-tasterknopf"],
 }
-N_MODULES = {"tally-a.scad": 16, "station.scad": 14}
+N_MODULES = {"tally-a.scad": 14, "station.scad": 14}
 # erwartete Berührungen (Modul sitzt auf Stiften / im Einsatz)
-EXPECTED = {("tally-a.scad", 7): "OLED auf den Stiften", ("tally-a.scad", 13): "1/4\"-Einsatz im Loch"}
+EXPECTED = {("tally-a.scad", 7): "OLED auf den Stiften", ("tally-a.scad", 11): "1/4\"-Einsatz im Loch"}
 
 VIEWS = [
     ("tally-a.scad", "tally-a-vorne.png", ["-D", 'PART="assembly"', "--camera=0,0,0,62,0,325,230"]),
@@ -124,20 +124,19 @@ def renders():
 
 
 SECTIONS = [  # Datei, Schnitt-X, Teile/Module mit Farbe und Beschriftung
-    ("tally-a.scad", "tally-a-schnitt.png", 45.4, "Tally A: Längsschnitt durch die Drehschalter-Achse (X = 45,4)", [
+    ("tally-a.scad", "tally-a-schnitt.png", 45.4, "Tally A: Längsschnitt durch Platine, Akku und Lichtleiste (X = 45,4)", [
         ('PART="body"', "#3b3f45", "Gehäuse"), ('PART="lid_in_place"', "#5a606a", "Deckel"),
         ('PART="diffusor_in_place"', "#f0c8c8", "Diffusor"),
         *[(f'PART="mod"; MOD={i}', c, n) for i, c, n in [
             (0, "#2b2e33", "LiPo"), (1, "#1f7a3e", "Lochraster"), (4, "#2850a0", "Ladeplatine"),
-            (6, "#3a7a50", "Boost"), (7, "#2a4fa8", "OLED"), (8, "#3060c0", "Drehschalter"),
-            (9, "#dddddd", "Knopf"), (11, "#e0262f", "Lichtleiste"), (12, "#d9a441", "Antenne"),
-            (13, "#c8a24a", "1/4\"-Einsatz")]]]),
+            (6, "#3a7a50", "Boost"), (7, "#2a4fa8", "OLED"), (9, "#e0262f", "Lichtleiste"),
+            (12, "#d9a441", "Antenne"), (11, "#c8a24a", "1/4\"-Einsatz")]]]),
     ("tally-a.scad", "tally-a-schnitt-xiao.png", 16.4, "Tally A: Schnitt durch XIAO und USB-C links (X = 16,4)", [
         ('PART="body"', "#3b3f45", "Gehäuse"), ('PART="lid_in_place"', "#5a606a", "Deckel"),
         ('PART="diffusor_in_place"', "#f0c8c8", "Diffusor"),
         *[(f'PART="mod"; MOD={i}', c, n) for i, c, n in [
             (0, "#2b2e33", "LiPo"), (1, "#1f7a3e", "Lochraster"), (2, "#c9ccd0", "XIAO"),
-            (7, "#2a4fa8", "OLED"), (11, "#e0262f", "Lichtleiste"), (12, "#d9a441", "Antenne")]]]),
+            (7, "#2a4fa8", "OLED"), (9, "#e0262f", "Lichtleiste"), (12, "#d9a441", "Antenne")]]]),
     ("station.scad", "station-schnitt.png", 118, "Station: Schnitt durch den Drehgeber (X = 118)", [
         ('PART="tray"', "#2b2e33", "Wanne"), ('PART="hood_in_place"', "#4a4f57", "Haube"),
         ('PART="front_in_place"', "#1d2024", "Blende"),

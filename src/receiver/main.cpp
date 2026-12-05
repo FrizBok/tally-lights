@@ -5,14 +5,13 @@
 // number on the front ring (audience) and the back LED and display (camera
 // operator). Reports battery and signal to the bridge every 2 s.
 //
-// Number: 16-position rotary switch, position 0..F = number 1..16. Turning it
-// sets the number; a number given from the bridge stays until it is turned.
 // Button: short press cycles the front brightness; hold 1.5 s to choose the
-// number (short presses count up, hold again to save), e.g. without the dial.
+// number 1..16 (short presses count up, hold again to save). The number can
+// also be set from the bridge's web page.
 // Hold 5 s to pair with a station: the receiver searches all channels for a
 // station whose pairing window is open and joins the strongest one.
 // Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair |
-//   preview on|off | power battery|pack | packtime <minutes> | dial on|off | info |
+//   preview on|off | power battery|pack | packtime <minutes> | info |
 //   mode espnow|wifi | wifi ssid|pass|ip|power ... | wifi scan | hub <ip>|auto | restart
 //   (see wifi_settings.h; the hub's setup page sends the same lines)
 //
@@ -146,14 +145,6 @@ void showDisplay(std::uint32_t now) {
       break;
   }
   display.drawStr(64, 28, state);
-  if (d.dialDiffers && d.mode != tally::DisplayModel::Mode::SelectId) {
-    // Number came from the bridge; show what the switch would give.
-    display.setFont(u8g2_font_6x10_tf);
-    char sw[12];
-    std::snprintf(sw, sizeof sw, "auf %u", tally::cameraNumber(d.bank, d.dialNumber));
-    display.drawStr(64, 40, "Schalter");
-    display.drawStr(64, 51, sw);
-  }
 
   // Bottom line: battery and signal.
   display.setFont(u8g2_font_6x10_tf);
@@ -188,14 +179,6 @@ std::uint16_t readMillivolts(int pin, float divider) {
   std::uint32_t sum = 0;
   for (int i = 0; i < 16; ++i) sum += analogReadMilliVolts(pin);
   return static_cast<std::uint16_t>(sum / 16 * divider);
-}
-
-std::uint8_t readDial() {
-  std::uint8_t code = 0;
-  for (int i = 0; i < 4; ++i) {
-    if (digitalRead(pins::kDialBits[i]) == LOW) code |= static_cast<std::uint8_t>(1u << i);
-  }
-  return code;
 }
 
 bool packMode() { return stored.settings.powerMode == tally::PowerMode::UsbPack; }
@@ -305,16 +288,6 @@ void handleConsole(const std::string& line) {
     } else {
       Serial.println("power: battery");
     }
-    if (controller->settings().dialEnabled) {
-      const std::uint8_t pos = controller->dialPosition();
-      if (pos <= 15) {
-        Serial.printf("dial: position %X = number %u\n", pos, pos + 1);
-      } else {
-        Serial.println("dial: reading");
-      }
-    } else {
-      Serial.println("dial: off");
-    }
     Serial.printf("frames %lu, lost %lu, queue drops %lu\n",
                   static_cast<unsigned long>(controller->link().receivedFrames()),
                   static_cast<unsigned long>(controller->link().lostFrames()),
@@ -344,14 +317,10 @@ void handleConsole(const std::string& line) {
     s.powerMode = std::string(arg) == "pack" ? tally::PowerMode::UsbPack : tally::PowerMode::Battery;
   } else if (cmd == "packtime" && std::sscanf(arg, "%u", &value) == 1 && value >= 30 && value <= 2400) {
     s.packMinutes = static_cast<std::uint16_t>(value);
-  } else if (cmd == "dial" && (std::string(arg) == "on" || std::string(arg) == "off")) {
-    s.dialEnabled = std::string(arg) == "on";
-    // Turning it on takes the switch position on the next read.
-    s.dialPosition = tally::ReceiverSettings::kNoDialPosition;
   } else {
     Serial.println(
         "commands: info | pair | unpair | id <0-16> | network <1-65535> | key <32 hex> |\n"
-        "  preview on|off | power battery|pack | packtime <30-2400 minutes> | dial on|off |\n"
+        "  preview on|off | power battery|pack | packtime <30-2400 minutes> |\n"
         "  mode espnow|wifi | wifi ssid <name> | wifi pass <password> | wifi scan |\n"
         "  wifi ip dhcp | wifi ip <address> <mask> <gateway> | wifi power adaptive|full|save |\n"
         "  hub <address> [port] | hub auto | restart");
@@ -385,7 +354,6 @@ void pollConsole() {
 void setup() {
   Serial.begin(115200);
   pinMode(pins::kButton, INPUT_PULLUP);
-  for (int pin : pins::kDialBits) pinMode(pin, INPUT_PULLUP);
   analogSetPinAttenuation(pins::kBatteryAdc, ADC_11db);
   analogSetPinAttenuation(pins::kUsbSenseAdc, ADC_11db);
   stored = receiver_settings::load();
@@ -443,7 +411,6 @@ void loopWifi(std::uint32_t now) {
   controller->takePairedChannel();  // no radio channel to follow in Wi-Fi mode
 
   controller->onButton(digitalRead(pins::kButton) == LOW, now);
-  controller->onDial(readDial(), now);
   if (controller->takeSettingsChanged()) saveSettings();
 
   readBattery(now);
@@ -526,7 +493,6 @@ void loop() {
   }
 
   controller->onButton(digitalRead(pins::kButton) == LOW, now);
-  controller->onDial(readDial(), now);
   if (controller->takeSettingsChanged()) saveSettings();
 
   readBattery(now);
