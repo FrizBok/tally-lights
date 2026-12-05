@@ -206,16 +206,5 @@ das ist vernachlässigbar.
 
 ## Variante B (AA-Pack)
 
-Gleicher Aufbau, aber 72 × 36 × 34 mm:
-
-- Statt Akku liegen zwei Superkondensatoren 10 F / 3 V (Ø 10 × 30 mm)
-  vorne unten unter der Lichtkammer.
-- Die Platine ist 71 × 23 mm und steckt hinter den Kondensatoren in den
-  Nuten. Vorne XIAO, Pufferschaltung (siehe
-  [receiver-usb.md](receiver-usb.md)) und rechts eine kleine
-  USB-C-Buchsenplatine für das Pack; hinten der Drehschalter.
-- LTC3225 und LM66100 gibt es nur als kleine SMD-Bauteile: auf
-  Adapterplatinen (DFN bzw. SOT-23/SC70 auf 2,54 mm) löten und dann auf das
-  Lochraster stecken. Für die 3,3 V geht auch ein fertiges TPS63802-Modul.
-- Kein Ein/Aus-Schalter am Empfänger, der sitzt am Pack.
-- Konsole: `power pack`.
+Eigene Anleitung mit Lochraster, Pufferschaltung und Pack:
+[bauanleitung-empfaenger-b.md](bauanleitung-empfaenger-b.md).

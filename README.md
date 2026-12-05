@@ -104,6 +104,7 @@ Siehe [Simulatoren](docs/simulators.md).
 - [Station bauen: Lochraster, Verdrahtung, Einbau](docs/station-bau.md)
 - [Empfänger: Verdrahtung und Bedienung](docs/receiver.md)
 - [Bauanleitung Empfänger: Lochraster, Verdrahtung, Einbau](docs/bauanleitung-empfaenger.md)
+- [Bauanleitung Empfänger B und AA-Pack](docs/bauanleitung-empfaenger-b.md)
 - [Empfänger Variante B: USB-C mit AA-Wechselpack](docs/receiver-usb.md)
 - [Simulatoren](docs/simulators.md)
 - [Prüfliste für den ersten Hardwaretest](docs/hardware-checklist.md)
