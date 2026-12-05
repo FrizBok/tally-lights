@@ -26,7 +26,7 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 
 | Teil | Menge | Hinweis |
 | --- | --- | --- |
-| Lochraster 2,54 mm, 1,6 mm dick | 75 × 30 mm | 29 × 11 Löcher, rundum ein halbes Raster Rand |
+| Lochraster 2,54 mm, 1,6 mm dick, doppelseitig | 75 × 30 mm | aus einer 8 × 12 cm Platte zuschneiden: 29 × 11 Löcher, rundum ein halbes Raster Rand |
 | Seeed XIAO ESP32-S3 mit FPC-Antenne | 1 | |
 | Stiftleiste 2,54 mm | 2 × 7 | für den XIAO |
 | Ladeplatine USB-C TP4056 mit Schutz, 28 × 17 mm (ARCELI) | 1 | lädt mit 1 A, gibt nur die Akkuspannung aus (3,0–4,2 V) |
@@ -47,6 +47,29 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
 | Gewindeeinsätze M2,5 + Schrauben | 4 | Deckel |
 | Schaumklebeband 1 mm, Schrumpfschlauch | | |
+
+## Lochrasterplatten kaufen
+
+Alle Platinen sind Lochraster 2,54 mm, 1,6 mm dick, doppelseitig mit
+durchkontaktierten Lötaugen (die üblichen grünen oder blauen FR4-Platten).
+
+| Platine | Zuschnitt | Löcher | aus Platte | Stück je Platte |
+| --- | --- | --- | --- | --- |
+| Empfänger A | 75 × 30 mm | 29 × 11 | 8 × 12 cm | 2 (75 mm entlang der 12-cm-Seite) |
+| Empfänger B | 70 × 23 mm | 24 × 9 | 3 × 7 cm (z. B. QUARKZMAN 70 × 30, 24 × 10) | 1 (eine Reihe abtrennen) |
+| Station, Bedienplatine | 61 × 30,5 mm | 24 × 12 | Rest einer 8 × 12 cm Platte | 1 im Reststück 45 × 80 mm |
+| Taster im Deckel (A und B) | ca. 10 × 10 mm | 4 × 4 | Reststücke | viele |
+
+**Für 8 Empfänger A und 1 Station:** 4 Platten 8 × 12 cm; die
+Stationsplatine passt in das Reststück einer davon. Mit einer fünften als
+Reserve für Fehlschnitte.
+**Für 8 Empfänger B:** 8 Platten 3 × 7 cm (eine 10er-Packung).
+Bei gemischter Ausstattung je Empfänger A eine halbe 8 × 12 cm Platte, je
+Empfänger B eine 3 × 7 cm Platte.
+
+Schneiden: mit Cutter entlang einer Lochreihe mehrmals ritzen und über
+eine Tischkante brechen, Kanten glatt feilen. Danach in den Nuten des
+Probedrucks testen.
 
 ## Kabelfarben
 

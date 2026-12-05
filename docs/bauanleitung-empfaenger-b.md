@@ -29,7 +29,7 @@ Von vorne nach hinten:
 
 | Teil | Menge | Hinweis |
 | --- | --- | --- |
-| Lochraster 2,54 mm, 1,6 mm | 70 × 23 mm | aus einer 3 × 7 cm Platte: 24 × 9 Löcher (eine Reihe abtrennen) |
+| Lochraster 2,54 mm, 1,6 mm, doppelseitig | 70 × 23 mm | 1 Platte 3 × 7 cm je Empfänger (z. B. QUARKZMAN 70 × 30 mm, 24 × 10 Löcher): eine Reihe abtrennen, bleiben 24 × 9. Übersicht: [Lochrasterplatten kaufen](bauanleitung-empfaenger.md#lochrasterplatten-kaufen) |
 | Seeed XIAO ESP32-S3 mit FPC-Antenne | 1 | Stiftleisten 2 × 7 |
 | Superkondensator 10 F / 3,0 V, Ø 10 × 30 | 2 | in Reihe, je 2,4 V |
 | LTC3225 (DFN-10, 3 × 3 mm) | 1 | Kondensator-Lader, auf Adapter DFN-10 → 2 × 5 Pins, 7,62 mm |
