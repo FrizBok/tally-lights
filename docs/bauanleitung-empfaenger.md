@@ -5,6 +5,8 @@ Display und Drehschalter hinten, alles auf einer Lochrasterplatine, die
 senkrecht in Führungsnuten im Gehäuse steckt. Die Unterschiede für
 Variante B (AA-Pack) stehen am Ende. Maße und Skizzen des Gehäuses:
 [Gehäuseentwurf](https://claude.ai/artifact/9MfLMRgp1LgNV6rhunUhZj).
+Druckdateien, Druckhinweise und Einsätze:
+[hardware/gehaeuse](../hardware/gehaeuse/README.md).
 
 Alle Maße sind aus Datenblättern geschätzt. Vor dem Bohren, Schneiden und
 Drucken die echten Teile nachmessen.
@@ -47,7 +49,7 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | Kondensator 100 nF | 1 | neben dem Elko |
 | Silikonlitze AWG 26–28 | Farben siehe unten | |
 | Gewindeeinsatz 1/4″-20, kurz (6,4 mm) | 1 | Boden |
-| Gewindeeinsätze M2,5 + Schrauben | 4 | Deckel |
+| Einschmelzmuttern M2 kurz (Ø 3,6 × 3) + Schrauben M2 × 6 Senkkopf | 4 | Deckel |
 | Schaumklebeband 1 mm, Schrumpfschlauch | | |
 
 ## Lochrasterplatten kaufen
@@ -168,7 +170,7 @@ das ist vernachlässigbar.
 
 ## Reihenfolge beim Löten
 
-1. Gehäuse als Probe drucken. Die ganze 3 × 7 cm Platte in die Nuten der
+1. Gehäuse als Probe drucken ([Druckdateien](../hardware/gehaeuse/README.md)). Die ganze 3 × 7 cm Platte in die Nuten der
    Innenleisten schieben: sie soll leicht gleiten (Nut 1,7 mm breit,
    1,7 mm tief). Notfalls die Kanten etwas anschleifen.
 2. Firmware einmal auf den XIAO flashen, solange er noch lose ist
@@ -214,7 +216,7 @@ das ist vernachlässigbar.
 
 ## Einbau
 
-1. **Zuerst alle Gewindeeinsätze einschmelzen** (1/4″ von unten, 4 × M2,5
+1. **Zuerst alle Gewindeeinsätze einschmelzen** (1/4″ von unten, 4 × M2
    für den Deckel). Nie mit Akku im Gehäuse.
 2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
 3. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
