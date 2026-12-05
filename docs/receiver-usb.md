@@ -3,7 +3,7 @@
 Variante B hat keinen eingebauten Akku. Sie wird über USB-C aus einem
 selbst gebauten 2 × AA-Pack versorgt. Ein Superkondensator überbrückt den
 Packwechsel, das Tally leuchtet dabei weiter. ESP32, LEDs, Display und
-Taster sind dieselben wie bei Variante A ([receiver.md](receiver.md)), und
+Taster sowie der Drehschalter für die Nummer sind dieselben wie bei Variante A ([receiver.md](receiver.md)), und
 auch die Firmware ist dieselbe. Umgeschaltet wird in der Empfänger-Konsole:
 
 ```

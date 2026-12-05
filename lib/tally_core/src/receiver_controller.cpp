@@ -3,6 +3,7 @@
 namespace tally {
 
 constexpr std::uint8_t ReceiverController::kBrightnessLevels[3];
+constexpr std::uint8_t ReceiverSettings::kNoDialPosition;
 
 std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv) {
   struct Point {
@@ -81,6 +82,23 @@ void ReceiverController::onButton(bool pressed, std::uint32_t nowMs) {
     if (!longFired_ && nowMs - pressStartMs_ <= kShortPressMaxMs) onShortPress(nowMs);
   }
   if (selecting_ && nowMs - lastInteractionMs_ > kSelectTimeoutMs) selecting_ = false;
+}
+
+void ReceiverController::onDial(std::uint8_t position, std::uint32_t nowMs) {
+  if (!settings_.dialEnabled || position > 15) return;
+  if (position != dialRaw_) {
+    dialRaw_ = position;
+    dialSinceMs_ = nowMs;
+    return;
+  }
+  if (position == dialStable_ || nowMs - dialSinceMs_ < kDialSettleMs) return;
+  dialStable_ = position;
+  if (settings_.dialPosition == position) return;  // not turned since last applied
+  settings_.dialPosition = position;
+  settings_.id = static_cast<ReceiverId>(position + 1);
+  selecting_ = false;
+  settingsChanged_ = true;
+  nextStatusMs_ = nowMs;  // tell the bridge right away
 }
 
 void ReceiverController::onShortPress(std::uint32_t nowMs) {
@@ -164,6 +182,10 @@ DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
   d.rssi = rssi_;
   d.brightness = settings_.brightness;
   d.powerMode = settings_.powerMode;
+  if (settings_.dialEnabled && dialStable_ <= 15) {
+    d.dialNumber = static_cast<ReceiverId>(dialStable_ + 1);
+    d.dialDiffers = !selecting_ && settings_.id != d.dialNumber;
+  }
   if (usingPack()) {
     d.onBuffer = pack_.onBuffer();
     d.ledsOff = !pack_.ledsAllowed();

@@ -239,6 +239,88 @@ static void test_channel_scanner_hops_and_locks() {
   TEST_ASSERT_EQUAL(2, sc.channel());
 }
 
+// Feeds the same switch code for `ms` milliseconds in 10 ms loop steps.
+static std::uint32_t holdDial(ReceiverController& rc, std::uint8_t pos, std::uint32_t from,
+                              std::uint32_t ms) {
+  for (std::uint32_t t = from; t <= from + ms; t += 10) rc.onDial(pos, t);
+  return from + ms + 10;
+}
+
+static void test_dial_sets_number_after_settling() {
+  ReceiverSettings s = settingsWithId(kUnassignedReceiver);
+  ReceiverController rc(s, kMac);
+  std::uint32_t t = holdDial(rc, 4, 0, 200);
+  TEST_ASSERT_EQUAL(kUnassignedReceiver, rc.settings().id);  // not settled yet
+  t = holdDial(rc, 4, t, 200);
+  TEST_ASSERT_EQUAL(5, rc.settings().id);  // position 4 = number 5
+  TEST_ASSERT_EQUAL(4, rc.settings().dialPosition);
+  TEST_ASSERT_TRUE(rc.takeSettingsChanged());
+  TEST_ASSERT_FALSE(rc.display(t).dialDiffers);
+}
+
+static void test_dial_ignores_codes_while_turning() {
+  ReceiverController rc(settingsWithId(1), kMac);
+  std::uint32_t t = holdDial(rc, 0, 0, 400);
+  // Turning from 0 to 7 passes other codes for a few ms each.
+  for (std::uint8_t code : {1, 3, 2, 6}) t = holdDial(rc, code, t, 40);
+  TEST_ASSERT_EQUAL(1, rc.settings().id);
+  holdDial(rc, 7, t, 400);
+  TEST_ASSERT_EQUAL(8, rc.settings().id);
+}
+
+static void test_dial_position_16_and_invalid_codes() {
+  ReceiverController rc(settingsWithId(1), kMac);
+  holdDial(rc, 15, 0, 400);
+  TEST_ASSERT_EQUAL(16, rc.settings().id);
+  holdDial(rc, 16, 500, 400);  // not a switch position
+  TEST_ASSERT_EQUAL(16, rc.settings().id);
+}
+
+static void test_dial_keeps_bridge_number_until_turned() {
+  ReceiverController rc(settingsWithId(1), kMac);
+  std::uint32_t t = holdDial(rc, 2, 0, 400);
+  TEST_ASSERT_EQUAL(3, rc.settings().id);
+  rc.takeSettingsChanged();
+
+  // Bridge renumbers this receiver to 12 (spare swapped in during a show).
+  std::uint8_t buf[kMaxFrameSize];
+  std::size_t n = commandFrame(buf, kMac, CommandType::SetReceiverId, 12);
+  rc.onRadioFrame(buf, n, -60, t);
+  t = holdDial(rc, 2, t, 1000);
+  TEST_ASSERT_EQUAL(12, rc.settings().id);
+  TEST_ASSERT_TRUE(rc.display(t).dialDiffers);
+  TEST_ASSERT_EQUAL(3, rc.display(t).dialNumber);
+
+  // Power cycle with the switch untouched: number stays 12.
+  rc.takeSettingsChanged();
+  ReceiverController again(rc.settings(), kMac);
+  t = holdDial(again, 2, 0, 1000);
+  TEST_ASSERT_EQUAL(12, again.settings().id);
+  TEST_ASSERT_FALSE(again.takeSettingsChanged());
+
+  // Turning the switch takes over again.
+  holdDial(again, 5, t, 400);
+  TEST_ASSERT_EQUAL(6, again.settings().id);
+}
+
+static void test_dial_turned_while_off_applies_at_start() {
+  ReceiverSettings s = settingsWithId(3);
+  s.dialPosition = 2;
+  ReceiverController rc(s, kMac);
+  holdDial(rc, 9, 0, 400);
+  TEST_ASSERT_EQUAL(10, rc.settings().id);
+}
+
+static void test_dial_off_is_ignored() {
+  ReceiverSettings s = settingsWithId(7);
+  s.dialEnabled = false;
+  ReceiverController rc(s, kMac);
+  std::uint32_t t = holdDial(rc, 0, 0, 1000);
+  TEST_ASSERT_EQUAL(7, rc.settings().id);
+  TEST_ASSERT_FALSE(rc.display(t).dialDiffers);
+  TEST_ASSERT_EQUAL(ReceiverSettings::kNoDialPosition, rc.dialPosition());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_battery_curve);
@@ -252,6 +334,12 @@ int main() {
   RUN_TEST(test_long_press_selects_id);
   RUN_TEST(test_select_id_times_out_without_saving);
   RUN_TEST(test_status_frames);
+  RUN_TEST(test_dial_sets_number_after_settling);
+  RUN_TEST(test_dial_ignores_codes_while_turning);
+  RUN_TEST(test_dial_position_16_and_invalid_codes);
+  RUN_TEST(test_dial_keeps_bridge_number_until_turned);
+  RUN_TEST(test_dial_turned_while_off_applies_at_start);
+  RUN_TEST(test_dial_off_is_ignored);
   RUN_TEST(test_registry);
   RUN_TEST(test_channel_scanner_stays_while_frames_arrive);
   RUN_TEST(test_channel_scanner_hops_and_locks);
