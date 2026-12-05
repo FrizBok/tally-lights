@@ -76,6 +76,12 @@ struct TallyFrame {
   std::uint8_t bank = 1;
   // Index 0 is receiver id 1.
   std::array<TallyState, kMaxReceivers> states{};
+  // Optional (firmware 0.12): low 16 bits of the sender's millisecond clock.
+  // The receiver echoes it in its status frame, so the sender can measure
+  // how long a tally frame takes to arrive (round trip). Receivers before
+  // 0.12 ignore the two extra bytes.
+  bool hasStamp = false;
+  std::uint16_t stamp = 0;
 
   static constexpr std::uint8_t kFlagSourceConnected = 0x01;
 
@@ -90,6 +96,7 @@ struct TallyFrame {
 
 constexpr std::size_t kTallyPayloadSize = 2 + kTallyBytes;
 constexpr std::size_t kTallyFrameSize = kHeaderSize + kTallyPayloadSize + kTrailerSize;
+constexpr std::size_t kTallyStampSize = 2;
 
 // --- Status frame ----------------------------------------------------------
 
@@ -102,6 +109,14 @@ struct StatusFrame {
   std::uint8_t flags = 0;
   std::uint16_t firmwareVersion = 0;
   std::uint8_t brightness = 0;      // 0..255 front LED brightness
+  // Optional extension (firmware 0.12), sent by every 0.12 receiver:
+  // its own MAC (UDP does not tell the hub who sent a frame) and the echo of
+  // the last tally stamp with the time it was held before this report.
+  bool hasExtension = false;
+  std::array<std::uint8_t, 6> mac{};
+  bool hasEcho = false;               // false: no stamped frame received yet
+  std::uint16_t echoStamp = 0;
+  std::uint16_t echoAgeMs = 0;
 
   static constexpr std::uint8_t kFlagUsbPower = 0x01;
   static constexpr std::uint8_t kFlagCharging = 0x02;
@@ -110,10 +125,13 @@ struct StatusFrame {
   // batteryMillivolts the supercap voltage.
   static constexpr std::uint8_t kFlagUsbPack = 0x08;
   static constexpr std::uint8_t kFlagOnBuffer = 0x10;  // pack pulled, on supercap
+  static constexpr std::uint8_t kFlagWifi = 0x20;      // connected over Wi-Fi (PC hub)
+  static constexpr std::uint8_t kFlagEcho = 0x40;      // echo fields are valid
 };
 
 constexpr std::size_t kStatusPayloadSize = 9;
 constexpr std::size_t kStatusFrameSize = kHeaderSize + kStatusPayloadSize + kTrailerSize;
+constexpr std::size_t kStatusExtensionSize = 10;  // mac 6, echo stamp 2, echo age 2
 
 // --- Command frame ---------------------------------------------------------
 

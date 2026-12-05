@@ -16,6 +16,7 @@ std::string statusJson(const BridgeStatus& s, const BridgeConfig& config) {
   JsonDocument doc;
   doc["firmware"] = s.firmware;
   doc["ethernet"] = s.ethernet;
+  doc["kind"] = s.hub ? "hub" : "station";
   doc["uptime"] = s.uptimeMs / 1000;
   JsonObject source = doc["source"].to<JsonObject>();
   source["type"] = toString(config.source.type);
@@ -26,6 +27,7 @@ std::string statusJson(const BridgeStatus& s, const BridgeConfig& config) {
   radio["channel"] = config.channel;
   radio["network"] = config.networkId;
   radio["name"] = config.name;
+  radio["link"] = s.hub ? "wifi" : "espnow";
   radio["pairing"] = s.pairingSeconds;
   JsonObject bank = doc["bank"].to<JsonObject>();
   bank["bank"] = s.bank;
@@ -67,6 +69,8 @@ std::string statusJson(const BridgeStatus& s, const BridgeConfig& config) {
       o["brightness"] = r.brightness;
       o["firmware"] = std::to_string(r.firmwareVersion >> 8) + "." + std::to_string(r.firmwareVersion & 0xFF);
       o["seenAgo"] = (s.uptimeMs - r.lastSeenMs) / 1000;
+      o["link"] = (r.flags & StatusFrame::kFlagWifi) ? "wifi" : "espnow";
+      if (r.latencyMs != ReceiverInfo::kUnknownLatency) o["latencyMs"] = r.latencyMs;
     }
   }
   std::string out;

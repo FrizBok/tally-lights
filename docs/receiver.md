@@ -102,6 +102,67 @@ packtime 300      Variante B: erwartete Pack-Laufzeit in Minuten
 dial on|off       Drehschalter benutzen (Standard on); `on` übernimmt sofort die Stellung
 ```
 
+Für den WLAN-Modus (siehe unten):
+
+```
+mode espnow|wifi  Betriebsart; ein Wechsel startet den Empfänger neu
+wifi ssid <Name>  WLAN-Name (Leerzeichen erlaubt)
+wifi pass <Text>  WLAN-Passwort, 8–63 Zeichen; `-` = offenes Netz. Wird nie angezeigt
+wifi ip dhcp      Adresse per DHCP (Standard)
+wifi ip 10.77.0.21 255.255.255.0 10.77.0.1   feste Adresse, Maske, Gateway
+wifi power adaptive|full|save   Stromsparen (Standard adaptive)
+wifi scan         WLANs in Reichweite auflisten
+hub 10.77.0.1     Adresse des PC-Hubs (optional, sonst sucht der Empfänger ihn)
+hub auto          Hub-Adresse vergessen
+restart           neu starten (im WLAN-Modus gelten geänderte WLAN-Einstellungen erst danach)
+```
+
+## WLAN-Modus (PC als Hub)
+
+Statt über ESP-NOW von einer Station kann ein Empfänger sein Tally über ein
+normales WLAN vom PC-Hub bekommen (Windows-Programm, eigener PR). Gedacht ist
+ein eigenes WLAN bzw. VLAN nur für Tallys und PC: 2,4 GHz, 20 MHz, Kanal fest,
+DTIM 1. Der PC hängt per Kabel in diesem Netz und hat dort eine feste Adresse.
+
+Einrichten per USB (Ein/Aus auf Aus, USB-C des XIAO am Laptop), in der
+Einrichtungsseite des Hubs oder in jeder seriellen Konsole:
+
+```
+wifi ssid Tally
+wifi pass geheimes-passwort
+network 4711                        Netz-ID des Hubs
+key 0102030405060708090A0B0C0D0E0F10  Schlüssel des Hubs
+hub 10.77.0.1                       optional
+mode wifi                           speichert und startet neu
+```
+
+Zurück zur Station: `mode espnow` (Netz-ID und Schlüssel dann neu per
+Pairing). Pairing per Knopf (5 s halten) geht auch im WLAN-Modus, wenn im
+Hub das Pairing offen ist.
+
+Der Hub schickt jedem Empfänger sein Tally-Paket einzeln (UDP-Unicast,
+Port 7468), im selben Takt wie die Station. Der Empfänger antwortet mit
+seinem Status an den Hub; die Adresse des Hubs lernt er aus dem ersten
+gültig signierten Tally-Paket. Solange er den Hub nicht kennt oder 5 s nichts
+von ihm hört, schickt er seinen Status zusätzlich als Broadcast, damit ein
+neu gestarteter Hub ihn sofort wiederfindet. Eine feste Adresse am Empfänger
+ist nicht nötig.
+
+Anzeige: ohne WLAN-Verbindung „KEIN WLAN“, mit WLAN aber ohne Hub „KEIN HUB“;
+vorne bleibt es dann dunkel, hinten blinkt es blau wie bei Funkverlust.
+
+**Stromsparen** (`wifi power`):
+
+| Einstellung | Verhalten | Verzögerung | Laufzeit A (mittel) |
+| --- | --- | --- | --- |
+| `adaptive` | Funk ständig an, solange die eigene Kamera auf Preview oder Program ist, die Verbindung fehlt oder gekoppelt wird; sonst Modem-Sleep | aus → Program bis etwa 100 ms, sonst 3–10 ms | etwa 17 h |
+| `full` | Funk immer an | 3–10 ms | etwa 13 h |
+| `save` | immer Modem-Sleep | bis etwa 100 ms bei DTIM 1 | etwa 23 h |
+
+Laufzeiten gerechnet, nicht gemessen (Konzeptdokument WLAN-Modus). Die
+Weboberfläche zeigt pro Empfänger die gemessene Laufzeit eines Tally-Pakets
+hin und zurück.
+
 ## Von der Bridge aus
 
 In der Bridge-Konsole:

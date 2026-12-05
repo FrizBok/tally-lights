@@ -1,7 +1,8 @@
 # Funkprotokoll
 
 Bridge und Empfänger sprechen ein eigenes, kleines Protokoll. Es ist
-unabhängig vom Funkweg: heute ESP-NOW auf 2,4 GHz, später optional 868 MHz.
+unabhängig vom Funkweg: ESP-NOW auf 2,4 GHz (Station) oder UDP im WLAN
+(PC-Hub, Port 7468, ein Rahmen pro Datagramm), später optional 868 MHz.
 Die Implementierung steht in `lib/tally_core/src/radio_protocol.*`, das
 Byte-Layout ist durch Unit-Tests festgeschrieben.
 
@@ -31,16 +32,18 @@ Bank-Byte dazubekommen; Station und Empfänger brauchen beide Firmware 0.11.
 Ein Empfänger akzeptiert längere Nutzdaten als erwartet, damit spätere
 Versionen Felder anhängen können.
 
-## Tally (Bridge an alle, Broadcast)
+## Tally (Bridge an alle per Broadcast, Hub an jeden einzeln per Unicast)
 
 | Offset | Länge | Feld |
 | --- | --- | --- |
 | 0 | 1 | Flags; Bit 0: Bridge ist mit dem Mischer verbunden |
 | 1 | 1 | Bank der Station: 1 = Kameras 1–16, 2 = 17–32, 3 = 33–48 |
 | 2 | 4 | 2 Bit pro Empfänger-Platz 1–16: 0 aus, 1 Preview, 2 Program, 3 reserviert (wird als aus gewertet) |
+| 6 | 2 | optional (ab 0.12): Zeitstempel, untere 16 Bit der Millisekunden-Uhr des Senders |
 
 Platz 1 liegt in Bit 0–1 von Byte 2, Platz 4 in Bit 6–7, Platz 5 in Bit 0–1
-von Byte 3 usw. Gesamtgröße 21 Byte. Der Empfänger zeigt
+von Byte 3 usw. Gesamtgröße 21 Byte, mit Zeitstempel 23 Byte. Empfänger vor
+0.12 ignorieren den Zeitstempel. Der Empfänger zeigt
 (Bank − 1) × 16 + Platz als Kameranummer an.
 
 **Sende-Takt:** Der komplette Zustand geht alle 100 ms raus. Ändert sich etwas,
@@ -58,6 +61,14 @@ Paket ist damit spätestens nach 100 ms korrigiert.
 | 5 | 1 | Flags: Bit 0 USB-Strom, Bit 1 lädt, Bit 2 Verbindung war kürzlich weg |
 | 6 | 2 | Firmware-Version (Major << 8 \| Minor) |
 | 8 | 1 | Helligkeit der Front-LED 0–255 |
+| 9 | 6 | ab 0.12: MAC des Empfängers (UDP verrät dem Hub den Absender nicht) |
+| 15 | 2 | ab 0.12: Echo des letzten Zeitstempels (gültig, wenn Flag-Bit 6 gesetzt) |
+| 17 | 2 | ab 0.12: wie lange das Echo beim Empfänger lag, in ms |
+
+Weitere Flag-Bits: Bit 3 AA-Pack (Variante B), Bit 4 auf Puffer, Bit 5 über
+WLAN verbunden, Bit 6 Echo gültig. Der Sender rechnet die Laufzeit hin und
+zurück als (jetzt − Echo − Liegezeit), jeweils in 16 Bit, und zeigt sie in
+der Weboberfläche.
 
 ## Befehl (Bridge an einen Empfänger)
 

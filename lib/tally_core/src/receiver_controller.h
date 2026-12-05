@@ -15,6 +15,10 @@
 
 namespace tally {
 
+// How the receiver gets its tally: from a station over ESP-NOW, or from the
+// PC hub over a normal Wi-Fi network (UDP). Same frames either way.
+enum class LinkMode : std::uint8_t { EspNow = 0, Wifi = 1 };
+
 struct ReceiverSettings {
   ReceiverId id = kUnassignedReceiver;
   std::uint8_t brightness = 96;  // front LED, 0..255
@@ -27,6 +31,7 @@ struct ReceiverSettings {
   // 16-position hex rotary switch for the number (position 0..15 = number 1..16).
   bool dialEnabled = true;
   std::uint8_t dialPosition = kNoDialPosition;  // last position applied to `id`
+  LinkMode link = LinkMode::EspNow;
   static constexpr std::uint8_t kNoDialPosition = 0xFF;
 };
 
@@ -104,6 +109,11 @@ class ReceiverController {
   }
   bool paired() const { return settings_.networkId != kPairingNetwork; }
 
+  // Wi-Fi power saving: true while a delay would matter (own camera on
+  // Preview or Program, link lost, pairing, identify, number selection).
+  // Otherwise the radio may sleep between beacons (up to ~100 ms late).
+  bool wantsFullRadio(std::uint32_t nowMs) const;
+
   void setBattery(std::uint16_t millivolts, bool usbPower);
   // Variant B: measured USB input and supercap voltage.
   void setPackPower(std::uint16_t usbMv, std::uint16_t capMv, std::uint32_t nowMs);
@@ -168,6 +178,10 @@ class ReceiverController {
 
   PairingClient pairing_;
   std::uint8_t pairedChannel_ = 0;
+
+  bool haveEcho_ = false;
+  std::uint16_t echoStamp_ = 0;
+  std::uint32_t echoAtMs_ = 0;
 
   bool statusStarted_ = false;
   std::uint32_t nextStatusMs_ = 0;

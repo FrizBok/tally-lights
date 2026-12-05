@@ -23,6 +23,23 @@ jobs:
           pip install pytest websockets
           pytest -v tools/sim
 
+  hub-windows:
+    # Windows .exe of the PC hub, cross-built with MinGW (one static file).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - name: Build tally_hub.exe
+        run: |
+          cmake -B build-win -S . -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake -DTALLY_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-win --target tally_hub -j
+          x86_64-w64-mingw32-strip build-win/tally_hub.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tally_hub-windows
+          path: build-win/tally_hub.exe
+
   firmware:
     runs-on: ubuntu-latest
     strategy:

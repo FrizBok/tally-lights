@@ -285,6 +285,62 @@ static void test_key_hex() {
   TEST_ASSERT_FALSE(isZeroKey(kKey));
 }
 
+static void test_tally_stamp_roundtrip_and_old_layout() {
+  TallyFrame f;
+  f.header.networkId = 9;
+  f.setState(3, TallyState::Program);
+  std::uint8_t buf[kMaxFrameSize];
+  // Without a stamp the frame stays byte for byte as in protocol 3.
+  TEST_ASSERT_EQUAL(kTallyFrameSize, encode(f, buf, sizeof buf, kKey));
+  f.hasStamp = true;
+  f.stamp = 0xA1B2;
+  const std::size_t n = encode(f, buf, sizeof buf, kKey);
+  TEST_ASSERT_EQUAL(kTallyFrameSize + kTallyStampSize, n);
+  TEST_ASSERT_EQUAL(kTallyPayloadSize + 2, buf[8]);
+  TallyFrame d;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, 9, d, kKey));
+  TEST_ASSERT_TRUE(d.hasStamp);
+  TEST_ASSERT_EQUAL_HEX16(0xA1B2, d.stamp);
+  TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Program), static_cast<int>(d.stateFor(3)));
+  TEST_ASSERT_EQUAL(0, encode(f, buf, kTallyFrameSize, kKey));  // too small for the stamp
+
+  f.hasStamp = false;
+  const std::size_t m = encode(f, buf, sizeof buf, kKey);
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, m, 9, d, kKey));
+  TEST_ASSERT_FALSE(d.hasStamp);
+}
+
+static void test_status_extension_roundtrip() {
+  StatusFrame s;
+  s.header.networkId = 9;
+  s.receiverId = 5;
+  s.flags = StatusFrame::kFlagWifi;
+  std::uint8_t buf[kMaxFrameSize];
+  TEST_ASSERT_EQUAL(kStatusFrameSize, encode(s, buf, sizeof buf, kKey));  // 0.11 layout
+  StatusFrame d;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, kStatusFrameSize, 9, d, kKey));
+  TEST_ASSERT_FALSE(d.hasExtension);
+
+  s.hasExtension = true;
+  s.mac = {1, 2, 3, 4, 5, 6};
+  const std::size_t n1 = encode(s, buf, sizeof buf, kKey);
+  TEST_ASSERT_EQUAL(kStatusFrameSize + kStatusExtensionSize, n1);
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n1, 9, d, kKey));
+  TEST_ASSERT_TRUE(d.hasExtension);
+  TEST_ASSERT_FALSE(d.hasEcho);
+  TEST_ASSERT_TRUE(d.mac == s.mac);
+  TEST_ASSERT_TRUE(d.flags & StatusFrame::kFlagWifi);
+
+  s.hasEcho = true;
+  s.echoStamp = 0x1234;
+  s.echoAgeMs = 87;
+  const std::size_t n2 = encode(s, buf, sizeof buf, kKey);
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n2, 9, d, kKey));
+  TEST_ASSERT_TRUE(d.hasEcho);
+  TEST_ASSERT_EQUAL_HEX16(0x1234, d.echoStamp);
+  TEST_ASSERT_EQUAL(87, d.echoAgeMs);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_crc16_known_vector);
@@ -304,5 +360,7 @@ int main() {
   RUN_TEST(test_pair_offer_name_is_sanitized);
   RUN_TEST(test_pair_request_and_accept_roundtrip);
   RUN_TEST(test_key_hex);
+  RUN_TEST(test_tally_stamp_roundtrip_and_old_layout);
+  RUN_TEST(test_status_extension_roundtrip);
   return UNITY_END();
 }

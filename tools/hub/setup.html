@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tally einrichten</title>
+<style>
+  :root { --bg:#111418; --panel:#1b2027; --line:#2c333d; --text:#e8ebef; --muted:#8b95a3;
+          --pgm:#e5322d; --pvw:#1fb35a; --warn:#f0a020; --accent:#4c8dff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display:flex; gap:16px; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; }
+  header a { color:var(--muted); font-size:13px; }
+  main { padding:16px 20px 40px; max-width:900px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:24px 0 10px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:10px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  input, select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px;
+                  padding:6px 8px; font:inherit; }
+  input.mid { width:160px; } input.wide { width:260px; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:7px 14px;
+           font:inherit; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  button:disabled { opacity:.4; cursor:default; }
+  .hint { color:var(--muted); font-size:13px; margin:6px 0 0; }
+  .ok { color:var(--pvw); } .bad { color:var(--pgm); } .warn { color:var(--warn); }
+  #log { background:#0b0d10; border:1px solid var(--line); border-radius:8px; padding:10px; height:220px;
+         overflow:auto; font:12px/1.4 ui-monospace, Consolas, monospace; white-space:pre-wrap; margin:0; }
+  #state { font-size:15px; margin:0 0 10px; min-height:21px; }
+  .static { display:none; } .static.on { display:flex; }
+</style>
+</head>
+<body>
+<header><h1>Tally einrichten (USB)</h1><a href="/">zurück zur Übersicht</a></header>
+<main>
+  <p id="noSerial" class="bad" hidden>Dieser Browser kann nicht mit USB-Geräten sprechen. Bitte Chrome oder Edge
+    verwenden und die Seite über <b>http://localhost</b> öffnen.</p>
+  <p class="hint">Am Tally den Ein/Aus-Schalter auf Aus, dann das USB-C des XIAO (linke Seite) mit diesem PC verbinden.</p>
+
+  <h2>1. Tally verbinden</h2>
+  <div class="card">
+    <div class="row">
+      <button id="connect" type="button">Tally verbinden …</button>
+      <button id="disconnect" type="button" class="ghost" disabled>Trennen</button>
+    </div>
+    <p id="state" class="hint">Nicht verbunden.</p>
+  </div>
+
+  <h2>2. WLAN und Hub</h2>
+  <div class="card">
+    <div class="row">
+      <label>WLAN-Name (SSID)<input id="ssid" class="wide" list="ssids" maxlength="32"></label>
+      <datalist id="ssids"></datalist>
+      <button id="scan" type="button" class="ghost" disabled>WLANs suchen</button>
+    </div>
+    <div class="row">
+      <label>Passwort<input id="pass" class="wide" type="password" autocomplete="off"
+             placeholder="leer lassen = unverändert"></label>
+    </div>
+    <div class="row">
+      <label>Adresse<select id="ipMode"><option value="dhcp">automatisch (DHCP)</option>
+        <option value="static">fest</option></select></label>
+    </div>
+    <div id="staticRow" class="row static">
+      <label>IP-Adresse<input id="ip" class="mid" placeholder="10.77.0.21"></label>
+      <label>Maske<input id="mask" class="mid" value="255.255.255.0"></label>
+      <label>Gateway<input id="gw" class="mid" placeholder="10.77.0.1"></label>
+    </div>
+    <div class="row">
+      <label>Hub-Adresse (dieser PC im Tally-Netz)<input id="hub" class="mid" placeholder="automatisch"></label>
+      <label>Stromsparen<select id="power">
+        <option value="adaptive">adaptiv (empfohlen)</option>
+        <option value="full">aus, Funk immer an</option>
+        <option value="save">immer sparen (bis 100 ms später)</option></select></label>
+    </div>
+    <p class="hint">Netz-ID und Schlüssel dieses Hubs werden automatisch übertragen. Danach startet der Tally neu
+      und meldet sich beim Hub.</p>
+    <div class="row" style="margin-top:12px">
+      <button id="apply" type="button" disabled>Auf WLAN umstellen und übernehmen</button>
+      <button id="espnow" type="button" class="ghost" disabled>Zurück auf ESP-NOW (Station)</button>
+    </div>
+  </div>
+
+  <h2>Konsole</h2>
+  <pre id="log"></pre>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let port = null, writer = null, reader = null, hubInfo = {}, mac = '', waitTimer = null;
+const log = text => { const l = $('log'); l.textContent += text; l.scrollTop = l.scrollHeight; };
+const state = (text, cls) => { $('state').textContent = text; $('state').className = cls || 'hint'; };
+const busy = on => ['scan', 'apply', 'espnow'].forEach(id => $(id).disabled = on || !port);
+
+async function loadHub() {
+  try {
+    hubInfo = await (await fetch('/api/setup')).json();
+    if (hubInfo.ssid && !$('ssid').value) $('ssid').value = hubInfo.ssid;
+    if (hubInfo.hub && !$('hub').value) $('hub').value = hubInfo.hub;
+  } catch (e) { state('Hub nicht erreichbar.', 'bad'); }
+}
+
+async function send(line) {
+  log('> ' + (line.startsWith('wifi pass ') ? 'wifi pass ********' : line) + '\n');
+  await writer.write(new TextEncoder().encode(line + '\n'));
+  await new Promise(r => setTimeout(r, 250));
+}
+
+async function readLoop() {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (port && port.readable) {
+      reader = port.readable.getReader();
+      for (;;) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value);
+        let i;
+        while ((i = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, i).replace(/\r$/, '');
+          buffer = buffer.slice(i + 1);
+          onLine(line);
+        }
+      }
+      reader.releaseLock();
+    }
+  } catch (e) {
+    // Unplugged or restarted: the USB port disappears.
+  }
+  closed();
+}
+
+function onLine(line) {
+  log(line + '\n');
+  let m = line.match(/mac ([0-9A-F:]{17})/);
+  if (m) { mac = m[1]; state('Verbunden mit Tally ' + mac, 'ok'); }
+  m = line.match(/^wifi scan: "(.*)" channel/);
+  if (m) {
+    const o = document.createElement('option');
+    o.value = m[1];
+    $('ssids').appendChild(o);
+  }
+}
+
+function closed() {
+  port = null;
+  writer = null;
+  $('connect').disabled = false;
+  $('disconnect').disabled = true;
+  busy(false);
+}
+
+$('connect').onclick = async () => {
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({baudRate: 115200});
+  } catch (e) { state('Kein Tally gewählt.', 'hint'); port = null; return; }
+  writer = port.writable.getWriter();
+  $('connect').disabled = true;
+  $('disconnect').disabled = false;
+  busy(false);
+  state('Verbunden, lese Tally …');
+  readLoop();
+  await send('info');
+};
+
+$('disconnect').onclick = async () => {
+  try { if (reader) await reader.cancel(); writer.releaseLock(); await port.close(); } catch (e) {}
+  closed();
+  state('Getrennt.');
+};
+
+$('scan').onclick = async () => { $('ssids').innerHTML = ''; await send('wifi scan'); };
+$('ipMode').onchange = () => $('staticRow').classList.toggle('on', $('ipMode').value === 'static');
+
+$('apply').onclick = async () => {
+  const ssid = $('ssid').value.trim();
+  if (!ssid) { state('Bitte den WLAN-Namen eintragen.', 'bad'); return; }
+  const pass = $('pass').value;
+  if (pass && (pass.length < 8 || pass.length > 63)) { state('Das Passwort hat 8 bis 63 Zeichen.', 'bad'); return; }
+  busy(true);
+  await send('wifi ssid ' + ssid);
+  if (pass) await send('wifi pass ' + pass);
+  if ($('ipMode').value === 'static') {
+    await send(`wifi ip ${$('ip').value.trim()} ${$('mask').value.trim()} ${$('gw').value.trim()}`);
+  } else {
+    await send('wifi ip dhcp');
+  }
+  await send($('hub').value.trim() ? 'hub ' + $('hub').value.trim() : 'hub auto');
+  await send('wifi power ' + $('power').value);
+  await send('network ' + hubInfo.network);
+  await send('key ' + hubInfo.key);
+  // Remember the network name for the next tally.
+  fetch('/api/hub', {method: 'POST', body: 'hub-ssid ' + ssid}).catch(() => {});
+  await send('mode wifi');  // restarts the tally if it was in ESP-NOW mode
+  try { await send('restart'); } catch (e) {}  // already in Wi-Fi mode: apply the new settings
+  state('Tally startet neu und meldet sich beim Hub …', 'warn');
+  waitForTally();
+};
+
+$('espnow').onclick = async () => {
+  busy(true);
+  await send('mode espnow');
+  state('Tally startet neu im ESP-NOW-Modus. Danach an der Station koppeln (Knopf 5 s halten).', 'ok');
+};
+
+function waitForTally() {
+  clearInterval(waitTimer);
+  const started = Date.now();
+  waitTimer = setInterval(async () => {
+    let s = null;
+    try { s = await (await fetch('/api/status')).json(); } catch (e) {}
+    const r = s && s.receivers.find(x => x.mac === mac && x.online);
+    if (r) {
+      clearInterval(waitTimer);
+      const lat = r.latencyMs !== undefined ? `, Laufzeit ${r.latencyMs} ms` : '';
+      state(`Tally ${mac} ist online über WLAN (${r.rssiRx} dBm${lat}). Fertig, USB kann ab.`, 'ok');
+    } else if (Date.now() - started > 30000) {
+      clearInterval(waitTimer);
+      state('Der Tally hat sich nach 30 s nicht gemeldet. Neu verbinden und in der Konsole „info“ prüfen ' +
+            '(WLAN-Name, Passwort, Netz).', 'bad');
+    }
+  }, 1000);
+}
+
+if (!('serial' in navigator)) $('noSerial').hidden = false;
+loadHub();
+</script>
+</body>
+</html>

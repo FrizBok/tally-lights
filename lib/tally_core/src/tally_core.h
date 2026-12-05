@@ -22,3 +22,5 @@
 #include "station_ui.h"
 #include "quadrature.h"
 #include "station_group.h"
+#include "wifi_settings.h"
+#include "hub_core.h"

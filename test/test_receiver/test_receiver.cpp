@@ -198,6 +198,67 @@ static void test_status_frames() {
   TEST_ASSERT_EQUAL_HEX16(kFirmwareVersion, s.firmwareVersion);
 }
 
+static void test_status_echoes_stamp_and_reports_wifi() {
+  ReceiverSettings settings = settingsWithId(2);
+  settings.link = LinkMode::Wifi;
+  ReceiverController rc(settings, kMac);
+  std::uint8_t buf[kMaxFrameSize];
+  TallyFrame f;
+  f.header.networkId = 7;
+  f.header.sequence = 1;
+  f.flags = TallyFrame::kFlagSourceConnected;
+  f.hasStamp = true;
+  f.stamp = 4000;
+  const std::size_t fn = encode(f, buf, sizeof buf);
+  rc.onRadioFrame(buf, fn, -55, 100);
+  std::size_t n = 0;
+  std::uint32_t t = 100;
+  for (; t < 3000 && n == 0; ++t) n = rc.pollStatus(t, buf, sizeof buf);
+  StatusFrame s;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, 7, s));
+  TEST_ASSERT_TRUE(s.hasExtension);
+  TEST_ASSERT_TRUE(s.mac == kMac);
+  TEST_ASSERT_TRUE(s.flags & StatusFrame::kFlagWifi);
+  TEST_ASSERT_TRUE(s.hasEcho);
+  TEST_ASSERT_EQUAL(4000, s.echoStamp);
+  TEST_ASSERT_EQUAL(t - 1 - 100, s.echoAgeMs);
+
+  // The sender measures the round trip without the time the echo was held.
+  ReceiverRegistry reg;
+  reg.onStatus(kMac, s, -60, 4000 + 25 + s.echoAgeMs);
+  TEST_ASSERT_EQUAL(25, reg.find(kMac)->latencyMs);
+}
+
+static void test_espnow_status_has_no_wifi_flag_and_no_echo_without_stamp() {
+  ReceiverController rc(settingsWithId(2), kMac);
+  std::uint8_t buf[kMaxFrameSize];
+  rc.onRadioFrame(buf, tallyFrame(buf, 2, TallyState::Off, 1), -55, 100);
+  std::size_t n = 0;
+  for (std::uint32_t t = 100; t < 3000 && n == 0; ++t) n = rc.pollStatus(t, buf, sizeof buf);
+  StatusFrame s;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, 7, s));
+  TEST_ASSERT_FALSE(s.flags & StatusFrame::kFlagWifi);
+  TEST_ASSERT_FALSE(s.hasEcho);
+  ReceiverRegistry reg;
+  reg.onStatus(kMac, s, -60, 5000);
+  TEST_ASSERT_EQUAL(ReceiverInfo::kUnknownLatency, reg.find(kMac)->latencyMs);
+}
+
+static void test_full_radio_only_when_it_matters() {
+  ReceiverController rc(settingsWithId(2), kMac);
+  std::uint8_t buf[kMaxFrameSize];
+  TEST_ASSERT_TRUE(rc.wantsFullRadio(0));  // nothing heard yet: listen
+  rc.onRadioFrame(buf, tallyFrame(buf, 2, TallyState::Off, 1), -55, 100);
+  TEST_ASSERT_FALSE(rc.wantsFullRadio(150));  // idle camera may doze
+  rc.onRadioFrame(buf, tallyFrame(buf, 2, TallyState::Preview, 2), -55, 200);
+  TEST_ASSERT_TRUE(rc.wantsFullRadio(250));
+  rc.onRadioFrame(buf, tallyFrame(buf, 2, TallyState::Program, 3), -55, 300);
+  TEST_ASSERT_TRUE(rc.wantsFullRadio(350));
+  rc.onRadioFrame(buf, tallyFrame(buf, 3, TallyState::Program, 4), -55, 400);  // other camera
+  TEST_ASSERT_FALSE(rc.wantsFullRadio(450));
+  TEST_ASSERT_TRUE(rc.wantsFullRadio(400 + 2500));  // link lost: listen again
+}
+
 static void test_registry() {
   ReceiverRegistry reg;
   StatusFrame s;
@@ -341,6 +402,9 @@ int main() {
   RUN_TEST(test_dial_turned_while_off_applies_at_start);
   RUN_TEST(test_dial_off_is_ignored);
   RUN_TEST(test_registry);
+  RUN_TEST(test_status_echoes_stamp_and_reports_wifi);
+  RUN_TEST(test_espnow_status_has_no_wifi_flag_and_no_echo_without_stamp);
+  RUN_TEST(test_full_radio_only_when_it_matters);
   RUN_TEST(test_channel_scanner_stays_while_frames_arrive);
   RUN_TEST(test_channel_scanner_hops_and_locks);
   return UNITY_END();
