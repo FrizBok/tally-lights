@@ -22,7 +22,12 @@ static void test_mode_needs_a_network() {
   TEST_ASSERT_TRUE(res.restartNeeded);
   TEST_ASSERT_EQUAL(static_cast<int>(LinkMode::Wifi), static_cast<int>(r.link));
   TEST_ASSERT_FALSE(applyWifiCommand("mode wifi", w, r).restartNeeded);  // already
+  // In Wi-Fi mode a network change waits for a restart, so lines can follow.
+  WifiCommandResult ssid = applyWifiCommand("wifi ssid Anderes", w, r);
+  TEST_ASSERT_FALSE(ssid.restartNeeded);
+  TEST_ASSERT_TRUE(ssid.applyOnRestart);
   TEST_ASSERT_TRUE(applyWifiCommand("mode espnow", w, r).restartNeeded);
+  TEST_ASSERT_FALSE(applyWifiCommand("wifi ssid Drittes", w, r).applyOnRestart);
   TEST_ASSERT_FALSE(applyWifiCommand("mode lora", w, r).error.empty());
 }
 

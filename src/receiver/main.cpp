@@ -13,7 +13,7 @@
 // station whose pairing window is open and joins the strongest one.
 // Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair |
 //   preview on|off | power battery|pack | packtime <minutes> | dial on|off | info |
-//   mode espnow|wifi | wifi ssid|pass|ip|power ... | wifi scan | hub <ip>|auto
+//   mode espnow|wifi | wifi ssid|pass|ip|power ... | wifi scan | hub <ip>|auto | restart
 //   (see wifi_settings.h; the hub's setup page sends the same lines)
 //
 // Power: variant A runs from an 18650 cell; variant B ("power pack") from a
@@ -267,9 +267,15 @@ void handleConsole(const std::string& line) {
         ESP.restart();
       }
       controller.reset(new tally::ReceiverController(s, ownMac()));
-      Serial.println("saved");
+      Serial.println(r.applyOnRestart ? "saved, applies after restart" : "saved");
       return;
     }
+  }
+  if (line == "restart") {
+    Serial.println("restarting");
+    Serial.flush();
+    delay(100);
+    ESP.restart();
   }
   if (cmd == "info") {
     const tally::MacAddress mac = ownMac();
@@ -348,7 +354,7 @@ void handleConsole(const std::string& line) {
         "  preview on|off | power battery|pack | packtime <30-2400 minutes> | dial on|off |\n"
         "  mode espnow|wifi | wifi ssid <name> | wifi pass <password> | wifi scan |\n"
         "  wifi ip dhcp | wifi ip <address> <mask> <gateway> | wifi power adaptive|full|save |\n"
-        "  hub <address> [port] | hub auto");
+        "  hub <address> [port] | hub auto | restart");
     return;
   }
   if (!controller->flashWritesAllowed()) {

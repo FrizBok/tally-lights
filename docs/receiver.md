@@ -114,6 +114,7 @@ wifi power adaptive|full|save   Stromsparen (Standard adaptive)
 wifi scan         WLANs in Reichweite auflisten
 hub 10.77.0.1     Adresse des PC-Hubs (optional, sonst sucht der Empfänger ihn)
 hub auto          Hub-Adresse vergessen
+restart           neu starten (im WLAN-Modus gelten geänderte WLAN-Einstellungen erst danach)
 ```
 
 ## WLAN-Modus (PC als Hub)

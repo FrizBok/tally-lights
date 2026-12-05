@@ -67,6 +67,7 @@
   <span class="pill"><span class="dot" id="dotEth"></span><span id="txtEth">Ethernet …</span></span>
   <span class="pill"><span class="dot" id="dotRadio"></span><span id="txtRadio">Funk …</span></span>
   <span class="pill muted" id="txtFw"></span>
+  <a class="pill" id="setupLink" href="/setup" hidden>Tally einrichten (USB)</a>
 </header>
 <main>
   <div id="tabs" title="Stationen am selben Mischer"></div>
@@ -149,8 +150,10 @@ async function refresh() {
   if (s.bank && $('bank').options.length) $('bank').options[0].textContent = `Automatisch (jetzt ${range(s.bank.bank)})`;
   dot($('dotSource'), s.source.connected ? 'ok' : (s.source.type === 'none' ? '' : 'bad'));
   $('txtSource').textContent = s.source.status;
-  dot($('dotEth'), /^\d/.test(s.ethernet) ? 'ok' : 'bad');
-  $('txtEth').textContent = 'Ethernet ' + s.ethernet;
+  dot($('dotEth'), /^\d/.test(s.ethernet) || s.kind === 'hub' ? 'ok' : 'bad');
+  $('txtEth').textContent = (s.kind === 'hub' ? 'Tally-Netz ' : 'Ethernet ') + s.ethernet;
+  $('setupLink').hidden = s.kind !== 'hub';
+  if (s.kind === 'hub') { document.title = 'Tally-Hub'; document.querySelector('h1').textContent = 'Tally-Hub'; }
   dot($('dotRadio'), s.radio.ok ? 'ok' : 'bad');
   $('txtRadio').textContent = s.kind === 'hub' ? 'WLAN-Hub, Netz ' + s.radio.network
                                                : 'Funk Kanal ' + s.radio.channel + ', Netz ' + s.radio.network;

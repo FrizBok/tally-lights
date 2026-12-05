@@ -85,7 +85,7 @@ WifiCommandResult applyWifiCommand(const std::string& line, WifiSettings& wifi,
       r.error = "hub <address> [port] | hub auto";
       return r;
     }
-    r.restartNeeded = receiver.link == LinkMode::Wifi;
+    r.applyOnRestart = receiver.link == LinkMode::Wifi;
     return r;
   }
 
@@ -131,7 +131,7 @@ WifiCommandResult applyWifiCommand(const std::string& line, WifiSettings& wifi,
         "  wifi power adaptive|full|save";
     return r;
   }
-  r.restartNeeded = receiver.link == LinkMode::Wifi;
+  r.applyOnRestart = receiver.link == LinkMode::Wifi;
   return r;
 }
 

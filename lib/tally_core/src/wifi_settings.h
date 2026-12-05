@@ -46,7 +46,11 @@ const char* toString(WifiPower p);
 struct WifiCommandResult {
   bool recognized = false;  // the line was one of the commands above
   std::string error;        // empty on success
+  // The mode changed: the receiver restarts to switch radios.
   bool restartNeeded = false;
+  // A network setting changed while in Wi-Fi mode: it takes effect after the
+  // next restart ("restart" on the console), so several lines can be sent.
+  bool applyOnRestart = false;
 };
 
 // Applies one console line. Changes `wifi` or `receiver.link` on success.

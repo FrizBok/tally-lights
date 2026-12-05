@@ -5,6 +5,9 @@ Tally-Zustand von ATEM (Mini und Constellation), OBS und vMix und funkt ihn per
 ESP-NOW (2,4 GHz, ohne Router) an bis zu 16 **Empfänger** an den Kameras.
 Für mehr Kameras arbeiten bis zu drei Stationen am selben Mischer zusammen
 (17–32, 33–48), siehe [docs/station.md](docs/station.md).
+Alternativ bekommen die Empfänger ihr Tally über ein normales WLAN vom
+**PC-Hub**, einem Windows-Programm mit derselben Logik und Weboberfläche,
+siehe [docs/hub.md](docs/hub.md).
 Jeder Empfänger hat eine LED vorne für Publikum und Moderation sowie LED und
 Display hinten für den Kameramann.
 
@@ -19,6 +22,7 @@ Firmware.
 | 2 | Quellen-Adapter ATEM, OBS, vMix + Simulatoren, Konsole | fertig |
 | 3 | ESP-NOW-Funkstrecke, Empfänger-Firmware | fertig |
 | 4 | Weboberfläche, Inbetriebnahme | fertig |
+| 5 | WLAN-Modus der Empfänger, PC-Hub für Windows, USB-Einrichtung | Code fertig, Hardwaretest offen |
 
 ## Aufbau
 
@@ -31,6 +35,7 @@ src/common/       ESP-NOW-Anbindung, von beiden genutzt
 test/             Unit-Tests für tally_core, laufen auf dem PC
 tools/sim/        Simulatoren für ATEM, vMix und OBS + Ende-zu-Ende-Tests
 tools/host_bridge PC-Version der Quellen-Anbindung (für Simulatoren und echte Mischer)
+tools/hub/        PC-Hub (Windows-Tray-Programm, läuft auch unter Linux/macOS)
 web/              Weboberfläche der Bridge (wird in die Firmware eingebettet)
 docs/             Protokoll, Empfänger, Inbetriebnahme, Prüfliste
 ```
@@ -52,7 +57,8 @@ Ohne PlatformIO laufen die Unit-Tests auch mit CMake:
 cmake -B build && cmake --build build && ctest --test-dir build
 ```
 
-GitHub Actions baut bei jedem Push beide Firmwares und führt alle Tests aus.
+GitHub Actions baut bei jedem Push beide Firmwares und `tally_hub.exe` und
+führt alle Tests aus.
 
 ## Bridge einrichten
 
@@ -108,6 +114,7 @@ Siehe [Simulatoren](docs/simulators.md).
 - [Station: Bedienteil (Farbdisplay, Drehrad, Ein/Aus), Pairing, Versorgung](docs/station.md)
 - [Station bauen: Lochraster, Verdrahtung, Einbau](docs/station-bau.md)
 - [Empfänger: Verdrahtung und Bedienung](docs/receiver.md)
+- [PC-Hub: Tallys im WLAN, Einrichtung per USB](docs/hub.md)
 - [Bauanleitung Empfänger: Lochraster, Verdrahtung, Einbau](docs/bauanleitung-empfaenger.md)
 - [Bauanleitung Empfänger B und AA-Pack](docs/bauanleitung-empfaenger-b.md)
 - [Skala und Knopf für den Drehschalter (Druckdateien)](hardware/drehschalter/README.md)
