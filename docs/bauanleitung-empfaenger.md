@@ -17,7 +17,7 @@ Von vorne nach hinten:
    gedruckten Halter. Darunter im Boden das 1/4″-Einschmelzgewinde.
 2. **Akku** 68 × 36 × 11 mm, hochkant in einem gedruckten Schacht.
 3. **Hauptplatine** (Lochraster) senkrecht in zwei Führungsnuten. Vorne
-   XIAO und Lademodul, hinten der Drehschalter.
+   XIAO, Ladeplatine und Boost, hinten der Drehschalter.
 4. **Rückwand:** OLED, Rück-LED, Achse des Drehschalters.
 
 Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
@@ -29,7 +29,8 @@ Unter dem Deckel: Antenne (hinten links) und Taster (hinten rechts).
 | Lochraster 2,54 mm, 1,6 mm dick | 75 × 30 mm | 29 × 11 Löcher, rundum ein halbes Raster Rand |
 | Seeed XIAO ESP32-S3 mit FPC-Antenne | 1 | |
 | Stiftleiste 2,54 mm | 2 × 7 | für den XIAO |
-| Lade-/Boostmodul USB-C, 5 V Ausgang | 1 | muss laden und gleichzeitig versorgen |
+| Ladeplatine USB-C TP4056 mit Schutz, 28 × 17 mm (ARCELI) | 1 | lädt mit 1 A, gibt nur die Akkuspannung aus (3,0–4,2 V) |
+| 5-V-Step-up, z. B. Pololu U3V16F5 (8 × 13 mm) | 1 | macht die 5 V für XIAO und LEDs; gleichwertig: ab 2,7 V Eingang, mindestens 600 mA |
 | LiPo 3,7 V 3000 mAh, 68 × 36 × 11, JST | 1 | mit Schutzschaltung |
 | JST-Buchse passend zum Akkustecker | 1 | Polarität prüfen, siehe unten |
 | Kodierdrehschalter ECE ERD216RSZ | 1 | 16 Stellungen, Hex, Real-Code |
@@ -78,11 +79,12 @@ rechts, von vorne gesehen; Reihen 1–11 von oben nach unten.
 | R3, R4 100 kΩ, stehend | vorne | Spalte 11 und 12, Reihe 3–7 |
 | R1, R2 330 Ω, stehend | vorne | Spalte 13 und 14, Reihe 3–7 |
 | Lötpunkte Lichtleiste 5V / DIN / GND | vorne | Spalte 13, 14, 15, Reihe 1 |
-| Lötpunkte Taster | vorne | Spalte 17, 18, Reihe 1 |
-| Elko 470 µF, liegend | vorne | Spalte 16–18, Reihe 4–5 |
-| 100 nF | vorne | Spalte 19, Reihe 4–5 |
-| Lötpunkt 5 V vom Ein/Aus-Schalter | vorne | Spalte 19, Reihe 11 |
-| Lademodul auf Schaumklebeband | vorne | Spalte 20–29, Reihe 1–9, USB-C nach rechts über den Rand |
+| Lötpunkte Taster | vorne | Spalte 16, 17, Reihe 1 |
+| Elko 470 µF, liegend | vorne | Spalte 15–17, Reihe 4–5 |
+| 100 nF | vorne | Spalte 19, Reihe 8–9 |
+| Lötpunkt 5 V vom Boost | vorne | Spalte 19, Reihe 11 |
+| Ladeplatine auf Schaumklebeband | vorne | Spalte 18–29, Reihe 1–7, USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
+| Boost auf Schaumklebeband | vorne | Spalte 22–26, Reihe 8–11, VIN links, VOUT rechts |
 | Drehschalter, Achse nach hinten | hinten | Spalte 15–18, Reihe 7–10 |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 22, 21, 20, Reihe 1 |
 
@@ -93,7 +95,7 @@ am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 
 | Von | Nach |
 | --- | --- |
-| XIAO 5V | 5-V-Lötpunkt (vom Schalter), Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
+| XIAO 5V | 5-V-Lötpunkt (vom Boost), Elko +, 100 nF, 5V Lichtleiste, 5V Rück-LED |
 | XIAO GND | GND-Bahn entlang Reihe 11: Elko −, 100 nF, R4, Drehschalter C, GND Lichtleiste, GND Rück-LED, Taster, Akku − |
 | Akku + (JST) | R3 → D0 → R4 → GND (Spannungsteiler) |
 | D1 | R1 → DIN Lichtleiste |
@@ -105,18 +107,22 @@ am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 
 | Von | Nach | Farbe | Länge |
 | --- | --- | --- | --- |
-| JST-Buchse + / − | Lademodul B+ / B− | rot / schwarz | 40 mm |
-| Lademodul OUT+ | Ein/Aus-Schalter Mitte | rot | 40 mm |
-| Ein/Aus-Schalter außen | 5-V-Lötpunkt Spalte 19, Reihe 11 | rot | 50 mm |
-| Lademodul OUT− | GND-Bahn | schwarz | 30 mm |
+| JST-Buchse + / − | Ladeplatine B+ / B− | rot / schwarz | 40 mm |
+| Ladeplatine OUT+ | Ein/Aus-Schalter Mitte | rot | 40 mm |
+| Ein/Aus-Schalter außen | Boost VIN | rot | 50 mm |
+| Boost VOUT | 5-V-Lötpunkt Spalte 19, Reihe 11 | rot | 25 mm |
+| Ladeplatine OUT−, Boost GND | GND-Bahn | schwarz | 30 mm |
 | Lötpunkte Lichtleiste | Lichtleiste 5V / DIN / GND | rot / orange / schwarz | 70 mm |
 | Lötpunkte Rück-LED | Rück-LED 5V / DIN / GND | rot / grün / schwarz | 40 mm |
 | XIAO 3V3 / GND / D4 / D5 (Rückseite) | OLED VCC / GND / SDA / SCL | gelb / schwarz / blau / weiß | 50 mm |
 | Lötpunkte Taster | Taster im Deckel | lila / schwarz | 100 mm |
 | XIAO u.FL | Antenne | Antennenkabel | 65 mm |
 
-Der Ein/Aus-Schalter trennt die 5 V vom Lademodul zur Platine. Der Akku
-bleibt am Lademodul, also lädt er auch, wenn der Schalter auf Aus steht.
+Der Ein/Aus-Schalter trennt den Akkustrom von der Ladeplatine zum Boost. Der
+Akku bleibt an der Ladeplatine, also lädt er auch, wenn der Schalter auf Aus
+steht. Die Ladeplatine gibt nur die Akkuspannung aus; erst der Boost macht
+daraus 5 V. Ihre Lade-LEDs zeigen zur Platine und sind von außen nicht zu
+sehen; den Ladestand zeigt das Display über die Akkuspannung.
 Der Spannungsteiler hängt direkt am Akku und zieht dauerhaft etwa 20 µA;
 das ist vernachlässigbar.
 
@@ -128,7 +134,7 @@ das ist vernachlässigbar.
 - **Akku:** das Kabel kommt oben links aus dem Akku, läuft über die
   Oberkante nach hinten zur JST-Buchse.
 - **Ein/Aus-Schalter:** sitzt rechts hinter der Platine. Die zwei Litzen vom
-  Lademodul durch ein freies Loch in Spalte 28 auf die Rückseite führen.
+  Ladeplatine (OUT+) und zum Boost (VIN) durch ein freies Loch in Spalte 20 auf die Rückseite führen.
 - **OLED und Rück-LED:** auf der Rückseite, kurze Wege. Die OLED-Pins
   zeigen nach unten.
 - **Taster und Antenne:** im Deckel. Die Taster-Litzen so lang lassen, dass
@@ -152,7 +158,8 @@ das ist vernachlässigbar.
 6. Drahtbrücken auf der Rückseite nach der Tabelle. Danach jede Verbindung
    mit dem Durchgangsprüfer messen, besonders 5 V gegen GND (darf keinen
    Durchgang haben).
-7. Lademodul mit Schaumklebeband aufkleben, Litzen anlöten.
+7. Ladeplatine und Boost mit Schaumklebeband aufkleben, Litzen anlöten.
+   Vor dem Aufkleben die Pad-Reihenfolge an der Ladeplatine ablesen.
 8. Kabel an Lichtleiste, Rück-LED, OLED, Taster und Ein/Aus-Schalter löten,
    jede Lötstelle mit Schrumpfschlauch.
 
@@ -168,10 +175,13 @@ das ist vernachlässigbar.
 ## Akku anschließen
 
 1. **Polarität messen.** Bei JST-Steckern ist sie nicht einheitlich. Rot
-   muss an B+ des Lademoduls. Falsch herum kann das Modul oder den Akku
+   muss an B+ der Ladeplatine. Falsch herum kann das Modul oder den Akku
    zerstören.
-2. Akku einstecken, USB-C am Lademodul: Lade-LED leuchtet.
-3. Schalter an: Empfänger startet, `info` zeigt die Akkuspannung.
+2. Akku einstecken, USB-C an der Ladeplatine: Lade-LED (rot) leuchtet,
+   bei vollem Akku blau oder grün. Vor dem Einbau sichtbar, danach nicht
+   mehr. 3000 mAh sind mit 1 A in gut drei Stunden voll.
+3. Schalter an, am Lötpunkt 5 V gegen GND messen: 4,9–5,1 V.
+4. Empfänger startet, `info` zeigt die Akkuspannung.
 
 ## Einbau
 
