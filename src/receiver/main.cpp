@@ -35,7 +35,7 @@ namespace {
 
 Adafruit_NeoPixel front(hw::kFrontLedCount, pins::kFrontLeds, NEO_GRB + NEO_KHZ800);
 Adafruit_NeoPixel back(hw::kBackLedCount, pins::kBackLeds, NEO_GRB + NEO_KHZ800);
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R0, U8X8_PIN_NONE, pins::kScl, pins::kSda);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R2, U8X8_PIN_NONE, pins::kScl, pins::kSda);
 
 receiver_settings::Stored stored;
 std::unique_ptr<tally::ReceiverController> controller;
