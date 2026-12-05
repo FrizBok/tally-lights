@@ -105,6 +105,9 @@ ziehen.
 
 ## Verdrahtung
 
+Schritt für Schritt mit Lochraster-Layout, Kabelfarben und Einbaureihenfolge:
+[station-bau.md](station-bau.md).
+
 Die Frontplatine hängt an der **UEXT-Buchse** (10-polig, 2,54 mm) über ein
 Flachbandkabel, dazu ein einzelner Draht von der Leiste EXT2 für die
 Hintergrundbeleuchtung. Einen eigenen Pair-Taster gibt es nicht, Pairing
