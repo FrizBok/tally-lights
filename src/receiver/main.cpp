@@ -6,15 +6,15 @@
 // operator). Reports battery and signal to the bridge every 2 s.
 //
 // Button (acts on release; while held, the display says what a release does
-// and the back LED shows it: white number, red off, blue pairing):
+// and the back LED shows it: white number, blue pairing):
 //   short press        front brightness (while choosing: count up)
 //   hold 1.5 s         choose the number 1..16 (while choosing: save)
-//   hold 3 s           switch off (deep sleep); hold 1 s to switch on again
 //   hold 5 s           pair with a station: search all channels for a
 //                      station whose pairing window is open
 //   hold 8 s or more   nothing
+// On/off is a slide switch in the battery line (variant A).
 // The number can also be set from the bridge's web page.
-// Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair | off |
+// Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair |
 //   preview on|off | power battery|pack | packtime <minutes> | info |
 //   mode espnow|wifi | wifi ssid|pass|ip|power ... | wifi scan | hub <ip>|auto | restart
 //   (see wifi_settings.h; the hub's setup page sends the same lines)
@@ -25,7 +25,6 @@
 #include <Adafruit_NeoPixel.h>
 #include <U8g2lib.h>
 #include <Wire.h>
-#include <driver/rtc_io.h>
 #include <esp_sleep.h>
 
 #include <tally_core.h>
@@ -121,7 +120,6 @@ const char* holdText(tally::HoldAction a) {
   switch (a) {
     case tally::HoldAction::Number: return "NUMMER";
     case tally::HoldAction::Save: return "SPEICHERN";
-    case tally::HoldAction::PowerOff: return "AUS";
     case tally::HoldAction::Pair: return "PAIRING";
     case tally::HoldAction::Cancel: return "NICHTS";
     case tally::HoldAction::None: break;
@@ -231,68 +229,8 @@ void deepSleep() {
   back.clear();
   back.show();
   display.setPowerSave(1);
-  digitalWrite(pins::kLedPower, LOW);
   esp_sleep_enable_timer_wakeup(2ULL * 1000 * 1000);
   esp_deep_sleep_start();
-}
-
-void saveSettings();
-
-// Deep sleep until the button is pressed (setup() then wants it held for
-// kPowerOnHoldMs). Variant A draws a few hundred microamps like this,
-// mostly the boost module; for storage, unplug the cell.
-[[noreturn]] void sleepUntilButton() {
-  digitalWrite(pins::kLedPower, LOW);
-  const gpio_num_t ledPower = static_cast<gpio_num_t>(pins::kLedPower);
-  rtc_gpio_init(ledPower);
-  rtc_gpio_set_direction(ledPower, RTC_GPIO_MODE_INPUT_ONLY);
-  rtc_gpio_pullup_dis(ledPower);
-  rtc_gpio_pulldown_en(ledPower);  // LED supply stays off while asleep
-  const gpio_num_t button = static_cast<gpio_num_t>(pins::kButton);
-  rtc_gpio_pullup_en(button);
-  rtc_gpio_pulldown_dis(button);
-  esp_sleep_enable_ext0_wakeup(button, 0);
-  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);  // keeps the pulls
-  esp_deep_sleep_start();
-  for (;;) {
-  }
-}
-
-void powerOff() {
-  if (controller->takeSettingsChanged()) saveSettings();
-  display.clearBuffer();
-  display.setFont(u8g2_font_10x20_tf);
-  display.drawStr(0, 32, "AUS");
-  display.sendBuffer();
-  front.clear();
-  front.show();
-  back.clear();
-  back.show();
-  delay(800);
-  display.setPowerSave(1);
-  sleepUntilButton();
-}
-
-// After a wake by the button: on only if it is held for kPowerOnHoldMs, so a
-// knock in the bag does not switch the tally on. Returns once released.
-void confirmPowerOn() {
-  const std::uint32_t start = millis();
-  while (digitalRead(pins::kButton) == LOW && millis() - start < hw::kPowerOnHoldMs) delay(10);
-  if (millis() - start < hw::kPowerOnHoldMs) sleepUntilButton();
-}
-
-void waitForRelease() {
-  display.clearBuffer();
-  display.setFont(u8g2_font_10x20_tf);
-  display.drawStr(0, 32, "EIN");
-  display.sendBuffer();
-  back.setBrightness(hw::kBackBrightness);
-  back.fill(back.Color(0, 255, 0));
-  back.show();
-  while (digitalRead(pins::kButton) == LOW) delay(10);
-  back.clear();
-  back.show();
-  delay(50);  // let the contact settle
 }
 
 void readBattery(std::uint32_t now) {
@@ -394,11 +332,6 @@ void handleConsole(const std::string& line) {
                   static_cast<unsigned long>(espnow_link::droppedPackets()));
     return;
   }
-  if (cmd == "off") {
-    Serial.println("off: hold the button 1 s to switch on");
-    Serial.flush();
-    powerOff();
-  }
   if (cmd == "pair") {
     controller->startPairing(millis());
     Serial.println("pairing: press the pair button on the station");
@@ -424,7 +357,7 @@ void handleConsole(const std::string& line) {
     s.packMinutes = static_cast<std::uint16_t>(value);
   } else {
     Serial.println(
-        "commands: info | pair | unpair | off | id <0-16> | network <1-65535> | key <32 hex> |\n"
+        "commands: info | pair | unpair | id <0-16> | network <1-65535> | key <32 hex> |\n"
         "  preview on|off | power battery|pack | packtime <30-2400 minutes> |\n"
         "  mode espnow|wifi | wifi ssid <name> | wifi pass <password> | wifi scan |\n"
         "  wifi ip dhcp | wifi ip <address> <mask> <gateway> | wifi power adaptive|full|save |\n"
@@ -458,16 +391,7 @@ void pollConsole() {
 
 void setup() {
   Serial.begin(115200);
-  const bool wokenByButton = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
-  if (wokenByButton) {
-    rtc_gpio_deinit(static_cast<gpio_num_t>(pins::kButton));
-    rtc_gpio_deinit(static_cast<gpio_num_t>(pins::kLedPower));
-  }
   pinMode(pins::kButton, INPUT_PULLUP);
-  if (wokenByButton) confirmPowerOn();
-  pinMode(pins::kLedPower, OUTPUT);
-  digitalWrite(pins::kLedPower, HIGH);
-  delay(5);  // LED supply up before the first data bit
   analogSetPinAttenuation(pins::kBatteryAdc, ADC_11db);
   analogSetPinAttenuation(pins::kUsbSenseAdc, ADC_11db);
   stored = receiver_settings::load();
@@ -489,7 +413,6 @@ void setup() {
   back.clear();
   back.show();
   display.begin();
-  if (wokenByButton) waitForRelease();
 
   wifiMode = stored.settings.link == tally::LinkMode::Wifi;
   if (wifiMode) {
@@ -526,7 +449,6 @@ void loopWifi(std::uint32_t now) {
   controller->takePairedChannel();  // no radio channel to follow in Wi-Fi mode
 
   controller->onButton(digitalRead(pins::kButton) == LOW, now);
-  if (controller->takePowerOffRequest()) powerOff();
   if (controller->takeSettingsChanged()) saveSettings();
 
   readBattery(now);
@@ -609,7 +531,6 @@ void loop() {
   }
 
   controller->onButton(digitalRead(pins::kButton) == LOW, now);
-  if (controller->takePowerOffRequest()) powerOff();
   if (controller->takeSettingsChanged()) saveSettings();
 
   readBattery(now);

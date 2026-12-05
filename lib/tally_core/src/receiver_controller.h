@@ -35,7 +35,7 @@ struct ReceiverSettings {
 std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv);
 
 // What releasing the held button would do right now.
-enum class HoldAction : std::uint8_t { None, Number, Save, PowerOff, Pair, Cancel };
+enum class HoldAction : std::uint8_t { None, Number, Save, Pair, Cancel };
 
 struct DisplayModel {
   enum class Mode : std::uint8_t { Normal, SelectId, NoSignal, Unpaired, Pairing, PairResult };
@@ -72,10 +72,9 @@ class ReceiverController {
  public:
   static constexpr std::uint32_t kShortPressMaxMs = 700;
   // The button acts on release; the longer it was held, the further down
-  // this list: 1.5 s number selection (or save while selecting), 3 s power
-  // off, 5 s pairing, 8 s nothing (cancel).
+  // this list: 1.5 s number selection (or save while selecting), 5 s
+  // pairing, 8 s nothing (cancel). Power is a slide switch, not the button.
   static constexpr std::uint32_t kLongPressMs = 1500;
-  static constexpr std::uint32_t kPowerOffHoldMs = 3000;
   static constexpr std::uint32_t kPairHoldMs = 5000;
   static constexpr std::uint32_t kCancelHoldMs = 8000;
   static constexpr std::uint32_t kPairedBlinkMs = 2000;
@@ -91,12 +90,6 @@ class ReceiverController {
   void onButton(bool pressed, std::uint32_t nowMs);
   // Action a release would trigger after holding for heldMs.
   HoldAction holdAction(std::uint32_t heldMs) const;
-  // True once after the button asked to switch off (deep sleep).
-  bool takePowerOffRequest() {
-    const bool r = powerOffRequested_;
-    powerOffRequested_ = false;
-    return r;
-  }
   // Call every loop: advances pairing.
   void poll(std::uint32_t nowMs);
   void startPairing(std::uint32_t nowMs);
@@ -171,7 +164,6 @@ class ReceiverController {
 
   bool pressed_ = false;
   std::uint32_t pressStartMs_ = 0;
-  bool powerOffRequested_ = false;
 
   PairingClient pairing_;
   std::uint8_t pairedChannel_ = 0;

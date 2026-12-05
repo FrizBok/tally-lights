@@ -110,10 +110,9 @@ void ReceiverController::onButton(bool pressed, std::uint32_t nowMs) {
     pressed_ = false;
     const std::uint32_t held = nowMs - pressStartMs_;
     if (pairing_.active()) {
-      // While searching, any release stops the search; a long hold can
-      // still switch off or start over.
+      // While searching, any release stops the search; a long hold starts over.
       const HoldAction a = holdAction(held);
-      if (a == HoldAction::PowerOff || a == HoldAction::Pair) {
+      if (a == HoldAction::Pair) {
         onRelease(a, nowMs);
       } else {
         pairing_.cancel();
@@ -131,7 +130,6 @@ HoldAction ReceiverController::holdAction(std::uint32_t heldMs) const {
   if (heldMs >= kCancelHoldMs) return HoldAction::Cancel;
   if (selecting_) return heldMs >= kLongPressMs ? HoldAction::Save : HoldAction::None;
   if (heldMs >= kPairHoldMs) return HoldAction::Pair;
-  if (heldMs >= kPowerOffHoldMs) return HoldAction::PowerOff;
   if (heldMs >= kLongPressMs && !pairing_.active()) return HoldAction::Number;
   return HoldAction::None;
 }
@@ -150,11 +148,6 @@ void ReceiverController::onRelease(HoldAction action, std::uint32_t nowMs) {
         settingsChanged_ = true;
         nextStatusMs_ = nowMs;
       }
-      break;
-    case HoldAction::PowerOff:
-      selecting_ = false;
-      if (pairing_.active()) pairing_.cancel();
-      powerOffRequested_ = true;
       break;
     case HoldAction::Pair:
       selecting_ = false;
@@ -231,7 +224,6 @@ IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
     switch (holdAction(nowMs - pressStartMs_)) {
       case HoldAction::Number:
       case HoldAction::Save: out.back = color::kWhite; break;
-      case HoldAction::PowerOff: out.back = color::kRed; break;
       case HoldAction::Pair: out.back = color::kBlue; break;
       case HoldAction::None:
       case HoldAction::Cancel: out.back = color::kOff; break;
@@ -280,7 +272,7 @@ DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
     d.holding = true;
     d.hold = holdAction(held);
     // Next step: the first later threshold whose action differs.
-    const std::uint32_t steps[] = {kLongPressMs, kPowerOffHoldMs, kPairHoldMs, kCancelHoldMs};
+    const std::uint32_t steps[] = {kLongPressMs, kPairHoldMs, kCancelHoldMs};
     std::uint32_t from = kShortPressMaxMs;
     for (std::uint32_t t : steps) {
       if (t <= held) {

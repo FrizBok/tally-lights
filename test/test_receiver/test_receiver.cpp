@@ -175,18 +175,6 @@ static void test_select_id_times_out_without_saving() {
   TEST_ASSERT_EQUAL(5, rc.settings().id);
 }
 
-static void test_hold_three_seconds_powers_off_on_release() {
-  ReceiverController rc(settingsWithId(4), kMac);
-  rc.onButton(true, 0);
-  for (std::uint32_t t = 0; t < 3500; t += 10) rc.onButton(true, t);
-  TEST_ASSERT_FALSE(rc.takePowerOffRequest());  // nothing happens while held
-  TEST_ASSERT_TRUE(rc.leds(3500).back == color::kRed);
-  rc.onButton(false, 3500);
-  TEST_ASSERT_TRUE(rc.takePowerOffRequest());
-  TEST_ASSERT_FALSE(rc.takePowerOffRequest());
-  TEST_ASSERT_FALSE(rc.display(3600).mode == DisplayModel::Mode::SelectId);
-}
-
 static void test_hold_shows_what_release_does() {
   ReceiverController rc(settingsWithId(4), kMac);
   rc.onButton(true, 0);
@@ -199,25 +187,24 @@ static void test_hold_shows_what_release_does() {
   rc.onButton(true, 2250);
   d = rc.display(2250);
   TEST_ASSERT_TRUE(d.hold == HoldAction::Number);
-  TEST_ASSERT_TRUE(d.holdNext == HoldAction::PowerOff);
-  TEST_ASSERT_EQUAL(50, d.holdProgress);
+  TEST_ASSERT_TRUE(d.holdNext == HoldAction::Pair);
+  TEST_ASSERT_EQUAL(21, d.holdProgress);  // 750 of 3500 ms to pairing
   TEST_ASSERT_TRUE(rc.leds(2250).back == color::kWhite);
   rc.onButton(true, 4000);
-  TEST_ASSERT_TRUE(rc.display(4000).hold == HoldAction::PowerOff);
-  TEST_ASSERT_TRUE(rc.display(4000).holdNext == HoldAction::Pair);
+  TEST_ASSERT_TRUE(rc.display(4000).hold == HoldAction::Number);
   rc.onButton(true, 6000);
   TEST_ASSERT_TRUE(rc.display(6000).hold == HoldAction::Pair);
   TEST_ASSERT_TRUE(rc.display(6000).holdNext == HoldAction::Cancel);
   rc.onButton(true, 9000);
   TEST_ASSERT_TRUE(rc.display(9000).hold == HoldAction::Cancel);
+  TEST_ASSERT_TRUE(rc.leds(9000).back == color::kOff);
   rc.onButton(false, 9000);  // held too long: nothing
-  TEST_ASSERT_FALSE(rc.takePowerOffRequest());
   TEST_ASSERT_FALSE(rc.pairingActive());
   TEST_ASSERT_FALSE(rc.display(9100).holding);
   TEST_ASSERT_FALSE(rc.display(9100).mode == DisplayModel::Mode::SelectId);
 }
 
-static void test_selecting_hold_saves_not_powers_off() {
+static void test_selecting_long_hold_saves() {
   ReceiverController rc(settingsWithId(2), kMac);
   press(rc, 0, 1600);
   press(rc, 2000, 100);  // 3
@@ -225,7 +212,6 @@ static void test_selecting_hold_saves_not_powers_off() {
   rc.onButton(true, 7000);
   TEST_ASSERT_TRUE(rc.display(7000).hold == HoldAction::Save);
   rc.onButton(false, 7000);
-  TEST_ASSERT_FALSE(rc.takePowerOffRequest());
   TEST_ASSERT_EQUAL(3, rc.settings().id);
 }
 
@@ -366,9 +352,8 @@ int main() {
   RUN_TEST(test_short_press_cycles_brightness);
   RUN_TEST(test_long_press_selects_id);
   RUN_TEST(test_select_id_times_out_without_saving);
-  RUN_TEST(test_hold_three_seconds_powers_off_on_release);
   RUN_TEST(test_hold_shows_what_release_does);
-  RUN_TEST(test_selecting_hold_saves_not_powers_off);
+  RUN_TEST(test_selecting_long_hold_saves);
   RUN_TEST(test_status_frames);
   RUN_TEST(test_registry);
   RUN_TEST(test_status_echoes_stamp_and_reports_wifi);
