@@ -1,7 +1,8 @@
 # Station: Bedienteil, Pairing und Aufbau
 
 Die Station (Bridge, Olimex ESP32-POE-ISO-EA) lässt sich komplett am Gerät
-bedienen: ein OLED, ein Dreh-Drück-Rad, ein Pair-Knopf und eine Status-LED.
+bedienen: ein 1,9″-Farbdisplay, ein Dreh-Drück-Rad und ein
+Ein/Aus-Taster, dessen Leuchtring die Status-LED ist.
 Die Weboberfläche bleibt für Komfort (Zuordnung der Eingänge, OBS-Passwort),
 wird für den Betrieb aber nicht gebraucht.
 
@@ -24,9 +25,9 @@ neuen Kanal selbst wieder, nach wenigen Sekunden.
 
 ## Pairing
 
-1. An der Station den **Pair-Knopf** drücken (oder Menü → *Pairing starten*,
+1. An der Station im Menü *Pairing starten* wählen (oder
    Weboberfläche → *Pairing starten*, Konsole `pair`). Die Station ist 60 s
-   koppelbar, das OLED zählt herunter, die Status-LED blinkt blau.
+   koppelbar, das Display zählt herunter, der Leuchtring blinkt blau.
 2. Am Empfänger den **Knopf 5 s halten** (nach 1,5 s erscheint kurz die
    Nummernwahl, einfach weiter halten). Der Empfänger zeigt „PAIRING, Suche
    Station“, hinten blinkt die LED weiß.
@@ -51,15 +52,20 @@ Knopf.
 
 | Eingabe | Wirkung |
 | --- | --- |
-| Pair-Knopf | Pairing starten, nochmal drücken beendet |
+| BUT1 auf der Olimex (innen, nur Service) | Pairing starten, nochmal drücken beendet |
 | Rad drehen (Startseite) | Kameraliste |
 | Rad drücken | Menü öffnen, Eintrag wählen, Wert übernehmen |
 | Rad 0,8 s gedrückt halten | eine Ebene zurück |
+| Ein/Aus kurz | zurück zur Startseite |
+| Ein/Aus 2 s halten | Standby (siehe unten) |
+| im Standby: Ein/Aus, Rad oder Pair drücken | aufwachen, Startseite |
 | 30 s keine Eingabe | zurück zur Startseite |
 
-**Startseite:** oben Quelle mit Status und Funkkanal („ATEM ok K6“), in der
-Mitte die Kameras 1 bis 16 (gefüllt = Program, doppelter Rahmen = Preview,
-Rahmen = Empfänger online), unten die wichtigste Meldung: Pairing-Zeit, Pack
+**Startseite:** oben ein Punkt für die Quelle (grün verbunden, rot getrennt,
+grau keine), Quelle und Funkkanal („ATEM ok K6“), rechts beim Pairing ein
+blaues Feld mit der Restzeit. In der Mitte die Kameras 1 bis 16 als Kacheln:
+rot = Program, grün = Preview, grau = Empfänger online, dunkel = keiner da.
+Unten die wichtigste Meldung (Warnungen blinken gelb): Pairing-Zeit, Pack
 gezogen, Kamera offline, doppelte Nummer, Akku unter 20 %, Mischer getrennt,
 sonst Stationsname und IP.
 
@@ -76,7 +82,7 @@ sonst Stationsname und IP.
 - **Funkkanal:** 1 bis 13
 - **Info:** Name, IP, Netz-ID, Kanal, Quelle, Firmware
 
-**Status-LED** (vorne):
+**Leuchtring am Ein/Aus-Taster** (Status-LED):
 
 | Farbe | Bedeutung |
 | --- | --- |
@@ -86,43 +92,58 @@ sonst Stationsname und IP.
 | blau blinkend | Pairing offen |
 | rot | Funk ausgefallen |
 | weiß gedimmt | keine Quelle eingestellt |
+| rot gedimmt | Standby |
+
+**Standby:** Die Station kann sich nicht selbst stromlos schalten (PoE hält
+sie am Leben). Ein/Aus 2 s halten schaltet daher in den Standby: Display
+dunkel, keine Tally-Pakete (die Empfänger zeigen nach kurzer Zeit „kein
+Signal“), Pairing zu. Netzwerk, Weboberfläche und Konsole laufen weiter; der
+Mischer bleibt verbunden, damit nach dem Aufwachen sofort wieder Tally da
+ist. Konsole: `standby on` / `standby off`. Pairing aus Weboberfläche oder
+Konsole weckt die Station ebenfalls. Ganz aus: Netzwerkkabel bzw. USB-C
+ziehen.
 
 ## Verdrahtung
 
-Alles geht an die **UEXT-Buchse** (10-polig, 2,54 mm) und den Taster BUT1 der
-Olimex-Platine; am Board muss nichts gelötet werden. Ein 10-poliges
-Flachbandkabel mit Pfostenstecker führt zur Frontplatine.
+Die Frontplatine hängt an der **UEXT-Buchse** (10-polig, 2,54 mm) über ein
+Flachbandkabel, dazu ein einzelner Draht von der Leiste EXT2 für die
+Hintergrundbeleuchtung. Einen eigenen Pair-Taster gibt es nicht, Pairing
+startet im Menü. Am Board muss
+nichts gelötet werden (Pfostenstecker).
 
-| UEXT-Pin | GPIO | an |
+| Pin | GPIO | an |
 | --- | --- | --- |
-| 1 | | 3,3 V: OLED VCC |
-| 2 | | GND: OLED, Encoder C, Encoder-Taster, Pair-Knopf, LED |
-| 5 | 16 | OLED SCL |
-| 6 | 13 | OLED SDA |
-| 9 | 14 | Encoder A (interner Pull-up) |
-| 3 | 4 | Encoder B (interner Pull-up) |
-| 10 | 5 | Encoder-Taster (interner Pull-up) |
-| 7 | 15 | Status-LED WS2812B, Daten über 330 Ω |
-| – | 34 | Pair-Knopf: parallel zu BUT1 auf der Platine (Pull-up ist auf dem Board) |
+| UEXT 1 | | 3,3 V: Display VCC |
+| UEXT 2 | | GND: Display GND und CS, Encoder C, alle Taster |
+| UEXT 9 | 14 | Display SCL (SPI-Takt) |
+| UEXT 8 | 2 | Display SDA (SPI-Daten). Ist auch DAT0 des SD-Slots, der bleibt frei |
+| UEXT 7 | 15 | Display DC |
+| UEXT 6 | 13 | Encoder A (interner Pull-up) |
+| UEXT 5 | 16 | Encoder B (interner Pull-up) |
+| UEXT 4 | 36 | Encoder-Taster (nur Eingang, 10-kΩ-Pull-up R37 auf dem Board) |
+| UEXT 10 | 5 | Ein/Aus-Taster (10-kΩ-Pull-up R36 auf dem Board) |
+| UEXT 3 | 4 | Leuchtring: WS2812B, Daten über 330 Ω |
+| EXT2 5 | 33 | Display BLK (Hintergrundbeleuchtung, PWM) |
+| – | 34 | BUT1 auf der Olimex: startet ebenfalls Pairing (Service, im Gehäuse) |
 
-Die WS2812B braucht 5 V: vom 5-V-Pin der Erweiterungsleiste der Olimex (bei
-PoE und USB vorhanden). 100 nF direkt an die LED. Pinbelegung steht auch in
-`src/bridge/pins.h`.
+Display-RST über 10 kΩ an 3,3 V und 100 nF an GND (Reset beim Einschalten).
+Die WS2812B braucht 5 V: vom 5-V-Pin der Erweiterungsleiste (bei PoE und USB
+vorhanden), 100 nF direkt an die LED. Pinbelegung, SPI-Modus und Drehung des
+Bilds stehen in `src/bridge/pins.h`. Bleibt das Bild schwarz, dort
+`kTftSpiMode` von 3 auf 0 stellen; steht es auf dem Kopf, `kTftRotation` auf 3.
 
-Kein OLED angeschlossen? Die Station läuft trotzdem; in der Konsole steht
-dann `panel: no OLED found`.
+Ohne angeschlossenes Display läuft die Station normal weiter.
 
 ## Teile (kompakt)
 
 | Teil | Vorschlag | Hinweis |
 | --- | --- | --- |
-| OLED | 1,3″ SH1106 128×64, I2C (4 Pins) | Modul ca. 35 × 33 mm. Ein 0,96″ SSD1306 wie im Empfänger geht auch, dann in `station_panel.cpp` die Zeile mit `SH1106` gegen `SSD1306` tauschen |
+| Farbdisplay | 1,9″ IPS ST7789, 170 × 320, SPI, 8 Pins (GND, VCC, SCL, SDA, RES, DC, CS, BLK) | aktive Fläche ca. 22 × 43 mm, Modul ca. 50 × 28 mm. Varianten ohne CS-Pin gehen auch |
 | Dreh-Drück-Rad | Bourns PEC09 mit Taster (9 mm Gehäuse, z. B. PEC09-2320F-S0015) | deutlich kleiner als die üblichen 12-mm-EC11. Rastung beachten, siehe unten |
 | Knopf für das Rad | Ø 12–15 mm, flach, Rändel | für 6-mm-D-Welle |
-| Pair-Knopf | 6 × 6 mm Printtaster auf der Frontplatine mit Ø 4 mm Stößel durch die Front, leicht versenkt | klein und gegen versehentliches Drücken geschützt |
-| Status-LED | 1 × WS2812B-2020 oder -5050 hinter Ø 3 mm Lichtleiter | |
+| Ein/Aus mit Leuchtring | Taster Ø 10 mm mit Lichtleiter-Ring, dahinter 1 × WS2812B-2020 | der Ring ist die Status-LED |
 | Antenne | U.FL-auf-SMA-Pigtail (Schottdurchführung) + 2,4-GHz-Stabantenne 3–5 dBi | ersetzt die beiliegende Klebeantenne, deutlich mehr Reichweite |
-| USB-C | USB-C-Einbaubuchse mit kurzem Kabel auf Micro-USB (Panel-Mount-Verlängerung) | speist die Station und erlaubt Firmware-Updates ohne Öffnen |
+| USB-C | USB-C-Einbaubuchse hinten neben dem RJ45, Winkelkabel (ca. 150 mm) innen zur Micro-USB der Olimex | speist die Station und erlaubt Firmware-Updates ohne Öffnen |
 
 **Rastung des Rads:** Encoder mit gleich vielen Impulsen wie Raststufen (z. B.
 15/15, 20/20) brauchen `kEncoderTransitionsPerDetent = 4` (Standard), solche

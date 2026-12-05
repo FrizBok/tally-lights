@@ -1,12 +1,13 @@
-// Operation of the station (bridge) with its OLED, a rotary encoder with
-// push button and the pair button. Pure logic: the firmware feeds in the
+// Operation of the station (bridge) with its colour display, a rotary
+// encoder with push button, the pair button and the on/off key. Pure logic: the firmware feeds in the
 // input events and a snapshot of the station, draws the Screen it gets back
 // and carries out the StationActions.
 //
 //   Home      live tally of cameras 1..16, source and radio state,
 //             one line with the most important warning
 //   turn      -> camera list,  click -> menu,  hold the knob 1 s -> back
-//   pair key  -> start pairing (60 s window), pressed again -> stop
+//   menu "Pairing starten" or BUT1 on the board -> 60 s pairing window,
+//             BUT1 again -> stop
 //
 // Menu: Pairing, Kameras, Quelle, Helligkeit alle, Funkkanal, Info.
 // "Quelle" picks ATEM/OBS/vMix and the mixer's IP address digit group by
@@ -56,6 +57,7 @@ struct StationView {
   std::vector<PairingEvent> paired;  // receivers paired in this window
   std::array<TallyState, kStationGridSlots> tally{};
   std::vector<StationReceiver> receivers;
+  bool standby = false;  // switched off with the on/off key
 };
 
 enum class StationActionType : std::uint8_t {
@@ -98,6 +100,7 @@ class StationUi {
   void onClick(const StationView& view, std::uint32_t nowMs);
   void onBack(std::uint32_t nowMs);  // knob held
   void onPairButton(const StationView& view, std::uint32_t nowMs);
+  void onHomeKey(std::uint32_t nowMs);  // short press of the on/off key
   // Call every loop: falls back to Home after kIdleMs.
   void poll(const StationView& view, std::uint32_t nowMs);
 
@@ -136,7 +139,32 @@ bool parseIpv4(const std::string& text, std::array<int, 4>& out);
 // Source names on the display: ATEM, OBS, vMix, keine.
 const char* sourceLabel(SourceType t);
 
-// Status LED on the station front:
+// On/off key with light ring. The station cannot cut its own power (PoE
+// keeps it alive), so "off" is a standby: display dark, no tally frames,
+// pairing closed, ring dim red. Ethernet, web page and console stay up.
+//
+//   running:  hold kHoldMs      -> EnterStandby (fires while still held)
+//             short press       -> Home (back to the live tally)
+//   standby:  press             -> Wake (its release is ignored)
+class PowerKey {
+ public:
+  static constexpr std::uint32_t kHoldMs = 2000;
+  enum class Event : std::uint8_t { None, Home, EnterStandby, Wake };
+
+  // pressed: debounced key state.
+  Event update(bool pressed, std::uint32_t nowMs);
+  bool standby() const { return standby_; }
+  void setStandby(bool on) { standby_ = on; }
+
+ private:
+  bool standby_ = false;
+  bool pressed_ = false;
+  bool consumed_ = false;  // this press already did something
+  std::uint32_t pressedAtMs_ = 0;
+};
+
+// Status LED (light ring of the on/off key):
+//   dim red   standby
 //   red       radio failed
 //   blue      pairing window open (blinks 2 Hz)
 //   amber     a receiver needs attention (pack pulled, offline, battery low; blinks 1 Hz)

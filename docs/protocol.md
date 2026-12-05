@@ -25,7 +25,7 @@ Jede Station hat eine eigene Netz-ID und einen eigenen 16-Byte-Schlüssel
 (beim ersten Start zufällig erzeugt). Pakete mit falscher Signatur werden
 verworfen, auch wenn Netz-ID und CRC stimmen. Pairing-Pakete laufen auf
 Netz 0 mit dem Schlüssel aus lauter Nullen. Version 1 (ohne Signatur) wird
-nicht mehr verstanden: Station und Empfänger brauchen beide Firmware 0.8.
+nicht mehr verstanden: Station und Empfänger brauchen beide Firmware 0.8 oder neuer.
 
 Ein Empfänger akzeptiert längere Nutzdaten als erwartet, damit spätere
 Versionen Felder anhängen können.

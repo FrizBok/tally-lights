@@ -273,6 +273,11 @@ void StationUi::onClick(const StationView& view, std::uint32_t nowMs) {
   }
 }
 
+void StationUi::onHomeKey(std::uint32_t nowMs) {
+  lastInputMs_ = nowMs;
+  go(Page::Home);
+}
+
 void StationUi::onBack(std::uint32_t nowMs) {
   lastInputMs_ = nowMs;
   switch (page_) {
@@ -453,7 +458,32 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
   return s;
 }
 
+PowerKey::Event PowerKey::update(bool pressed, std::uint32_t nowMs) {
+  if (pressed && !pressed_) {
+    pressed_ = true;
+    pressedAtMs_ = nowMs;
+    consumed_ = false;
+    if (standby_) {
+      standby_ = false;
+      consumed_ = true;
+      return Event::Wake;
+    }
+    return Event::None;
+  }
+  if (pressed && !consumed_ && nowMs - pressedAtMs_ >= kHoldMs) {
+    consumed_ = true;
+    standby_ = true;
+    return Event::EnterStandby;
+  }
+  if (!pressed && pressed_) {
+    pressed_ = false;
+    if (!consumed_) return Event::Home;
+  }
+  return Event::None;
+}
+
 Rgb stationLedColor(const StationView& v, std::uint32_t nowMs) {
+  if (v.standby) return Rgb{100, 0, 0};
   if (!v.radioOk) return color::kRed;
   if (v.pairingSeconds > 0) return (nowMs % 500) < 250 ? color::kBlue : color::kOff;
   for (const auto& r : v.receivers) {

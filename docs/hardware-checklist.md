@@ -18,7 +18,7 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Verlorene Pakete laut Statusanzeige unter 1 % bei 50 m
 - [ ] Latenz Schnitt bis LED mit Logikanalysator (Ziel unter 20 ms, Grenze 50 ms)
 - [ ] Zwei Stationen im selben Raum, auch auf demselben Kanal: jeder Empfänger zeigt nur das Tally seiner Station
-- [ ] Pairing: Pair-Knopf, Empfängerknopf 5 s, Empfänger nach unter 10 s gekoppelt; mit zwei offenen Stationen nimmt er die nähere
+- [ ] Pairing: Menü *Pairing starten*, Empfängerknopf 5 s, Empfänger nach unter 10 s gekoppelt; mit zwei offenen Stationen nimmt er die nähere
 - [ ] Entkoppeln über Menü und Weboberfläche: Empfänger zeigt „KOPPELN“, verschwindet aus der Liste
 - [ ] Empfänger findet den Kanal der Bridge nach Kanalwechsel selbst (unter 5 s)
 - [ ] Long-Range-Modus von ESP-NOW im Vergleich messen, falls die Reichweite knapp ist
@@ -26,10 +26,11 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 
 ## Station
 
-- [ ] OLED (SH1106) an UEXT erkannt, Startseite zeigt Tally 1–16 live
+- [ ] Farbdisplay (ST7789) zeigt nach dem Start die Startseite, Tally 1–16 live in Rot/Grün
+- [ ] Ein/Aus 2 s: Display dunkel, Ring rot gedimmt, Empfänger zeigen „kein Signal“; kurzer Druck weckt
 - [ ] Drehrad: ein Klick = ein Eintrag in beide Richtungen (sonst `kEncoderTransitionsPerDetent`)
 - [ ] Rad halten = zurück, kurzer Druck = Auswahl, kein Doppelauslösen
-- [ ] Pair-Knopf vorne (parallel zu BUT1) und BUT1 starten/stoppen Pairing
+- [ ] BUT1 auf der Olimex startet/stoppt Pairing (Service)
 - [ ] Quelle und Mischer-IP nur am Gerät einstellen, nach Neustart noch da
 - [ ] Status-LED: grün verbunden, rot blinkend Mischer weg, blau beim Pairing
 - [ ] USB-C allein versorgt die Station (mit Switch ohne PoE)

@@ -78,7 +78,7 @@ Start.
 ## Pairing
 
 Ein neuer Empfänger gehört zu keiner Station und zeigt „KOPPELN“. An der
-Station den Pair-Knopf drücken, dann am Empfänger den Knopf **5 s halten**.
+Station im Menü *Pairing starten* wählen, dann am Empfänger den Knopf **5 s halten**.
 Ablauf und Anzeigen in [station.md](station.md#pairing).
 
 ## Serielle Konsole (115200 Baud)
@@ -119,7 +119,7 @@ MAC-Adresse. Zwei Empfänger mit derselben Nummer werden in `receivers` als
 ## Tally im Betrieb tauschen
 
 Fällt ein Empfänger aus (Akku leer, defekt), ein Ersatzgerät einschalten.
-Ist es noch nicht mit dieser Station gekoppelt, zuerst koppeln (Pair-Knopf,
+Ist es noch nicht mit dieser Station gekoppelt, zuerst koppeln (Menü *Pairing starten*,
 Empfängerknopf 5 s). Den Funkkanal findet es selbst. Dann eine der drei Wege:
 
 - **Weboberfläche:** Ein Ersatzgerät ohne Nummer erscheint oben unter
