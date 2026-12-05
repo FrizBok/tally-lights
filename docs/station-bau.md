@@ -15,6 +15,22 @@ und Firmware-Einstellungen stehen in [station.md](station.md).
 - **Olimex:** auf 4 Domen, RJ45 bündig hinten, beginnt 30 mm hinter der Front.
 - **Rückwand:** SMA (2,4 GHz), RJ45 mit PoE, USB-C (nur Versorgung).
 
+## Tisch und Rack
+
+Kein Stativgewinde: auf dem Tisch steht die Station auf vier Gummifüßen. Für
+ein Rack (1 HE, die Box ist 40 mm hoch) schraubt man seitlich gedruckte
+Rackohren an: PETG-Winkel, 3 mm, Lasche 60 mm an der Seite mit 2 × M3 in die
+Seitenbossen der Wanne, Frontplatte bündig mit der Blende, Langlöcher
+10 × 6,4 mm für M6 in 6,35 und 38,1 mm Höhe. Im Rack die Füße abziehen.
+
+| Rack | Ohr je Seite | Lochmitte ab Box |
+| --- | --- | --- |
+| 10″ (Front 254 mm, Lochabstand 236,5 mm) | 42 mm | 33,3 mm |
+| 19″, eine Station (Front 482,6 mm, Lochabstand 465,1 mm) | 156 mm mit Versteifungsrippe | 147,6 mm |
+| 19″, zwei Stationen nebeneinander (2 mm Fuge) | 70 mm, dazu ein Verbinder hinten unten | 61,6 mm |
+
+Einbautiefe ab Frontschiene etwa 130 mm plus 40 mm für die Stecker.
+
 ## Bedienplatine
 
 ![Lochraster-Layout](img/station-lochraster.svg)
@@ -91,7 +107,7 @@ einen einzelnen Stift einlöten oder den Draht direkt anlöten. EXT1 Pin 1 ist
 
 ## Einbaureihenfolge
 
-1. Drucken: Bodenwanne, Deckel und Frontblende. Einschmelzmuttern setzen: 4 × M3 in die Domen der Olimex (Bohrbild an der Platine abnehmen), 1/4″ mittig im Boden, 4 × M3 für den Deckel, 2 × M3 vorne für die Blende.
+1. Drucken: Bodenwanne, Deckel und Frontblende. Einschmelzmuttern setzen: 4 × M3 in die Domen der Olimex (Bohrbild an der Platine abnehmen), 4 × M3 für den Deckel, 2 × M3 vorne für die Blende, 4 × M3 in die Seitenbossen für die Rackohren (auch wenn sie erst später kommen).
 2. Lochraster auf 24 × 12 Löcher (61 × 30,5 mm) zuschneiden, Kanten glatt feilen und in die zwei Führungsnuten stecken: sie soll leicht gleiten, ohne zu wackeln. Die äußere Lochspalte links und rechts bleibt frei, sie steckt in der Nut.
 3. Bestücken von hinten: J1 (2×5-Wannenstecker, Nase nach oben), J2 (1×8 Stifte), J3 (1×4), J4 (1×2), Q1 (flache Seite nach unten), R1–R3, C1–C3. Lage siehe Layout.
 4. Drehgeber S1 von vorne einsetzen, Welle nach vorne. Die zwei Haltelaschen abkneifen oder die Löcher auf 2 mm aufbohren; er hält über seine Mutter in der Blende.
@@ -115,4 +131,4 @@ einen einzelnen Stift einlöten oder den Draht direkt anlöten. EXT1 Pin 1 ist
 - Flachbandkabel 10-polig mit 2 IDC-Buchsen 2×5, ca. 150 mm
 - Dupont-Kabel 8-adrig Buchse–Buchse ca. 100 mm, 1×4-Dupontbuchse
 - isolierter Schaltdraht 0,14–0,25 mm², Schrumpfschlauch
-- Einschmelzmuttern M3 (10), 1/4″-20 (1), Schrauben M3 × 8 (10), 4 Gummifüße
+- Einschmelzmuttern M3 (14), Schrauben M3 × 8 (14), 4 Gummifüße
