@@ -11,7 +11,7 @@
 //
 // At the first start the station creates its own network (random id and
 // key) on the quietest of channels 1/6/11. Receivers join it by pairing:
-// pair button, OLED menu, web page or console "pair", then hold the
+// pair button, panel menu, web page or console "pair", then hold the
 // receiver's button 5 s. Only frames signed with the key count.
 #include <Arduino.h>
 #include <ETH.h>
@@ -84,6 +84,7 @@ void printStatus() {
   Serial.printf("radio: %s, channel %u, network %u, station \"%s\"\n", radioOk ? "on" : "FAILED",
                 config.channel, config.networkId, config.name.c_str());
   const std::uint32_t pairLeft = pairing.remainingMs(millis());
+  if (station_panel::standby()) Serial.println("standby: no tally frames sent");
   if (pairLeft > 0) Serial.printf("pairing open, %lus left\n", static_cast<unsigned long>(pairLeft / 1000));
   printTally();
 }
@@ -130,6 +131,8 @@ void sendCommand(const tally::PlannedCommand& planned) {
 }
 
 void startPairing() {
+  // Pairing from the web page or console wakes a station in standby.
+  station_panel::setStandby(false);
   pairing.open(millis());
   Serial.println("pairing open for 60 s: hold the receiver button 5 s");
 }
@@ -253,12 +256,15 @@ std::vector<std::string> applyWebConfig(const std::string& body) {
 void handleLine(const std::string& line) {
   if (line == "help") {
     Serial.println(
-        "commands: show | status | save | reset | receivers | pair | pair stop |\n"
+        "commands: show | status | save | reset | receivers | pair | pair stop | standby on|off |\n"
         "  identify <slot|mac> | renumber <slot|mac> <new 0-40> | replace <slot> <mac> |\n"
         "  brightness <slot|mac> <0-255> | unpair <slot|mac> |\n"
         "  source <atem|vmix|obs|none> <host> [port] |\n"
         "  password <text> | name <text> | network <id> | key <32 hex> | channel <1-13> |\n"
         "  assign <slot> input <n> [me <n>|aux <n>] | assign <slot> scene <a>|<b> | unassign <slot>");
+  } else if (line == "standby on" || line == "standby off") {
+    station_panel::setStandby(line == "standby on");
+    Serial.println(station_panel::standby() ? "standby" : "running");
   } else if (line == "show") {
     printConfig();
   } else if (line == "status") {
@@ -346,6 +352,7 @@ tally::StationView stationView(std::uint32_t now) {
     sr.brightness = r.brightness;
     v.receivers.push_back(sr);
   }
+  v.standby = station_panel::standby();
   return v;
 }
 
@@ -445,7 +452,10 @@ void loop() {
   if (source.fetch(snapshotVersion, snapshot)) recompute();
 
   const std::uint32_t now = millis();
-  if (scheduler.poll(now)) {
+  // Standby (on/off key): receivers lose the signal and show it.
+  const bool standby = station_panel::standby();
+  if (standby && pairing.isOpen(now)) stopPairing();
+  if (scheduler.poll(now) && !standby) {
     ++frame.header.sequence;
     std::uint8_t buf[tally::kMaxFrameSize];
     const std::size_t n = tally::encode(frame, buf, sizeof buf, config.key);

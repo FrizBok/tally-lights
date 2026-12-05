@@ -287,6 +287,41 @@ static void test_pick_quiet_channel() {
   TEST_ASSERT_EQUAL(1, pickQuietChannel(ch2, rssi2, 3));
 }
 
+static void test_power_key_standby_and_wake() {
+  PowerKey k;
+  using E = PowerKey::Event;
+  TEST_ASSERT_TRUE(k.update(true, 1000) == E::None);
+  TEST_ASSERT_TRUE(k.update(true, 2000) == E::None);
+  TEST_ASSERT_TRUE(k.update(false, 2100) == E::Home);  // short press
+  TEST_ASSERT_FALSE(k.standby());
+
+  TEST_ASSERT_TRUE(k.update(true, 5000) == E::None);
+  TEST_ASSERT_TRUE(k.update(true, 6999) == E::None);
+  TEST_ASSERT_TRUE(k.update(true, 7000) == E::EnterStandby);  // while held
+  TEST_ASSERT_TRUE(k.standby());
+  TEST_ASSERT_TRUE(k.update(true, 9000) == E::None);          // fires once
+  TEST_ASSERT_TRUE(k.update(false, 9100) == E::None);         // no Home on release
+
+  TEST_ASSERT_TRUE(k.update(true, 20000) == E::Wake);
+  TEST_ASSERT_FALSE(k.standby());
+  TEST_ASSERT_TRUE(k.update(true, 23000) == E::None);  // same press: no standby again
+  TEST_ASSERT_TRUE(k.update(false, 23100) == E::None);
+
+  StationView v;
+  v.radioOk = true;
+  v.sourceConnected = true;
+  v.sourceType = SourceType::Atem;
+  v.standby = true;
+  const Rgb led = stationLedColor(v, 0);
+  TEST_ASSERT_TRUE(led.r > 0 && led.r < 128 && led.g == 0 && led.b == 0);
+
+  StationUi ui;
+  ui.onClick(v, 0);  // menu
+  TEST_ASSERT_TRUE(ui.page() == StationUi::Page::Menu);
+  ui.onHomeKey(10);
+  TEST_ASSERT_TRUE(ui.page() == StationUi::Page::Home);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_home_shows_source_and_name);
@@ -301,5 +336,6 @@ int main() {
   RUN_TEST(test_quadrature_counts_detents_and_ignores_bounce);
   RUN_TEST(test_create_network_and_config_roundtrip);
   RUN_TEST(test_pick_quiet_channel);
+  RUN_TEST(test_power_key_standby_and_wake);
   return UNITY_END();
 }

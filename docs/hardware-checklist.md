@@ -26,7 +26,8 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 
 ## Station
 
-- [ ] OLED (SH1106) an UEXT erkannt, Startseite zeigt Tally 1–16 live
+- [ ] Farbdisplay (ST7789) zeigt nach dem Start die Startseite, Tally 1–16 live in Rot/Grün
+- [ ] Ein/Aus 2 s: Display dunkel, Ring rot gedimmt, Empfänger zeigen „kein Signal“; kurzer Druck weckt
 - [ ] Drehrad: ein Klick = ein Eintrag in beide Richtungen (sonst `kEncoderTransitionsPerDetent`)
 - [ ] Rad halten = zurück, kurzer Druck = Auswahl, kein Doppelauslösen
 - [ ] Pair-Knopf vorne (parallel zu BUT1) und BUT1 starten/stoppen Pairing

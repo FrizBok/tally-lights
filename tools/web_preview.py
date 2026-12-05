@@ -101,12 +101,12 @@ def status() -> dict:
                           "power": "pack" if pack else "battery", "onBuffer": on_buffer,
                           "duplicate": False, "batteryMv": 3600 + batt * 6, "batteryPercent": batt,
                           "usb": batt == 100, "rssiRx": rx, "rssiTx": tx, "linkIssues": rx < -85,
-                          "brightness": 96, "firmware": "0.8",
+                          "brightness": 96, "firmware": "0.9",
                           "seenAgo": int(t % 2) if online else int(t - r["gone"])})
     for r in receivers:
         r["duplicate"] = r["id"] != 0 and r["online"] and sum(
             1 for o in receivers if o["online"] and o["id"] == r["id"]) > 1
-    return {"firmware": "0.8", "ethernet": "192.168.10.20", "uptime": int(t),
+    return {"firmware": "0.9", "ethernet": "192.168.10.20", "uptime": int(t),
             "source": {"type": CONFIG["source"]["type"], "connected": True,
                        "status": "ATEM: connected to ATEM Mini Pro at 192.168.10.240"},
             "radio": {"ok": True, "channel": CONFIG["channel"], "network": CONFIG["network"],

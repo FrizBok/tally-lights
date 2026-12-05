@@ -18,7 +18,7 @@ ersten Mal geprüft werden soll, steht in der [Prüfliste](hardware-checklist.md
 2. `pio run -e bridge -t upload`
 3. `pio device monitor -e bridge` öffnen. Es erscheint `tally bridge 0.x`.
 4. Netzwerkkabel ins Regienetz stecken, `status` eingeben: dort steht die
-   IP-Adresse (mit Bedienteil auch auf dem OLED). Beim ersten Start legt die
+   IP-Adresse (mit Bedienteil auch auf dem Display). Beim ersten Start legt die
    Station ihr eigenes Funknetz an (`new station network ...`).
 
 ## 3. Quelle einstellen
