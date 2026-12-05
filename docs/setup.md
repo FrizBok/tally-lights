@@ -44,7 +44,7 @@ Nach **Speichern** zeigt die Kopfzeile grün „connected“.
 3. Nummer vergeben: Drehschalter auf die Kameranummer stellen (1 bis 16).
    Für 17 bis 40: Taster 1,5 s halten, mit kurzen Drücken hochzählen,
    wieder 1,5 s halten. Alternativ in der Empfänger-Konsole `id 3`.
-4. Koppeln: an der Station den Pair-Knopf drücken (oder in der
+4. Koppeln: an der Station im Menü *Pairing starten* wählen (oder in der
    Weboberfläche *Pairing starten*), dann am Empfänger den Knopf 5 s halten.
    Er zeigt „GEKOPPELT“ und erscheint in der Weboberfläche unter
    **Empfänger**. Einmal pro Empfänger nötig, siehe [station.md](station.md).

@@ -6,7 +6,8 @@
 //   Home      live tally of cameras 1..16, source and radio state,
 //             one line with the most important warning
 //   turn      -> camera list,  click -> menu,  hold the knob 1 s -> back
-//   pair key  -> start pairing (60 s window), pressed again -> stop
+//   menu "Pairing starten" or BUT1 on the board -> 60 s pairing window,
+//             BUT1 again -> stop
 //
 // Menu: Pairing, Kameras, Quelle, Helligkeit alle, Funkkanal, Info.
 // "Quelle" picks ATEM/OBS/vMix and the mixer's IP address digit group by

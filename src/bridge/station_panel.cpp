@@ -343,7 +343,7 @@ std::vector<tally::StationAction> poll(const tally::StationView& view, std::uint
   const int p = pairKey.update(now);
 
   if (powerKey.standby()) {
-    // Dark: the knob and the pair key only wake the station.
+    // Dark: the knob and BUT1 only wake the station.
     if (k == 1 || p == 1) {
       powerKey.setStandby(false);
       ui.onHomeKey(now);

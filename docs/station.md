@@ -1,7 +1,7 @@
 # Station: Bedienteil, Pairing und Aufbau
 
 Die Station (Bridge, Olimex ESP32-POE-ISO-EA) lässt sich komplett am Gerät
-bedienen: ein 1,9″-Farbdisplay, ein Dreh-Drück-Rad, ein Pair-Knopf und ein
+bedienen: ein 1,9″-Farbdisplay, ein Dreh-Drück-Rad und ein
 Ein/Aus-Taster, dessen Leuchtring die Status-LED ist.
 Die Weboberfläche bleibt für Komfort (Zuordnung der Eingänge, OBS-Passwort),
 wird für den Betrieb aber nicht gebraucht.
@@ -25,7 +25,7 @@ neuen Kanal selbst wieder, nach wenigen Sekunden.
 
 ## Pairing
 
-1. An der Station den **Pair-Knopf** drücken (oder Menü → *Pairing starten*,
+1. An der Station im Menü *Pairing starten* wählen (oder
    Weboberfläche → *Pairing starten*, Konsole `pair`). Die Station ist 60 s
    koppelbar, das Display zählt herunter, der Leuchtring blinkt blau.
 2. Am Empfänger den **Knopf 5 s halten** (nach 1,5 s erscheint kurz die
@@ -52,7 +52,7 @@ Knopf.
 
 | Eingabe | Wirkung |
 | --- | --- |
-| Pair-Knopf | Pairing starten, nochmal drücken beendet |
+| BUT1 auf der Olimex (innen, nur Service) | Pairing starten, nochmal drücken beendet |
 | Rad drehen (Startseite) | Kameraliste |
 | Rad drücken | Menü öffnen, Eintrag wählen, Wert übernehmen |
 | Rad 0,8 s gedrückt halten | eine Ebene zurück |
@@ -107,7 +107,8 @@ ziehen.
 
 Die Frontplatine hängt an der **UEXT-Buchse** (10-polig, 2,54 mm) über ein
 Flachbandkabel, dazu ein einzelner Draht von der Leiste EXT2 für die
-Hintergrundbeleuchtung. Der Pair-Taster liegt parallel zu BUT1. Am Board muss
+Hintergrundbeleuchtung. Einen eigenen Pair-Taster gibt es nicht, Pairing
+startet im Menü. Am Board muss
 nichts gelötet werden (Pfostenstecker).
 
 | Pin | GPIO | an |
@@ -123,7 +124,7 @@ nichts gelötet werden (Pfostenstecker).
 | UEXT 10 | 5 | Ein/Aus-Taster (10-kΩ-Pull-up R36 auf dem Board) |
 | UEXT 3 | 4 | Leuchtring: WS2812B, Daten über 330 Ω |
 | EXT2 5 | 33 | Display BLK (Hintergrundbeleuchtung, PWM) |
-| – | 34 | Pair-Taster: parallel zu BUT1 (Pull-up ist auf dem Board) |
+| – | 34 | BUT1 auf der Olimex: startet ebenfalls Pairing (Service, im Gehäuse) |
 
 Display-RST über 10 kΩ an 3,3 V und 100 nF an GND (Reset beim Einschalten).
 Die WS2812B braucht 5 V: vom 5-V-Pin der Erweiterungsleiste (bei PoE und USB
@@ -140,10 +141,9 @@ Ohne angeschlossenes Display läuft die Station normal weiter.
 | Farbdisplay | 1,9″ IPS ST7789, 170 × 320, SPI, 8 Pins (GND, VCC, SCL, SDA, RES, DC, CS, BLK) | aktive Fläche ca. 22 × 43 mm, Modul ca. 50 × 28 mm. Varianten ohne CS-Pin gehen auch |
 | Dreh-Drück-Rad | Bourns PEC09 mit Taster (9 mm Gehäuse, z. B. PEC09-2320F-S0015) | deutlich kleiner als die üblichen 12-mm-EC11. Rastung beachten, siehe unten |
 | Knopf für das Rad | Ø 12–15 mm, flach, Rändel | für 6-mm-D-Welle |
-| Pair-Knopf | 6 × 6 mm Printtaster auf der Frontplatine mit Ø 4 mm Stößel durch die Front, leicht versenkt | klein und gegen versehentliches Drücken geschützt |
 | Ein/Aus mit Leuchtring | Taster Ø 10 mm mit Lichtleiter-Ring, dahinter 1 × WS2812B-2020 | der Ring ist die Status-LED |
 | Antenne | U.FL-auf-SMA-Pigtail (Schottdurchführung) + 2,4-GHz-Stabantenne 3–5 dBi | ersetzt die beiliegende Klebeantenne, deutlich mehr Reichweite |
-| USB-C | USB-C-Einbaubuchse mit kurzem Kabel auf Micro-USB (Panel-Mount-Verlängerung) | speist die Station und erlaubt Firmware-Updates ohne Öffnen |
+| USB-C | USB-C-Einbaubuchse hinten neben dem RJ45, Winkelkabel (ca. 150 mm) innen zur Micro-USB der Olimex | speist die Station und erlaubt Firmware-Updates ohne Öffnen |
 
 **Rastung des Rads:** Encoder mit gleich vielen Impulsen wie Raststufen (z. B.
 15/15, 20/20) brauchen `kEncoderTransitionsPerDetent = 4` (Standard), solche

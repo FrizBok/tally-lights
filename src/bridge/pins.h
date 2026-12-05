@@ -1,6 +1,6 @@
 // Operating panel of the station on the Olimex ESP32-POE-ISO.
 //
-// The front board (display, encoder, keys, light ring) is wired to the UEXT
+// The front board (display, encoder, on/off key, light ring) is wired to the UEXT
 // connector (10-pin, 2.54 mm) plus one wire from EXT2 for the backlight:
 //
 //   UEXT pin  GPIO  connected to
@@ -16,8 +16,8 @@
 //   10        5     on/off key (10k pull-up R36 on the board)
 //   3         4     light ring of the on/off key: one WS2812B (5 V, data via 330 Ohm)
 //   EXT2-5    33    display backlight BLK (PWM)
-//   -         34    pair button: on-board BUT1; the front key is wired in
-//                   parallel to BUT1 (input only, pull-up on the board)
+//   -         34    on-board BUT1 starts pairing (service only, inside the
+//                   case; the front has no pair key, use the menu)
 //
 // Display CS is tied to GND, its RST to 3.3 V via 10k with 100 nF to GND
 // (reset at power-up). GPIO 12, 17-19, 21-23, 25-27 belong to Ethernet;
