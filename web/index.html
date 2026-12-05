@@ -140,6 +140,7 @@ async function refresh() {
     .sort((a, b) => a.bank - b.bank);
   if (!stations.some(x => x.url === base)) { base = ''; loadConfig(); }
   renderTabs();
+  fetchConfigs();
   renderTally();
   const s = stations.find(x => x.url === base).s;
   if (!s) { dot($('dotSource'), 'bad'); $('txtSource').textContent = 'Station nicht erreichbar'; return; }
@@ -185,13 +186,33 @@ function selectStation(url) {
   loadConfig().then(refresh);
 }
 
+// Configs of the other stations, so their unassigned cameras are greyed out
+// like on the selected one. Re-read every 10 s.
+const configs = {};  // url -> {cfg, at}
+function fetchConfigs() {
+  const now = Date.now();
+  for (const x of stations) {
+    if (x.url === base || !x.s) continue;
+    const c = configs[x.url];
+    if (c && (c.loading || now - c.at < 10000)) continue;
+    configs[x.url] = Object.assign(c || {}, {loading: true});
+    fetch(x.url + '/api/config').then(r => r.json())
+      .then(cfg => { configs[x.url] = {cfg, at: Date.now()}; renderTally(); })
+      .catch(() => { configs[x.url] = {cfg: c && c.cfg, at: Date.now()}; });
+  }
+}
+
 // Live tally of all stations on the mixer, by bank.
 function renderTally() {
   const many = stations.length > 1;
   $('tally').innerHTML = stations.map(x => {
     const first = (x.s && x.s.bank ? x.s.bank.first : (x.bank - 1) * 16 + 1);
     const tally = x.s ? x.s.tally : Array(16).fill('off');
-    const used = x.url === base && config ? config.slots.map(c => c.kind !== 'none') : tally.map(() => true);
+    const cfg = x.url === base ? config : (configs[x.url] || {}).cfg;
+    // Bright: the camera follows a mixer input and a receiver with its number is online
+    // (as on the station display). Dim: nothing assigned or no device.
+    const online = new Set(x.s ? x.s.receivers.filter(r => r.online && r.id).map(r => r.id) : []);
+    const used = tally.map((_, i) => online.has(i + 1) && (!cfg || cfg.slots[i].kind !== 'none'));
     const tiles = tally.map((t, i) =>
       `<div class="slot ${t !== 'off' ? t : ''} ${used[i] ? '' : 'unused'}">${first + i}` +
       `<small>${t === 'program' ? 'PGM' : t === 'preview' ? 'PVW' : '&nbsp;'}</small></div>`).join('');
