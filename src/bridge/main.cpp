@@ -571,6 +571,9 @@ void loop() {
   if (standby && pairing.isOpen(now)) stopPairing();
   if (scheduler.poll(now) && !standby) {
     ++frame.header.sequence;
+    // Receivers from 0.12 echo the stamp: the web page shows the delay.
+    frame.hasStamp = true;
+    frame.stamp = static_cast<std::uint16_t>(now);
     std::uint8_t buf[tally::kMaxFrameSize];
     const std::size_t n = tally::encode(frame, buf, sizeof buf, config.key);
     espnow_link::broadcast(buf, n);

@@ -40,7 +40,10 @@ static void test_status_json() {
   st.batteryPercent = 77;
   st.firmwareVersion = 0x0003;
   reg.onStatus({1, 2, 3, 4, 5, 6}, st, -55, 9000);
-  st.flags = StatusFrame::kFlagUsbPack | StatusFrame::kFlagOnBuffer;
+  st.flags = StatusFrame::kFlagUsbPack | StatusFrame::kFlagOnBuffer | StatusFrame::kFlagWifi;
+  st.hasEcho = true;
+  st.echoStamp = 9400;
+  st.echoAgeMs = 60;
   reg.onStatus({1, 2, 3, 4, 5, 7}, st, -60, 9500);
 
   BridgeStatus s;
@@ -83,6 +86,15 @@ static void test_status_json() {
   TEST_ASSERT_FALSE(doc["receivers"][0]["onBuffer"].as<bool>());
   TEST_ASSERT_EQUAL_STRING("pack", doc["receivers"][1]["power"]);
   TEST_ASSERT_TRUE(doc["receivers"][1]["onBuffer"].as<bool>());
+  TEST_ASSERT_EQUAL_STRING("espnow", doc["receivers"][0]["link"]);
+  TEST_ASSERT_TRUE(doc["receivers"][0]["latencyMs"].isNull());
+  TEST_ASSERT_EQUAL_STRING("wifi", doc["receivers"][1]["link"]);
+  TEST_ASSERT_EQUAL(40, doc["receivers"][1]["latencyMs"].as<int>());
+  TEST_ASSERT_EQUAL_STRING("station", doc["kind"]);
+  s.hub = true;
+  TEST_ASSERT_FALSE(deserializeJson(doc, statusJson(s, c)));
+  TEST_ASSERT_EQUAL_STRING("hub", doc["kind"]);
+  TEST_ASSERT_EQUAL_STRING("wifi", doc["radio"]["link"]);
 }
 
 int main() {

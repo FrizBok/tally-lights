@@ -59,6 +59,11 @@ void ReceiverController::onRadioFrame(const std::uint8_t* data, std::size_t len,
     lastFrame_ = frame;
     haveFrame_ = true;
     rssi_ = rssi;
+    if (frame.hasStamp) {
+      haveEcho_ = true;
+      echoStamp_ = frame.stamp;
+      echoAtMs_ = nowMs;
+    }
   } else if (header.type == FrameType::Command) {
     CommandFrame cmd;
     if (decode(data, len, settings_.networkId, cmd, settings_.key) != DecodeResult::Ok) return;
@@ -295,9 +300,26 @@ std::size_t ReceiverController::pollStatus(std::uint32_t nowMs, std::uint8_t* ou
     s.flags |= StatusFrame::kFlagLinkLost;
   }
   lostAtLastStatus_ = link_.lostFrames();
+  if (settings_.link == LinkMode::Wifi) s.flags |= StatusFrame::kFlagWifi;
   s.firmwareVersion = kFirmwareVersion;
   s.brightness = settings_.brightness;
+  s.hasExtension = true;
+  s.mac = mac_;
+  if (haveEcho_) {
+    s.hasEcho = true;
+    s.echoStamp = echoStamp_;
+    const std::uint32_t age = nowMs - echoAtMs_;
+    s.echoAgeMs = static_cast<std::uint16_t>(age > 0xFFFF ? 0xFFFF : age);
+  }
   return encode(s, out, capacity, settings_.key);
+}
+
+bool ReceiverController::wantsFullRadio(std::uint32_t nowMs) const {
+  if (pairing_.active() || selecting_) return true;
+  if (identifying_ && static_cast<std::int32_t>(identifyUntil_ - nowMs) > 0) return true;
+  if (!paired() || !haveFrame_ || !link_.linkAlive(nowMs)) return true;
+  const TallyState s = lastFrame_.stateFor(settings_.id);
+  return s == TallyState::Program || s == TallyState::Preview;
 }
 
 }  // namespace tally

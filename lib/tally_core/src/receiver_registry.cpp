@@ -24,6 +24,13 @@ bool ReceiverRegistry::onStatus(const MacAddress& mac, const StatusFrame& s, std
   it->brightness = s.brightness;
   it->lastSeenMs = nowMs;
   ++it->statusCount;
+  if (s.hasEcho) {
+    const std::uint16_t sinceStamp = static_cast<std::uint16_t>(nowMs - s.echoStamp);
+    // An echo older than the last report is stale (sender restarted).
+    it->latencyMs = sinceStamp >= s.echoAgeMs && sinceStamp - s.echoAgeMs < 5000
+                        ? static_cast<std::uint16_t>(sinceStamp - s.echoAgeMs)
+                        : ReceiverInfo::kUnknownLatency;
+  }
   return true;
 }
 

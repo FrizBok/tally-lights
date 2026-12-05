@@ -1,6 +1,7 @@
 // Tally receiver firmware (Seeed XIAO ESP32-S3).
 //
-// Listens for tally frames over ESP-NOW and shows the state of its own
+// Listens for tally frames over ESP-NOW (from a station) or, in Wi-Fi mode,
+// over UDP in a normal Wi-Fi network (from the PC hub), and shows the state of its own
 // number on the front ring (audience) and the back LED and display (camera
 // operator). Reports battery and signal to the bridge every 2 s.
 //
@@ -11,7 +12,9 @@
 // Hold 5 s to pair with a station: the receiver searches all channels for a
 // station whose pairing window is open and joins the strongest one.
 // Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair |
-//   preview on|off | power battery|pack | packtime <minutes> | dial on|off | info
+//   preview on|off | power battery|pack | packtime <minutes> | dial on|off | info |
+//   mode espnow|wifi | wifi ssid|pass|ip|power ... | wifi scan | hub <ip>|auto
+//   (see wifi_settings.h; the hub's setup page sends the same lines)
 //
 // Power: variant A runs from an 18650 cell; variant B ("power pack") from a
 // USB-C AA pack with a supercap that bridges a pack swap (docs/receiver-usb.md).
@@ -30,6 +33,7 @@
 #include "../common/espnow_link.h"
 #include "pins.h"
 #include "receiver_settings.h"
+#include "wifi_link.h"
 
 namespace {
 
@@ -43,6 +47,14 @@ std::unique_ptr<tally::ChannelScanner> scanner;
 std::uint32_t lastFrameMs = 0;
 bool everReceived = false;
 std::string consoleLine;
+
+// Wi-Fi mode (stored.settings.link == Wifi): fixed at start, a change restarts.
+bool wifiMode = false;
+std::uint32_t hubIp = 0;  // learned from signed tally frames, else configured
+std::uint16_t hubPort = tally::kHubPort;
+bool powerSaving = false;
+
+tally::MacAddress ownMac() { return wifiMode ? wifi_link::ownMac() : espnow_link::ownMac(); }
 
 void showLeds(std::uint32_t now) {
   const tally::IndicatorOutput out = controller->leds(now);
@@ -118,7 +130,9 @@ void showDisplay(std::uint32_t now) {
   const char* state = "";
   switch (d.mode) {
     case tally::DisplayModel::Mode::SelectId: state = "NUMMER?"; break;
-    case tally::DisplayModel::Mode::NoSignal: state = "KEIN FUNK"; break;
+    case tally::DisplayModel::Mode::NoSignal:
+      state = !wifiMode ? "KEIN FUNK" : wifi_link::connected() ? "KEIN HUB" : "KEIN WLAN";
+      break;
     case tally::DisplayModel::Mode::Unpaired: state = "KOPPELN"; break;
     case tally::DisplayModel::Mode::Pairing:
     case tally::DisplayModel::Mode::PairResult:
@@ -226,16 +240,57 @@ void handleConsole(const std::string& line) {
   char word[16] = {0}, arg[8] = {0};
   std::sscanf(line.c_str(), "%15s %7s", word, arg);
   const std::string cmd = word;
+  if (line == "wifi scan") {
+    wifi_link::printScan();
+    return;
+  }
+  {
+    tally::ReceiverSettings s = controller->settings();
+    tally::WifiSettings w = stored.wifi;
+    const tally::WifiCommandResult r = tally::applyWifiCommand(line, w, s);
+    if (r.recognized) {
+      if (!r.error.empty()) {
+        Serial.printf("error: %s\n", r.error.c_str());
+        return;
+      }
+      if (!controller->flashWritesAllowed()) {
+        Serial.println("on buffer: plug in a pack first");
+        return;
+      }
+      stored.settings = s;
+      stored.wifi = w;
+      receiver_settings::save(stored);
+      if (r.restartNeeded) {
+        Serial.println("saved, restarting");
+        Serial.flush();
+        delay(100);
+        ESP.restart();
+      }
+      controller.reset(new tally::ReceiverController(s, ownMac()));
+      Serial.println("saved");
+      return;
+    }
+  }
   if (cmd == "info") {
-    const tally::MacAddress mac = espnow_link::ownMac();
+    const tally::MacAddress mac = ownMac();
     Serial.printf("tally receiver %u.%u, mac %02X:%02X:%02X:%02X:%02X:%02X\n",
                   tally::kFirmwareMajor, tally::kFirmwareMinor, mac[0], mac[1], mac[2], mac[3],
                   mac[4], mac[5]);
-    Serial.printf("id %u, network %u%s, channel %u%s, brightness %u, front preview %s\n",
+    Serial.printf("id %u, network %u%s, brightness %u, front preview %s\n",
                   controller->settings().id, controller->settings().networkId,
-                  controller->paired() ? "" : " (not paired)", scanner->channel(),
-                  scanner->searching() ? " (searching)" : "", controller->settings().brightness,
+                  controller->paired() ? "" : " (not paired)", controller->settings().brightness,
                   controller->settings().frontShowsPreview ? "on" : "off");
+    Serial.print(tally::describeWifi(stored.wifi, controller->settings()).c_str());
+    if (wifiMode) {
+      Serial.printf("wifi: %s, ip %s, %d dBm, hub %s, radio %s\n",
+                    wifi_link::connected() ? "connected" : "NOT CONNECTED",
+                    tally::ipToString(wifi_link::localIp()).c_str(), wifi_link::rssi(),
+                    hubIp ? tally::ipToString(hubIp).c_str() : "not found yet",
+                    powerSaving ? "modem sleep" : "always on");
+    } else {
+      Serial.printf("esp-now channel %u%s\n", scanner->channel(),
+                    scanner->searching() ? " (searching)" : "");
+    }
     if (packMode()) {
       const tally::PackPowerMonitor& p = controller->packPower();
       Serial.printf("power: pack (runtime %u min), %s, supercap %u mV, pack in for %lu min\n",
@@ -290,7 +345,10 @@ void handleConsole(const std::string& line) {
   } else {
     Serial.println(
         "commands: info | pair | unpair | id <0-16> | network <1-65535> | key <32 hex> |\n"
-        "  preview on|off | power battery|pack | packtime <30-2400 minutes> | dial on|off");
+        "  preview on|off | power battery|pack | packtime <30-2400 minutes> | dial on|off |\n"
+        "  mode espnow|wifi | wifi ssid <name> | wifi pass <password> | wifi scan |\n"
+        "  wifi ip dhcp | wifi ip <address> <mask> <gateway> | wifi power adaptive|full|save |\n"
+        "  hub <address> [port] | hub auto");
     return;
   }
   if (!controller->flashWritesAllowed()) {
@@ -300,7 +358,7 @@ void handleConsole(const std::string& line) {
   stored.settings = s;
   receiver_settings::save(stored);
   // Recreate the controller with the new settings; link state restarts.
-  controller.reset(new tally::ReceiverController(s, espnow_link::ownMac()));
+  controller.reset(new tally::ReceiverController(s, ownMac()));
   Serial.println("saved");
 }
 
@@ -310,7 +368,7 @@ void pollConsole() {
     if (c == '\r' || c == '\n') {
       if (!consoleLine.empty()) handleConsole(consoleLine);
       consoleLine.clear();
-    } else if (consoleLine.size() < 64) {
+    } else if (consoleLine.size() < 128) {
       consoleLine += c;
     }
   }
@@ -344,15 +402,84 @@ void setup() {
   back.show();
   display.begin();
 
-  if (!espnow_link::begin(stored.channel)) Serial.println("ERROR: ESP-NOW radio failed to start");
-  controller.reset(new tally::ReceiverController(stored.settings, espnow_link::ownMac()));
+  wifiMode = stored.settings.link == tally::LinkMode::Wifi;
+  if (wifiMode) {
+    hubIp = stored.wifi.hubIp;
+    hubPort = stored.wifi.hubPort;
+    wifi_link::begin(stored.wifi);
+  } else if (!espnow_link::begin(stored.channel)) {
+    Serial.println("ERROR: ESP-NOW radio failed to start");
+  }
+  controller.reset(new tally::ReceiverController(stored.settings, ownMac()));
   scanner.reset(new tally::ChannelScanner(stored.channel));
-  Serial.printf("tally receiver %u.%u, id %u\n", tally::kFirmwareMajor, tally::kFirmwareMinor,
-                stored.settings.id);
+  Serial.printf("tally receiver %u.%u, id %u, mode %s\n", tally::kFirmwareMajor,
+                tally::kFirmwareMinor, stored.settings.id, wifiMode ? "wifi" : "espnow");
 }
+
+namespace {
+
+// Wi-Fi mode: frames come from the hub over UDP; no channels to search.
+void loopWifi(std::uint32_t now) {
+  wifi_link::poll(now);
+  wifi_link::Datagram d;
+  while (wifi_link::receive(d)) {
+    const std::uint32_t before = controller->link().receivedFrames();
+    controller->onRadioFrame(d.data, d.len, wifi_link::rssi(), now);
+    if (controller->link().receivedFrames() != before) {
+      // A frame signed with our key: this is our hub, answer there.
+      lastFrameMs = now;
+      everReceived = true;
+      hubIp = d.fromIp;
+      hubPort = d.fromPort;
+    }
+  }
+  controller->poll(now);
+  controller->takePairedChannel();  // no radio channel to follow in Wi-Fi mode
+
+  controller->onButton(digitalRead(pins::kButton) == LOW, now);
+  controller->onDial(readDial(), now);
+  if (controller->takeSettingsChanged()) saveSettings();
+
+  readBattery(now);
+  std::uint8_t buf[tally::kMaxFrameSize];
+  const std::size_t n = controller->pollStatus(now, buf, sizeof buf);
+  if (n > 0) {
+    // Pair requests go to everyone. Status goes to the hub, and as a
+    // broadcast too while the hub is unknown or silent, so a restarted hub
+    // (or one with a new address) finds us again.
+    const bool hubQuiet = !everReceived || now - lastFrameMs > 5000;
+    if (!controller->pairingActive() && hubIp != 0) wifi_link::sendTo(hubIp, hubPort, buf, n);
+    if (controller->pairingActive() || hubIp == 0 || hubQuiet) {
+      wifi_link::broadcast(tally::kHubPort, buf, n);
+    }
+  }
+
+  // Modem sleep saves about 60 mA but delays a frame up to one beacon
+  // interval; adaptive keeps the radio on while it matters.
+  bool save = false;
+  switch (stored.wifi.power) {
+    case tally::WifiPower::Full: save = false; break;
+    case tally::WifiPower::Save: save = true; break;
+    case tally::WifiPower::Adaptive: save = !controller->wantsFullRadio(now); break;
+  }
+  if (save != powerSaving) {
+    powerSaving = save;
+    wifi_link::setPowerSave(save);
+  }
+}
+
+}  // namespace
 
 void loop() {
   const std::uint32_t now = millis();
+  if (wifiMode) {
+    loopWifi(now);
+    showLeds(now);
+    showDisplay(now);
+    pollConsole();
+    delay(1);
+    return;
+  }
 
   RadioPacket packet;
   while (espnow_link::receive(packet)) {

@@ -27,6 +27,8 @@ struct BridgeStatus {
   bool bankConflict = false;
   // Other stations on the same mixer (station_group.h), for the shared view.
   const std::vector<PeerStation>* group = nullptr;
+  // PC hub (receivers over Wi-Fi/UDP) instead of a station (ESP-NOW).
+  bool hub = false;
 };
 
 // {"firmware":..., "ethernet":..., "source":{...}, "radio":{...},

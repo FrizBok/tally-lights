@@ -54,7 +54,8 @@ bool signatureOk(const std::uint8_t* data, std::size_t len, const NetworkKey& ke
 // payload and `payloadLen` holds its length.
 DecodeResult open(const std::uint8_t* data, std::size_t len, std::uint16_t expectedNetwork,
                   const NetworkKey& key, FrameType expectedType, std::size_t expectedPayload,
-                  FrameHeader& header, const std::uint8_t*& payload) {
+                  FrameHeader& header, const std::uint8_t*& payload,
+                  std::size_t* payloadLen = nullptr) {
   DecodeResult r = peekHeader(data, len, header);
   if (r != DecodeResult::Ok) return r;
   if (header.type != expectedType) return DecodeResult::WrongType;
@@ -63,6 +64,7 @@ DecodeResult open(const std::uint8_t* data, std::size_t len, std::uint16_t expec
   if (data[8] < expectedPayload) return DecodeResult::BadLength;
   if (!signatureOk(data, len, key)) return DecodeResult::BadSignature;
   payload = data + kHeaderSize;
+  if (payloadLen != nullptr) *payloadLen = data[8];
   return DecodeResult::Ok;
 }
 
@@ -83,8 +85,9 @@ std::uint16_t crc16(const std::uint8_t* data, std::size_t len) {
 
 std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity,
                    const NetworkKey& key) {
-  if (capacity < kTallyFrameSize) return 0;
-  std::uint8_t* p = writeHeader(f.header, FrameType::Tally, kTallyPayloadSize, out);
+  const std::size_t payload = kTallyPayloadSize + (f.hasStamp ? kTallyStampSize : 0);
+  if (capacity < kHeaderSize + payload + kTrailerSize) return 0;
+  std::uint8_t* p = writeHeader(f.header, FrameType::Tally, static_cast<std::uint8_t>(payload), out);
   p[0] = f.flags;
   p[1] = f.bank;
   std::uint8_t* bits = p + 2;
@@ -93,21 +96,31 @@ std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity,
     const std::uint8_t v = static_cast<std::uint8_t>(f.states[i]) & 0x03;
     bits[i / 4] |= static_cast<std::uint8_t>(v << ((i % 4) * 2));
   }
-  return finish(out, kTallyPayloadSize, key);
+  if (f.hasStamp) put16(p + kTallyPayloadSize, f.stamp);
+  return finish(out, payload, key);
 }
 
 std::size_t encode(const StatusFrame& f, std::uint8_t* out, std::size_t capacity,
                    const NetworkKey& key) {
-  if (capacity < kStatusFrameSize) return 0;
-  std::uint8_t* p = writeHeader(f.header, FrameType::Status, kStatusPayloadSize, out);
+  const std::size_t payload = kStatusPayloadSize + (f.hasExtension ? kStatusExtensionSize : 0);
+  if (capacity < kHeaderSize + payload + kTrailerSize) return 0;
+  std::uint8_t* p = writeHeader(f.header, FrameType::Status, static_cast<std::uint8_t>(payload), out);
   p[0] = f.receiverId;
   put16(p + 1, f.batteryMillivolts);
   p[3] = f.batteryPercent;
   p[4] = static_cast<std::uint8_t>(f.rssi);
-  p[5] = f.flags;
+  p[5] = static_cast<std::uint8_t>(
+      f.hasExtension && f.hasEcho ? f.flags | StatusFrame::kFlagEcho
+                                  : f.flags & ~StatusFrame::kFlagEcho);
   put16(p + 6, f.firmwareVersion);
   p[8] = f.brightness;
-  return finish(out, kStatusPayloadSize, key);
+  if (f.hasExtension) {
+    std::uint8_t* x = p + kStatusPayloadSize;
+    for (std::size_t i = 0; i < 6; ++i) x[i] = f.mac[i];
+    put16(x + 6, f.hasEcho ? f.echoStamp : 0);
+    put16(x + 8, f.hasEcho ? f.echoAgeMs : 0);
+  }
+  return finish(out, payload, key);
 }
 
 std::size_t encode(const CommandFrame& f, std::uint8_t* out, std::size_t capacity,
@@ -138,8 +151,9 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
                     TallyFrame& out, const NetworkKey& key) {
   const std::uint8_t* p = nullptr;
   FrameHeader h;
-  DecodeResult r =
-      open(data, len, expectedNetwork, key, FrameType::Tally, kTallyPayloadSize, h, p);
+  std::size_t payloadLen = 0;
+  DecodeResult r = open(data, len, expectedNetwork, key, FrameType::Tally, kTallyPayloadSize, h,
+                        p, &payloadLen);
   if (r != DecodeResult::Ok) return r;
   out.header = h;
   out.flags = p[0];
@@ -150,6 +164,8 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
     // Reserved value 3 is treated as off: never show a state we don't know.
     out.states[i] = v <= 2 ? static_cast<TallyState>(v) : TallyState::Off;
   }
+  out.hasStamp = payloadLen >= kTallyPayloadSize + kTallyStampSize;
+  out.stamp = out.hasStamp ? get16(p + kTallyPayloadSize) : 0;
   return DecodeResult::Ok;
 }
 
@@ -157,8 +173,9 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
                     StatusFrame& out, const NetworkKey& key) {
   const std::uint8_t* p = nullptr;
   FrameHeader h;
-  DecodeResult r =
-      open(data, len, expectedNetwork, key, FrameType::Status, kStatusPayloadSize, h, p);
+  std::size_t payloadLen = 0;
+  DecodeResult r = open(data, len, expectedNetwork, key, FrameType::Status, kStatusPayloadSize, h,
+                        p, &payloadLen);
   if (r != DecodeResult::Ok) return r;
   out.header = h;
   out.receiverId = p[0];
@@ -168,6 +185,15 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
   out.flags = p[5];
   out.firmwareVersion = get16(p + 6);
   out.brightness = p[8];
+  out.hasExtension = payloadLen >= kStatusPayloadSize + kStatusExtensionSize;
+  out.hasEcho = false;
+  if (out.hasExtension) {
+    const std::uint8_t* x = p + kStatusPayloadSize;
+    for (std::size_t i = 0; i < 6; ++i) out.mac[i] = x[i];
+    out.hasEcho = (out.flags & StatusFrame::kFlagEcho) != 0;
+    out.echoStamp = get16(x + 6);
+    out.echoAgeMs = get16(x + 8);
+  }
   return DecodeResult::Ok;
 }
 

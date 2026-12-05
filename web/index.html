@@ -82,7 +82,7 @@
   <div id="swap"></div>
   <div id="rxMsg" class="muted"></div>
   <div class="scroll"><table>
-    <thead><tr><th>Nr.</th><th>Akku / Pack</th><th>Signal Empf./Bridge</th><th>Helligkeit</th><th>Firmware</th>
+    <thead><tr><th>Nr.</th><th>Akku / Pack</th><th>Signal Empf./Bridge · Laufzeit</th><th>Helligkeit</th><th>Firmware</th>
       <th>Zuletzt</th><th>MAC</th><th></th></tr></thead>
     <tbody id="receivers"><tr><td colspan="8" class="muted">Noch kein Empfänger gehört.</td></tr></tbody>
   </table></div>
@@ -152,7 +152,8 @@ async function refresh() {
   dot($('dotEth'), /^\d/.test(s.ethernet) ? 'ok' : 'bad');
   $('txtEth').textContent = 'Ethernet ' + s.ethernet;
   dot($('dotRadio'), s.radio.ok ? 'ok' : 'bad');
-  $('txtRadio').textContent = 'Funk Kanal ' + s.radio.channel + ', Netz ' + s.radio.network;
+  $('txtRadio').textContent = s.kind === 'hub' ? 'WLAN-Hub, Netz ' + s.radio.network
+                                               : 'Funk Kanal ' + s.radio.channel + ', Netz ' + s.radio.network;
   pairingSeconds = s.radio.pairing || 0;
   $('pairBtn').textContent = pairingSeconds ? 'Pairing stoppen' : 'Pairing starten';
   $('pairTxt').className = pairingSeconds ? 'ok' : 'muted';
@@ -282,7 +283,7 @@ function renderReceivers(list) {
     return `<tr class="${r.online ? '' : 'muted'} ${r.duplicate ? 'dup' : ''}">
       <td class="num">${num}${r.duplicate ? ' <span class="bad">doppelt!</span>' : ''}</td>
       <td class="num ${battCls}">${batt}${r.usb && !pack ? ' · USB' : ''}</td>
-      <td class="num ${sigCls}">${r.rssiRx} / ${r.rssiTx} dBm${r.linkIssues ? ' <span class="warn">Aussetzer</span>' : ''}</td>
+      <td class="num ${sigCls}">${r.link === 'wifi' ? 'WLAN ' + r.rssiRx : r.rssiRx + ' / ' + r.rssiTx} dBm${r.latencyMs !== undefined ? ` · <span class="${r.latencyMs > 120 ? 'warn' : ''}" title="Laufzeit eines Tally-Pakets hin und zurück">${r.latencyMs} ms</span>` : ''}${r.linkIssues ? ' <span class="warn">Aussetzer</span>' : ''}</td>
       <td class="num">${Math.round(r.brightness / 2.55)} %</td>
       <td>${r.firmware}</td>
       <td class="num">${r.online ? 'vor ' + r.seenAgo + ' s' : '<span class="bad">offline</span>'}</td>
