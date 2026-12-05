@@ -86,7 +86,8 @@ std::size_t encode(const TallyFrame& f, std::uint8_t* out, std::size_t capacity,
   if (capacity < kTallyFrameSize) return 0;
   std::uint8_t* p = writeHeader(f.header, FrameType::Tally, kTallyPayloadSize, out);
   p[0] = f.flags;
-  std::uint8_t* bits = p + 1;
+  p[1] = f.bank;
+  std::uint8_t* bits = p + 2;
   for (std::size_t i = 0; i < kTallyBytes; ++i) bits[i] = 0;
   for (std::size_t i = 0; i < kMaxReceivers; ++i) {
     const std::uint8_t v = static_cast<std::uint8_t>(f.states[i]) & 0x03;
@@ -142,7 +143,8 @@ DecodeResult decode(const std::uint8_t* data, std::size_t len, std::uint16_t exp
   if (r != DecodeResult::Ok) return r;
   out.header = h;
   out.flags = p[0];
-  const std::uint8_t* bits = p + 1;
+  out.bank = p[1] >= 1 && p[1] <= kMaxBanks ? p[1] : 1;
+  const std::uint8_t* bits = p + 2;
   for (std::size_t i = 0; i < kMaxReceivers; ++i) {
     std::uint8_t v = (bits[i / 4] >> ((i % 4) * 2)) & 0x03;
     // Reserved value 3 is treated as off: never show a state we don't know.

@@ -33,7 +33,7 @@ namespace tally {
 
 constexpr std::uint8_t kMagic0 = 'T';
 constexpr std::uint8_t kMagic1 = 'L';
-constexpr std::uint8_t kProtocolVersion = 2;
+constexpr std::uint8_t kProtocolVersion = 3;  // 3: tally frame carries the bank
 constexpr std::size_t kHeaderSize = 9;
 constexpr std::size_t kTagSize = 4;
 constexpr std::size_t kCrcSize = 2;
@@ -65,13 +65,15 @@ struct FrameHeader {
 
 // --- Tally frame -----------------------------------------------------------
 
-constexpr std::size_t kTallyBytes = (kMaxReceivers * 2 + 7) / 8;  // 10
+constexpr std::size_t kTallyBytes = (kMaxReceivers * 2 + 7) / 8;  // 4
 
 struct TallyFrame {
   FrameHeader header;
   // Bit 0: source connected. If the bridge lost its video mixer, receivers
   // show a warning instead of trusting stale tally.
   std::uint8_t flags = 0;
+  // Bank of the station: receivers show cameraNumber(bank, id).
+  std::uint8_t bank = 1;
   // Index 0 is receiver id 1.
   std::array<TallyState, kMaxReceivers> states{};
 
@@ -86,7 +88,7 @@ struct TallyFrame {
   bool sourceConnected() const { return flags & kFlagSourceConnected; }
 };
 
-constexpr std::size_t kTallyPayloadSize = 1 + kTallyBytes;
+constexpr std::size_t kTallyPayloadSize = 2 + kTallyBytes;
 constexpr std::size_t kTallyFrameSize = kHeaderSize + kTallyPayloadSize + kTrailerSize;
 
 // --- Status frame ----------------------------------------------------------

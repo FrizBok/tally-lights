@@ -238,6 +238,7 @@ DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
   d.idBlink = selecting_ && (nowMs % 600) < 300;
   d.state = haveFrame_ ? lastFrame_.stateFor(settings_.id) : TallyState::Off;
   d.sourceConnected = haveFrame_ && lastFrame_.sourceConnected();
+  d.bank = haveFrame_ ? lastFrame_.bank : 1;
   d.batteryPercent = batteryMv_ ? batteryPercentFromMillivolts(batteryMv_) : 255;
   d.usbPower = usbPower_;
   d.rssi = rssi_;

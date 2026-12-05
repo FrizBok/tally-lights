@@ -223,11 +223,43 @@ static void test_parse_ipv4() {
   TEST_ASSERT_FALSE(parseIpv4("", ip));
 }
 
+static void test_bank_menu_and_global_numbers() {
+  StationUi ui;
+  StationView v = view();
+  v.bank = 2;
+  v.groupSize = 2;
+  ui.onClick(v, 0);   // menu
+  ui.onTurn(5, v, 10);
+  Screen s = ui.screen(v, 10);
+  TEST_ASSERT_EQUAL_STRING("Bank 17-32 auto", s.lines[s.selected].c_str());
+  ui.onClick(v, 20);  // Bank page, starts at Auto
+  TEST_ASSERT_EQUAL_STRING("Auto", ui.screen(v, 20).value.c_str());
+  ui.onTurn(3, v, 30);
+  TEST_ASSERT_EQUAL_STRING("Kam 33-48", ui.screen(v, 30).value.c_str());
+  ui.onClick(v, 40);
+  auto actions = ui.takeActions();
+  TEST_ASSERT_EQUAL(1, actions.size());
+  TEST_ASSERT_EQUAL(static_cast<int>(StationActionType::SetBank), static_cast<int>(actions[0].type));
+  TEST_ASSERT_EQUAL(3, actions[0].value);
+
+  // Camera numbers and the home title follow the bank.
+  ui.onBack(50);
+  ui.onBack(60);
+  TEST_ASSERT_NOT_EQUAL(std::string::npos, ui.screen(v, 60).title.find("B2"));
+  StationReceiver r;
+  r.id = 3;
+  r.online = true;
+  r.batteryPercent = 80;
+  TEST_ASSERT_EQUAL_STRING("19 PGM  80%    0", cameraLine(r, TallyState::Program, 2).c_str());
+  v.bankConflict = true;
+  TEST_ASSERT_EQUAL_STRING("Bank 2 doppelt!", ui.screen(v, 60).footer.c_str());
+}
+
 static void test_back_and_idle_return_home() {
   StationUi ui;
   const StationView v = view();
   ui.onClick(v, 0);
-  ui.onTurn(5, v, 10);
+  ui.onTurn(6, v, 10);
   ui.onClick(v, 20);  // Info
   TEST_ASSERT_EQUAL_STRING("Netz  4321  Kanal 6", ui.screen(v, 20).lines[2].c_str());
   ui.onBack(30);
@@ -339,6 +371,7 @@ int main() {
   RUN_TEST(test_source_and_address_from_the_panel);
   RUN_TEST(test_parse_ipv4);
   RUN_TEST(test_status_led);
+  RUN_TEST(test_bank_menu_and_global_numbers);
   RUN_TEST(test_back_and_idle_return_home);
   RUN_TEST(test_quadrature_counts_detents_and_ignores_bounce);
   RUN_TEST(test_create_network_and_config_roundtrip);

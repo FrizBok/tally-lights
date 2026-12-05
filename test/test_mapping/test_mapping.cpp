@@ -86,14 +86,14 @@ static void test_compute_tally_fills_frame() {
   AssignmentTable table;
   table[0] = Assignment::forInput(1);
   table[1] = Assignment::forInput(2);
-  table[39] = Assignment::forInput(5, {BusKind::MixEffect, 1});
+  table[15] = Assignment::forInput(5, {BusKind::MixEffect, 1});
   TallyFrame f;
   computeTally(table, atemSnapshot(), f);
   TEST_ASSERT_TRUE(f.sourceConnected());
   ASSERT_STATE(TallyState::Program, f.stateFor(1));
   ASSERT_STATE(TallyState::Preview, f.stateFor(2));
   ASSERT_STATE(TallyState::Off, f.stateFor(3));
-  ASSERT_STATE(TallyState::Program, f.stateFor(40));
+  ASSERT_STATE(TallyState::Program, f.stateFor(16));
 
   SourceSnapshot lost = atemSnapshot();
   lost.connected = false;

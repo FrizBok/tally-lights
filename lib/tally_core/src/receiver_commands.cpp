@@ -36,7 +36,7 @@ std::string resolveTarget(const std::string& text, const ReceiverRegistry& regis
   }
   unsigned slot = 0;
   if (!parseNumber(text, kMaxReceivers, slot) || !isValidReceiverId(slot)) {
-    return "target must be a number 1-40 or a MAC address";
+    return "target must be a number 1-16 or a MAC address";
   }
   for (const ReceiverInfo* r : registry.withId(static_cast<ReceiverId>(slot), nowMs)) {
     out.push_back(r->mac);
@@ -79,7 +79,7 @@ CommandPlan planReceiverCommand(const std::string& line, const ReceiverRegistry&
     MacAddress mac;
     if (w.size() != 3 || !parseNumber(w[1], kMaxReceivers, slot) || !isValidReceiverId(slot) ||
         !parseMac(w[2], mac)) {
-      plan.error = "usage: replace <slot 1-40> <mac>";
+      plan.error = "usage: replace <slot 1-16> <mac>";
       return plan;
     }
     if (!registry.find(mac)) {
@@ -99,7 +99,7 @@ CommandPlan planReceiverCommand(const std::string& line, const ReceiverRegistry&
   if (w.size() != (needsValue ? 3u : 2u)) {
     plan.error = cmd == "identify" ? "usage: identify <slot|mac>"
                  : cmd == "unpair" ? "usage: unpair <slot|mac>"
-                 : cmd == "renumber" ? "usage: renumber <slot|mac> <new 0-40>"
+                 : cmd == "renumber" ? "usage: renumber <slot|mac> <new 0-16>"
                                      : "usage: brightness <slot|mac> <0-255>";
     return plan;
   }
@@ -113,7 +113,7 @@ CommandPlan planReceiverCommand(const std::string& line, const ReceiverRegistry&
     unsigned value = 0;
     const unsigned max = cmd == "renumber" ? kMaxReceivers : 255;
     if (!parseNumber(w[2], max, value)) {
-      plan.error = cmd == "renumber" ? "new number must be 0-40" : "brightness must be 0-255";
+      plan.error = cmd == "renumber" ? "new number must be 0-16" : "brightness must be 0-255";
       return plan;
     }
     base.type = cmd == "renumber" ? CommandType::SetReceiverId : CommandType::SetBrightness;

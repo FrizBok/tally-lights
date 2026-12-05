@@ -7,10 +7,10 @@ namespace tally {
 
 namespace {
 
-enum MenuItem { kMenuPairing, kMenuCameras, kMenuSource, kMenuBrightness, kMenuChannel, kMenuInfo,
-                kMenuBack, kMenuCount };
+enum MenuItem { kMenuPairing, kMenuCameras, kMenuSource, kMenuBrightness, kMenuChannel, kMenuBank,
+                kMenuInfo, kMenuBack, kMenuCount };
 const char* const kMenuItems[] = {"Pairing", "Kameras", "Quelle", "Helligkeit alle", "Funkkanal",
-                                  "Info", "Zurueck"};
+                                  "Bank", "Info", "Zurueck"};
 const SourceType kSourceTypes[] = {SourceType::Atem, SourceType::Obs, SourceType::Vmix,
                                    SourceType::None};
 constexpr int kSourceTypeCount = 4;
@@ -19,8 +19,14 @@ constexpr int kCameraCount = 3;
 const char* const kConfirmItems[] = {"Nein", "Ja, entkoppeln"};
 constexpr int kConfirmCount = 2;
 
-std::string camName(ReceiverId id) {
-  return isValidReceiverId(id) ? "Kam " + std::to_string(id) : std::string("Kam --");
+std::string camName(std::uint8_t bank, ReceiverId id) {
+  return isValidReceiverId(id) ? "Kam " + std::to_string(cameraNumber(bank, id)) : std::string("Kam --");
+}
+
+// "1-16", "17-32", ...
+std::string bankRange(int bank) {
+  return std::to_string(cameraNumber(static_cast<std::uint8_t>(bank), 1)) + "-" +
+         std::to_string(cameraNumber(static_cast<std::uint8_t>(bank), kMaxReceivers));
 }
 
 TallyState stateOf(const StationView& v, ReceiverId id) {
@@ -77,7 +83,7 @@ bool parseIpv4(const std::string& text, std::array<int, 4>& out) {
   return true;
 }
 
-std::string cameraLine(const StationReceiver& r, TallyState state) {
+std::string cameraLine(const StationReceiver& r, TallyState state, std::uint8_t bank) {
   char buf[48];
   const char* st = !r.online                        ? "weg"
                    : state == TallyState::Program  ? "PGM"
@@ -89,7 +95,7 @@ std::string cameraLine(const StationReceiver& r, TallyState state) {
   } else if (r.batteryPercent <= 100) {
     std::snprintf(batt, sizeof batt, "%u%%", r.batteryPercent);
   }
-  std::snprintf(buf, sizeof buf, "%2s %s %4s %4d", isValidReceiverId(r.id) ? std::to_string(r.id).c_str() : "--",
+  std::snprintf(buf, sizeof buf, "%2s %s %4s %4d", isValidReceiverId(r.id) ? std::to_string(cameraNumber(bank, r.id)).c_str() : "--",
                 st, batt, r.online ? r.rssi : 0);
   return buf;
 }
@@ -140,6 +146,9 @@ void StationUi::onTurn(int steps, const StationView& view, std::uint32_t nowMs) 
       return;
     case Page::Channel:
       channel_ = std::max(1, std::min(13, channel_ + steps));
+      return;
+    case Page::Bank:
+      bank_ = std::max(0, std::min(static_cast<int>(kMaxBanks), bank_ + steps));
       return;
     case Page::SourceAddress: {
       // Wraps around so 0 and 255 are one click apart.
@@ -196,6 +205,10 @@ void StationUi::onClick(const StationView& view, std::uint32_t nowMs) {
         case kMenuChannel:
           channel_ = view.channel;
           go(Page::Channel);
+          return;
+        case kMenuBank:
+          bank_ = view.bankAuto ? 0 : view.bank;
+          go(Page::Bank);
           return;
         case kMenuInfo: go(Page::Info); return;
         default: go(Page::Home); return;
@@ -263,6 +276,12 @@ void StationUi::onClick(const StationView& view, std::uint32_t nowMs) {
       }
       go(Page::Menu, kMenuChannel);
       return;
+    case Page::Bank:
+      if (bank_ != (view.bankAuto ? 0 : view.bank)) {
+        actions_.push_back(action(StationActionType::SetBank, MacAddress{}, static_cast<std::uint8_t>(bank_)));
+      }
+      go(Page::Menu, kMenuBank);
+      return;
     case Page::Info:
       go(Page::Menu, kMenuInfo);
       return;
@@ -288,6 +307,7 @@ void StationUi::onBack(std::uint32_t nowMs) {
     case Page::ConfirmUnpair: go(Page::Camera, 1); return;
     case Page::Brightness: go(Page::Menu, kMenuBrightness); return;
     case Page::Channel: go(Page::Menu, kMenuChannel); return;
+    case Page::Bank: go(Page::Menu, kMenuBank); return;
     case Page::Info: go(Page::Menu, kMenuInfo); return;
     case Page::SourceType: go(Page::Menu, kMenuSource); return;
     case Page::SourceAddress:
@@ -333,18 +353,19 @@ std::string StationUi::homeFooter(const StationView& view, bool& alert) const {
     return "Pairing " + mmss(view.pairingSeconds);
   }
   if (!view.radioOk) return "FUNK FEHLER";
+  if (view.bankConflict) return "Bank " + std::to_string(view.bank) + " doppelt!";
   for (const auto& r : view.receivers) {
-    if (r.online && r.onBuffer) return camName(r.id) + ": Pack tauschen!";
+    if (r.online && r.onBuffer) return camName(view.bank, r.id) + ": Pack tauschen!";
   }
   for (const auto& r : view.receivers) {
-    if (r.online && r.duplicate) return camName(r.id) + " doppelt!";
+    if (r.online && r.duplicate) return camName(view.bank, r.id) + " doppelt!";
   }
   for (const auto& r : view.receivers) {
-    if (!r.online && isValidReceiverId(r.id)) return camName(r.id) + " offline";
+    if (!r.online && isValidReceiverId(r.id)) return camName(view.bank, r.id) + " offline";
   }
   for (const auto& r : view.receivers) {
     if (r.online && r.batteryPercent <= kBatteryWarnPercent) {
-      return camName(r.id) + " Akku " + std::to_string(r.batteryPercent) + "%";
+      return camName(view.bank, r.id) + " Akku " + std::to_string(r.batteryPercent) + "%";
     }
   }
   if (view.sourceName != "keine" && !view.sourceConnected) return view.sourceName + " getrennt";
@@ -360,6 +381,7 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
       s.kind = Screen::Kind::Home;
       s.title = view.sourceName + (view.sourceConnected ? " ok" : " --") + "  K" +
                 std::to_string(view.channel);
+      if (view.bank != 1 || view.groupSize > 1) s.title += "  B" + std::to_string(view.bank);
       s.footer = homeFooter(view, s.footerAlert);
       return s;
     }
@@ -370,13 +392,14 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
       s.lines[kMenuPairing] =
           view.pairingSeconds > 0 ? "Pairing " + mmss(view.pairingSeconds) : "Pairing starten";
       s.lines[kMenuSource] = std::string("Quelle: ") + sourceLabel(view.sourceType);
+      s.lines[kMenuBank] = "Bank " + bankRange(view.bank) + (view.bankAuto ? " auto" : "");
       s.selected = cursor_;
       return s;
     case Page::Cameras: {
       s.kind = Screen::Kind::List;
       s.title = "Kameras (" + std::to_string(view.receivers.size()) + ")";
       for (const StationReceiver* r : cameraList(view)) {
-        s.lines.push_back(cameraLine(*r, stateOf(view, r->id)));
+        s.lines.push_back(cameraLine(*r, stateOf(view, r->id), view.bank));
       }
       s.lines.push_back("Zurueck");
       s.selected = std::min(cursor_, static_cast<int>(s.lines.size()) - 1);
@@ -386,7 +409,7 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
     case Page::ConfirmUnpair: {
       s.kind = Screen::Kind::List;
       const StationReceiver* r = currentCamera(view);
-      s.title = r ? camName(r->id) + (r->online ? "" : " (weg)") : std::string("Kamera");
+      s.title = r ? camName(view.bank, r->id) + (r->online ? "" : " (weg)") : std::string("Kamera");
       if (page_ == Page::Camera) {
         for (int i = 0; i < kCameraCount; ++i) s.lines.push_back(kCameraItems[i]);
       } else {
@@ -407,6 +430,12 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
       s.title = "Funkkanal";
       s.value = std::to_string(channel_);
       s.hint = channel_ == view.channel ? "aktuell" : "Klick = wechseln";
+      return s;
+    case Page::Bank:
+      s.kind = Screen::Kind::Value;
+      s.title = "Bank";
+      s.value = bank_ == 0 ? "Auto" : "Kam " + bankRange(bank_);
+      s.hint = bank_ == (view.bankAuto ? 0 : view.bank) ? "aktuell" : "Klick = setzen";
       return s;
     case Page::SourceType:
       s.kind = Screen::Kind::List;
@@ -433,6 +462,8 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
       s.title = "Info";
       s.lines = {"Name  " + view.stationName, "IP    " + view.ip,
                  "Netz  " + std::to_string(view.networkId) + "  Kanal " + std::to_string(view.channel),
+                 "Bank  " + bankRange(view.bank) + (view.bankAuto ? " auto" : "") +
+                     (view.groupSize > 1 ? "  Verbund " + std::to_string(view.groupSize) : ""),
                  "Quelle " + view.sourceName + (view.sourceConnected ? " ok" : " getrennt"),
                  "Firmware " + view.firmware};
       return s;
@@ -444,7 +475,7 @@ Screen StationUi::screen(const StationView& view, std::uint32_t nowMs) const {
         s.lines.push_back("Knopf 5 s halten");
         // Newest pairings first, as many as fit.
         for (auto it = view.paired.rbegin(); it != view.paired.rend() && s.lines.size() < 5; ++it) {
-          s.lines.push_back(camName(it->receiverId) + " gekoppelt");
+          s.lines.push_back(camName(view.bank, it->receiverId) + " gekoppelt");
         }
         s.hint = "Klick = beenden";
       } else {

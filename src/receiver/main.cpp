@@ -7,7 +7,7 @@
 // Number: 16-position rotary switch, position 0..F = number 1..16. Turning it
 // sets the number; a number given from the bridge stays until it is turned.
 // Button: short press cycles the front brightness; hold 1.5 s to choose the
-// number (short presses count up, hold again to save), e.g. for 17..40.
+// number (short presses count up, hold again to save), e.g. without the dial.
 // Hold 5 s to pair with a station: the receiver searches all channels for a
 // station whose pairing window is open and joins the strongest one.
 // Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair |
@@ -109,7 +109,7 @@ void showDisplay(std::uint32_t now) {
 
   display.clearBuffer();
   char num[4] = "--";
-  if (tally::isValidReceiverId(d.id)) std::snprintf(num, sizeof num, "%u", d.id);
+  if (tally::isValidReceiverId(d.id)) std::snprintf(num, sizeof num, "%u", tally::cameraNumber(d.bank, d.id));
   if (!d.idBlink) {
     display.setFont(u8g2_font_logisoso42_tn);
     display.drawStr(0, 46, num);
@@ -136,7 +136,7 @@ void showDisplay(std::uint32_t now) {
     // Number came from the bridge; show what the switch would give.
     display.setFont(u8g2_font_6x10_tf);
     char sw[12];
-    std::snprintf(sw, sizeof sw, "auf %u", d.dialNumber);
+    std::snprintf(sw, sizeof sw, "auf %u", tally::cameraNumber(d.bank, d.dialNumber));
     display.drawStr(64, 40, "Schalter");
     display.drawStr(64, 51, sw);
   }
@@ -289,7 +289,7 @@ void handleConsole(const std::string& line) {
     s.dialPosition = tally::ReceiverSettings::kNoDialPosition;
   } else {
     Serial.println(
-        "commands: info | pair | unpair | id <0-40> | network <1-65535> | key <32 hex> |\n"
+        "commands: info | pair | unpair | id <0-16> | network <1-65535> | key <32 hex> |\n"
         "  preview on|off | power battery|pack | packtime <30-2400 minutes> | dial on|off");
     return;
   }

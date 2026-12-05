@@ -36,7 +36,8 @@ std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv);
 struct DisplayModel {
   enum class Mode : std::uint8_t { Normal, SelectId, NoSignal, Unpaired, Pairing, PairResult };
   Mode mode = Mode::Normal;
-  ReceiverId id = kUnassignedReceiver;  // number shown large (0 = "--")
+  ReceiverId id = kUnassignedReceiver;  // slot 1..16 (0 = "--")
+  std::uint8_t bank = 1;                // of the station: show cameraNumber(bank, id)
   bool idBlink = false;                 // SelectId: number blinks
   TallyState state = TallyState::Off;
   bool sourceConnected = false;

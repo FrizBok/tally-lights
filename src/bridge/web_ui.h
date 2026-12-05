@@ -5,6 +5,8 @@
 //   POST /api/config   body: configuration command lines; applied and saved
 //   POST /api/command  body: one receiver command (identify/renumber/brightness/replace);
 //                      answers {"ok":true} or {"ok":false,"error":...}
+// JSON answers carry Access-Control-Allow-Origin: * so the page of one
+// station can show the other stations on the same mixer.
 #pragma once
 
 #include <functional>
