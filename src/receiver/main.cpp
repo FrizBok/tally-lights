@@ -142,7 +142,7 @@ void drawHold(const tally::DisplayModel& d) {
     display.drawBox(2, 42, (124 * d.holdProgress) / 100, 5);
     display.setFont(u8g2_font_6x10_tf);
     char line[32];
-    std::snprintf(line, sizeof line, "weiter halten: %s", holdText(d.holdNext));
+    std::snprintf(line, sizeof line, "weiter: %s", holdText(d.holdNext));
     display.drawStr(0, 62, line);
   }
   display.sendBuffer();
