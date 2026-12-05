@@ -8,6 +8,7 @@
 #include "indicator.h"
 #include "link_timing.h"
 #include "pack_power.h"
+#include "pairing.h"
 #include "radio_protocol.h"
 #include "receiver_registry.h"
 #include "version.h"
@@ -18,7 +19,9 @@ struct ReceiverSettings {
   ReceiverId id = kUnassignedReceiver;
   std::uint8_t brightness = 96;  // front LED, 0..255
   bool frontShowsPreview = false;
-  std::uint16_t networkId = 1;
+  // Station this receiver belongs to; 0 = not paired (listens to nothing).
+  std::uint16_t networkId = kPairingNetwork;
+  NetworkKey key{};
   PowerMode powerMode = PowerMode::Battery;
   std::uint16_t packMinutes = 300;  // expected runtime of one AA pack
   // 16-position hex rotary switch for the number (position 0..15 = number 1..16).
@@ -31,7 +34,7 @@ struct ReceiverSettings {
 std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv);
 
 struct DisplayModel {
-  enum class Mode : std::uint8_t { Normal, SelectId, NoSignal };
+  enum class Mode : std::uint8_t { Normal, SelectId, NoSignal, Unpaired, Pairing, PairResult };
   Mode mode = Mode::Normal;
   ReceiverId id = kUnassignedReceiver;  // number shown large (0 = "--")
   bool idBlink = false;                 // SelectId: number blinks
@@ -52,12 +55,20 @@ struct DisplayModel {
   // matches the switch; dialNumber is what the switch says.
   bool dialDiffers = false;
   ReceiverId dialNumber = kUnassignedReceiver;
+  // Pairing and PairResult.
+  PairingClient::State pairState = PairingClient::State::Idle;
+  std::uint32_t pairSecondsLeft = 0;
+  char stationName[kStationNameMax + 1] = {};  // chosen or joined station
 };
 
 class ReceiverController {
  public:
   static constexpr std::uint32_t kShortPressMaxMs = 700;
   static constexpr std::uint32_t kLongPressMs = 1500;
+  // Holding the button this long starts pairing (passes through the number
+  // selection at kLongPressMs, which is then cancelled).
+  static constexpr std::uint32_t kPairHoldMs = 5000;
+  static constexpr std::uint32_t kPairedBlinkMs = 2000;
   static constexpr std::uint32_t kSelectTimeoutMs = 10000;
   static constexpr std::uint32_t kStatusIntervalMs = 2000;
   static constexpr std::uint8_t kBrightnessLevels[3] = {32, 96, 255};
@@ -78,6 +89,20 @@ class ReceiverController {
   void onDial(std::uint8_t position, std::uint32_t nowMs);
   // Settled switch position, or ReceiverSettings::kNoDialPosition.
   std::uint8_t dialPosition() const { return dialStable_; }
+  // Call every loop: advances pairing.
+  void poll(std::uint32_t nowMs);
+  void startPairing(std::uint32_t nowMs);
+  bool pairingActive() const { return pairing_.active(); }
+  // Channel the radio must use while pairing, else 0 (normal channel search).
+  std::uint8_t pairingChannel(std::uint32_t nowMs) const { return pairing_.channel(nowMs); }
+  // Once after pairing succeeded: the station's channel, else 0.
+  std::uint8_t takePairedChannel() {
+    const std::uint8_t c = pairedChannel_;
+    pairedChannel_ = 0;
+    return c;
+  }
+  bool paired() const { return settings_.networkId != kPairingNetwork; }
+
   void setBattery(std::uint16_t millivolts, bool usbPower);
   // Variant B: measured USB input and supercap voltage.
   void setPackPower(std::uint16_t usbMv, std::uint16_t capMv, std::uint32_t nowMs);
@@ -90,7 +115,8 @@ class ReceiverController {
   IndicatorOutput leds(std::uint32_t nowMs) const;
   DisplayModel display(std::uint32_t nowMs) const;
 
-  // Writes a status frame into `out` when one is due, returns its size or 0.
+  // Writes a status frame (or, while pairing, a pair request) into `out` when
+  // one is due, returns its size or 0.
   std::size_t pollStatus(std::uint32_t nowMs, std::uint8_t* out, std::size_t capacity);
 
   // True once after the settings changed and should be saved to flash.
@@ -137,6 +163,10 @@ class ReceiverController {
   bool pressed_ = false;
   std::uint32_t pressStartMs_ = 0;
   bool longFired_ = false;
+  bool pairFired_ = false;
+
+  PairingClient pairing_;
+  std::uint8_t pairedChannel_ = 0;
 
   bool statusStarted_ = false;
   std::uint32_t nextStatusMs_ = 0;

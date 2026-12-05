@@ -8,8 +8,10 @@
 // sets the number; a number given from the bridge stays until it is turned.
 // Button: short press cycles the front brightness; hold 1.5 s to choose the
 // number (short presses count up, hold again to save), e.g. for 17..40.
-// Serial console (115200): id <n> | network <n> | preview on|off |
-//   power battery|pack | packtime <minutes> | dial on|off | info
+// Hold 5 s to pair with a station: the receiver searches all channels for a
+// station whose pairing window is open and joins the strongest one.
+// Serial console (115200): id <n> | network <n> | key <32 hex> | pair | unpair |
+//   preview on|off | power battery|pack | packtime <minutes> | dial on|off | info
 //
 // Power: variant A runs from an 18650 cell; variant B ("power pack") from a
 // USB-C AA pack with a supercap that bridges a pack swap (docs/receiver-usb.md).
@@ -62,6 +64,43 @@ void showLeds(std::uint32_t now) {
   }
 }
 
+// Full screen while pairing: what the receiver is doing and with whom.
+void drawPairing(const tally::DisplayModel& d) {
+  display.clearBuffer();
+  display.setFont(u8g2_font_7x14B_tf);
+  char line[32];
+  switch (d.pairState) {
+    case tally::PairingClient::State::Searching:
+      display.drawStr(0, 14, "PAIRING");
+      display.setFont(u8g2_font_6x10_tf);
+      display.drawStr(0, 32, "Suche Station ...");
+      display.drawStr(0, 44, "Station: Pair-Knopf");
+      std::snprintf(line, sizeof line, "noch %lus", static_cast<unsigned long>(d.pairSecondsLeft));
+      display.drawStr(0, 63, line);
+      break;
+    case tally::PairingClient::State::Joining:
+      display.drawStr(0, 14, "PAIRING");
+      display.setFont(u8g2_font_6x10_tf);
+      display.drawStr(0, 32, "Verbinde mit");
+      display.drawStr(0, 44, d.stationName[0] ? d.stationName : "Station");
+      break;
+    case tally::PairingClient::State::Paired:
+      display.drawStr(0, 14, "GEKOPPELT");
+      display.setFont(u8g2_font_6x10_tf);
+      display.drawStr(0, 32, d.stationName[0] ? d.stationName : "Station");
+      break;
+    case tally::PairingClient::State::Failed:
+    case tally::PairingClient::State::Idle:
+      display.drawStr(0, 14, "KEINE STATION");
+      display.setFont(u8g2_font_6x10_tf);
+      display.drawStr(0, 32, "Pair-Knopf an der");
+      display.drawStr(0, 44, "Station druecken,");
+      display.drawStr(0, 56, "dann 5 s halten");
+      break;
+  }
+  display.sendBuffer();
+}
+
 void showDisplay(std::uint32_t now) {
   static std::uint32_t lastDraw = 0;
   if (now - lastDraw < 100) return;  // 10 fps is plenty
@@ -80,6 +119,11 @@ void showDisplay(std::uint32_t now) {
   switch (d.mode) {
     case tally::DisplayModel::Mode::SelectId: state = "NUMMER?"; break;
     case tally::DisplayModel::Mode::NoSignal: state = "KEIN FUNK"; break;
+    case tally::DisplayModel::Mode::Unpaired: state = "KOPPELN"; break;
+    case tally::DisplayModel::Mode::Pairing:
+    case tally::DisplayModel::Mode::PairResult:
+      drawPairing(d);
+      return;
     case tally::DisplayModel::Mode::Normal:
       state = !d.sourceConnected                       ? "MISCHER?"
               : d.state == tally::TallyState::Program ? "PGM"
@@ -187,8 +231,9 @@ void handleConsole(const std::string& line) {
     Serial.printf("tally receiver %u.%u, mac %02X:%02X:%02X:%02X:%02X:%02X\n",
                   tally::kFirmwareMajor, tally::kFirmwareMinor, mac[0], mac[1], mac[2], mac[3],
                   mac[4], mac[5]);
-    Serial.printf("id %u, network %u, channel %u%s, brightness %u, front preview %s\n",
-                  controller->settings().id, controller->settings().networkId, scanner->channel(),
+    Serial.printf("id %u, network %u%s, channel %u%s, brightness %u, front preview %s\n",
+                  controller->settings().id, controller->settings().networkId,
+                  controller->paired() ? "" : " (not paired)", scanner->channel(),
                   scanner->searching() ? " (searching)" : "", controller->settings().brightness,
                   controller->settings().frontShowsPreview ? "on" : "off");
     if (packMode()) {
@@ -215,8 +260,20 @@ void handleConsole(const std::string& line) {
                   static_cast<unsigned long>(espnow_link::droppedPackets()));
     return;
   }
+  if (cmd == "pair") {
+    controller->startPairing(millis());
+    Serial.println("pairing: press the pair button on the station");
+    return;
+  }
   tally::ReceiverSettings s = controller->settings();
-  if (cmd == "id" && std::sscanf(arg, "%u", &value) == 1 && value <= tally::kMaxReceivers) {
+  char keyArg[40] = {0};
+  if (cmd == "unpair") {
+    s.networkId = tally::kPairingNetwork;
+    s.key = tally::NetworkKey{};
+  } else if (cmd == "key" && std::sscanf(line.c_str(), "%*s %39s", keyArg) == 1 &&
+             tally::keyFromHex(keyArg, s.key)) {
+    // key set
+  } else if (cmd == "id" && std::sscanf(arg, "%u", &value) == 1 && value <= tally::kMaxReceivers) {
     s.id = static_cast<tally::ReceiverId>(value);
   } else if (cmd == "network" && std::sscanf(arg, "%u", &value) == 1 && value >= 1 && value <= 65535) {
     s.networkId = static_cast<std::uint16_t>(value);
@@ -232,8 +289,8 @@ void handleConsole(const std::string& line) {
     s.dialPosition = tally::ReceiverSettings::kNoDialPosition;
   } else {
     Serial.println(
-        "commands: info | id <0-40> | network <1-65535> | preview on|off |\n"
-        "  power battery|pack | packtime <30-2400 minutes> | dial on|off");
+        "commands: info | pair | unpair | id <0-40> | network <1-65535> | key <32 hex> |\n"
+        "  preview on|off | power battery|pack | packtime <30-2400 minutes> | dial on|off");
     return;
   }
   if (!controller->flashWritesAllowed()) {
@@ -299,18 +356,35 @@ void loop() {
 
   RadioPacket packet;
   while (espnow_link::receive(packet)) {
-    tally::FrameHeader header;
-    const bool tallyFrame = tally::peekHeader(packet.data, packet.len, header) == tally::DecodeResult::Ok &&
-                            header.type == tally::FrameType::Tally &&
-                            header.networkId == controller->settings().networkId;
+    // Only frames that pass the network and signature checks count as
+    // "station heard" for the channel search.
+    const std::uint32_t before = controller->link().receivedFrames();
     controller->onRadioFrame(packet.data, packet.len, packet.rssi, now);
+    const bool tallyFrame = controller->link().receivedFrames() != before;
     if (tallyFrame) {
       lastFrameMs = now;
       everReceived = true;
     }
   }
 
-  if (scanner->poll(now, lastFrameMs, everReceived)) {
+  controller->poll(now);
+  static std::uint8_t pairingRadioChannel = 0;
+  const std::uint8_t pairCh = controller->pairingChannel(now);
+  if (pairCh != 0) {
+    // Pairing: the controller sweeps the channels, the scanner waits.
+    if (pairCh != pairingRadioChannel) {
+      espnow_link::setChannel(pairCh);
+      pairingRadioChannel = pairCh;
+    }
+  } else if (pairingRadioChannel != 0) {
+    // Pairing ended: back to the stored or the newly paired channel.
+    pairingRadioChannel = 0;
+    const std::uint8_t paired = controller->takePairedChannel();
+    if (paired != 0) stored.channel = paired;
+    scanner.reset(new tally::ChannelScanner(stored.channel));
+    espnow_link::setChannel(stored.channel);
+    everReceived = false;
+  } else if (scanner->poll(now, lastFrameMs, everReceived)) {
     espnow_link::setChannel(scanner->channel());
   } else if (!scanner->searching() && everReceived && scanner->channel() != stored.channel &&
              now - lastFrameMs < 200 && controller->flashWritesAllowed()) {
@@ -325,7 +399,9 @@ void loop() {
   readBattery(now);
   std::uint8_t buf[tally::kMaxFrameSize];
   const std::size_t n = controller->pollStatus(now, buf, sizeof buf);
-  if (n > 0 && !scanner->searching()) espnow_link::broadcast(buf, n);
+  if (n > 0 && (controller->pairingActive() || !scanner->searching())) {
+    espnow_link::broadcast(buf, n);
+  }
 
   showLeds(now);
   showDisplay(now);

@@ -17,10 +17,24 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Reichweite mit externer Antenne: 30 m und 50 m, freie Sicht und durch Personen
 - [ ] Verlorene Pakete laut Statusanzeige unter 1 % bei 50 m
 - [ ] Latenz Schnitt bis LED mit Logikanalysator (Ziel unter 20 ms, Grenze 50 ms)
-- [ ] Zwei Systeme mit unterschiedlicher Netz-ID stören sich nicht
+- [ ] Zwei Stationen im selben Raum, auch auf demselben Kanal: jeder Empfänger zeigt nur das Tally seiner Station
+- [ ] Pairing: Pair-Knopf, Empfängerknopf 5 s, Empfänger nach unter 10 s gekoppelt; mit zwei offenen Stationen nimmt er die nähere
+- [ ] Entkoppeln über Menü und Weboberfläche: Empfänger zeigt „KOPPELN“, verschwindet aus der Liste
 - [ ] Empfänger findet den Kanal der Bridge nach Kanalwechsel selbst (unter 5 s)
 - [ ] Long-Range-Modus von ESP-NOW im Vergleich messen, falls die Reichweite knapp ist
 - [ ] 8 Empfänger gleichzeitig: alle in `receivers`, keine Statusmeldungen verloren
+
+## Station
+
+- [ ] OLED (SH1106) an UEXT erkannt, Startseite zeigt Tally 1–16 live
+- [ ] Drehrad: ein Klick = ein Eintrag in beide Richtungen (sonst `kEncoderTransitionsPerDetent`)
+- [ ] Rad halten = zurück, kurzer Druck = Auswahl, kein Doppelauslösen
+- [ ] Pair-Knopf vorne (parallel zu BUT1) und BUT1 starten/stoppen Pairing
+- [ ] Quelle und Mischer-IP nur am Gerät einstellen, nach Neustart noch da
+- [ ] Status-LED: grün verbunden, rot blinkend Mischer weg, blau beim Pairing
+- [ ] USB-C allein versorgt die Station (mit Switch ohne PoE)
+- [ ] PoE und USB-C gleichzeitig: kein Neustart beim Ein-/Ausstecken, nichts wird warm
+- [ ] Externe SMA-Antenne: Reichweite gegenüber der Klebeantenne
 
 ## Empfänger
 
@@ -32,7 +46,7 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Blau-Blinken spätestens 2 s nach Abschalten der Bridge
 - [ ] Spannungsteiler: angezeigte Akkuspannung ±50 mV gegen Multimeter
 - [ ] USB-Erkennung über „Zelle voll“ ist zu ungenau? Dann eigenen Sense-Pin vorsehen
-- [ ] Taster: Helligkeit und Nummernwahl funktionieren mit Handschuhen
+- [ ] Taster: Helligkeit, Nummernwahl und Pairing (5 s) funktionieren mit Handschuhen
 - [ ] Display bei Sonnenlicht ablesbar
 - [ ] Drehschalter: alle 16 Stellungen ergeben Nummer 1 bis 16 (`info`), beim Drehen keine Zwischennummern an der Bridge
 - [ ] Drehschalter gegen Weboberfläche: „Ersetzt Nr. X“ bleibt nach Neustart, Drehen übernimmt wieder die Schalternummer

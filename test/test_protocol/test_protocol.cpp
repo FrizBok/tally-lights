@@ -1,13 +1,28 @@
 #include <unity.h>
 
+#include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "radio_protocol.h"
+#include "util/sha256.h"
 
 using namespace tally;
 
 void setUp() {}
 void tearDown() {}
+
+// Recomputes signature and CRC after a test changed the payload.
+static void resign(std::uint8_t* buf, std::size_t n, const NetworkKey& key) {
+  const std::size_t tagPos = n - kTrailerSize;
+  const Sha256Digest mac = hmacSha256(key.data(), key.size(), buf, tagPos);
+  for (std::size_t i = 0; i < kTagSize; ++i) buf[tagPos + i] = mac[i];
+  const std::uint16_t crc = crc16(buf, n - 2);
+  buf[n - 2] = crc & 0xFF;
+  buf[n - 1] = crc >> 8;
+}
+
+static const NetworkKey kKey = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
 
 static void test_crc16_known_vector() {
   const char* s = "123456789";
@@ -15,10 +30,11 @@ static void test_crc16_known_vector() {
 }
 
 static void test_tally_frame_size_fits_espnow() {
-  TEST_ASSERT_EQUAL(22, kTallyFrameSize);  // 9 header + 11 payload + 2 crc
+  TEST_ASSERT_EQUAL(26, kTallyFrameSize);  // 9 header + 11 payload + 4 signature + 2 crc
   TEST_ASSERT_TRUE(kTallyFrameSize <= kMaxFrameSize);
   TEST_ASSERT_TRUE(kStatusFrameSize <= kMaxFrameSize);
   TEST_ASSERT_TRUE(kCommandFrameSize <= kMaxFrameSize);
+  TEST_ASSERT_TRUE(kPairOfferFrameSize <= kMaxFrameSize);
 }
 
 static void test_tally_roundtrip_all_slots() {
@@ -51,7 +67,7 @@ static void test_tally_wire_layout() {
   f.setState(40, TallyState::Program);  // bits 6-7 of byte 9 -> 0b10
   std::uint8_t buf[kMaxFrameSize];
   encode(f, buf, sizeof buf);
-  const std::uint8_t expectedHeader[] = {'T', 'L', 1, 1, 0x02, 0x01, 0x04, 0x03, 11};
+  const std::uint8_t expectedHeader[] = {'T', 'L', 2, 1, 0x02, 0x01, 0x04, 0x03, 11};
   TEST_ASSERT_EQUAL_UINT8_ARRAY(expectedHeader, buf, sizeof expectedHeader);
   TEST_ASSERT_EQUAL_HEX8(0x00, buf[9]);  // flags
   TEST_ASSERT_EQUAL_HEX8(0x06, buf[10]);
@@ -94,9 +110,7 @@ static void test_reserved_state_value_decodes_as_off() {
   std::uint8_t buf[kMaxFrameSize];
   const std::size_t n = encode(f, buf, sizeof buf);
   buf[10] = 0x03;  // slot 1 = reserved value 3
-  const std::uint16_t crc = crc16(buf, n - 2);
-  buf[n - 2] = crc & 0xFF;
-  buf[n - 1] = crc >> 8;
+  resign(buf, n, kOpenKey);
   TallyFrame d;
   TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, 1, d));
   TEST_ASSERT_EQUAL(static_cast<int>(TallyState::Off), static_cast<int>(d.stateFor(1)));
@@ -158,6 +172,112 @@ static void test_encode_rejects_small_buffer() {
   TEST_ASSERT_EQUAL(0, encode(f, buf, sizeof buf));
 }
 
+static void test_hmac_sha256_rfc4231_case2() {
+  const std::string key = "Jefe";
+  const std::string data = "what do ya want for nothing?";
+  const Sha256Digest d =
+      hmacSha256(reinterpret_cast<const std::uint8_t*>(key.data()), key.size(),
+                 reinterpret_cast<const std::uint8_t*>(data.data()), data.size());
+  const std::uint8_t expected[] = {0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x60, 0x75, 0x4e,
+                                   0x6a, 0x04, 0x24, 0x26, 0x08, 0x95, 0x75, 0xc7,
+                                   0x5a, 0x00, 0x3f, 0x08, 0x9d, 0x27, 0x39, 0x83,
+                                   0x9d, 0xec, 0x58, 0xb9, 0x64, 0xec, 0x38, 0x43};
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, d.data(), 32);
+}
+
+static void test_signature_needs_the_right_key() {
+  TallyFrame f;
+  f.header.networkId = 7;
+  f.setState(2, TallyState::Program);
+  std::uint8_t buf[kMaxFrameSize];
+  const std::size_t n = encode(f, buf, sizeof buf, kKey);
+  TallyFrame d;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, 7, d, kKey));
+  TEST_ASSERT_EQUAL(DecodeResult::BadSignature, decode(buf, n, 7, d));  // open key
+  NetworkKey other = kKey;
+  other[15] ^= 1;
+  TEST_ASSERT_EQUAL(DecodeResult::BadSignature, decode(buf, n, 7, d, other));
+
+  // A station with the same network id but another key: valid CRC, still dropped.
+  const std::size_t m = encode(f, buf, sizeof buf, other);
+  TEST_ASSERT_EQUAL(DecodeResult::BadSignature, decode(buf, m, 7, d, kKey));
+}
+
+static void test_pair_offer_roundtrip() {
+  PairOfferFrame o;
+  o.header.networkId = 555;  // ignored: pairing frames always use network 0
+  o.networkId = 0xA1B2;
+  o.channel = 11;
+  o.key = kKey;
+  std::snprintf(o.name, sizeof o.name, "%s", "Regie links");
+  std::uint8_t buf[kMaxFrameSize];
+  const std::size_t n = encode(o, buf, sizeof buf);
+  TEST_ASSERT_EQUAL(kPairOfferFrameSize, n);
+  FrameHeader h;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, peekHeader(buf, n, h));
+  TEST_ASSERT_EQUAL(kPairingNetwork, h.networkId);
+  PairOfferFrame d;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, d));
+  TEST_ASSERT_EQUAL_HEX16(0xA1B2, d.networkId);
+  TEST_ASSERT_EQUAL(11, d.channel);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(kKey.data(), d.key.data(), 16);
+  TEST_ASSERT_EQUAL_STRING("Regie links", d.name);
+}
+
+static void test_pair_offer_name_is_sanitized() {
+  PairOfferFrame o;
+  o.networkId = 1;
+  o.key = kKey;
+  std::snprintf(o.name, sizeof o.name, "%s", "ABCDEFGHIJKL");  // exactly 12
+  std::uint8_t buf[kMaxFrameSize];
+  const std::size_t n = encode(o, buf, sizeof buf);
+  buf[kHeaderSize + 19 + 2] = 0x07;  // control character in the name
+  resign(buf, n, kOpenKey);
+  PairOfferFrame d;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, d));
+  TEST_ASSERT_EQUAL_STRING("AB", d.name);
+}
+
+static void test_pair_request_and_accept_roundtrip() {
+  PairRequestFrame r;
+  r.mac = {1, 2, 3, 4, 5, 6};
+  r.networkId = 4242;
+  r.receiverId = 9;
+  r.firmwareVersion = 0x0008;
+  std::uint8_t buf[kMaxFrameSize];
+  std::size_t n = encode(r, buf, sizeof buf);
+  TEST_ASSERT_EQUAL(kPairRequestFrameSize, n);
+  PairRequestFrame rd;
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, rd));
+  TEST_ASSERT_TRUE(rd.mac == r.mac);
+  TEST_ASSERT_EQUAL(4242, rd.networkId);
+  TEST_ASSERT_EQUAL(9, rd.receiverId);
+  TEST_ASSERT_EQUAL_HEX16(0x0008, rd.firmwareVersion);
+  // A request is not an accept.
+  PairAcceptFrame ad;
+  TEST_ASSERT_EQUAL(DecodeResult::WrongType, decode(buf, n, ad));
+
+  PairAcceptFrame a;
+  a.targetMac = r.mac;
+  a.networkId = 4242;
+  n = encode(a, buf, sizeof buf);
+  TEST_ASSERT_EQUAL(DecodeResult::Ok, decode(buf, n, ad));
+  TEST_ASSERT_TRUE(ad.targetMac == r.mac);
+  TEST_ASSERT_EQUAL(4242, ad.networkId);
+}
+
+static void test_key_hex() {
+  const std::string hex = keyToHex(kKey);
+  TEST_ASSERT_EQUAL_STRING("0102030405060708090a0b0c0d0e0f10", hex.c_str());
+  NetworkKey k{};
+  TEST_ASSERT_TRUE(keyFromHex("0102030405060708090A0B0C0D0E0F10", k));
+  TEST_ASSERT_TRUE(k == kKey);
+  TEST_ASSERT_FALSE(keyFromHex("0102", k));
+  TEST_ASSERT_FALSE(keyFromHex("zz02030405060708090a0b0c0d0e0f10", k));
+  TEST_ASSERT_TRUE(isZeroKey(NetworkKey{}));
+  TEST_ASSERT_FALSE(isZeroKey(kKey));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_crc16_known_vector);
@@ -171,5 +291,11 @@ int main() {
   RUN_TEST(test_status_roundtrip);
   RUN_TEST(test_command_roundtrip);
   RUN_TEST(test_encode_rejects_small_buffer);
+  RUN_TEST(test_hmac_sha256_rfc4231_case2);
+  RUN_TEST(test_signature_needs_the_right_key);
+  RUN_TEST(test_pair_offer_roundtrip);
+  RUN_TEST(test_pair_offer_name_is_sanitized);
+  RUN_TEST(test_pair_request_and_accept_roundtrip);
+  RUN_TEST(test_key_hex);
   return UNITY_END();
 }

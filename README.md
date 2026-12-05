@@ -65,7 +65,7 @@ seriellen Konsole unter `status`. Im Browser `http://<adresse>/` öffnen:
   lässt sich hier per Auswahlfeld ändern (siehe „Tally im Betrieb tauschen“
   in [docs/receiver.md](docs/receiver.md)).
 - **Einstellungen**: Quelle (ATEM, vMix, OBS) mit Adresse, Port und
-  OBS-Passwort, Netz-ID, Funkkanal und pro Empfänger die Zuordnung
+  OBS-Passwort, Stationsname, Funkkanal und pro Empfänger die Zuordnung
   (Eingang mit Haupt-M/E, M/E oder Aux; bei OBS eine oder mehrere Szenen).
   „Speichern“ übernimmt alles sofort und dauerhaft.
 
@@ -100,6 +100,7 @@ Siehe [Simulatoren](docs/simulators.md).
 
 - [Funkprotokoll](docs/protocol.md)
 - [Inbetriebnahme Schritt für Schritt](docs/setup.md)
+- [Station: Bedienteil (OLED, Drehrad, Pair-Knopf), Pairing, Versorgung](docs/station.md)
 - [Empfänger: Verdrahtung und Bedienung](docs/receiver.md)
 - [Empfänger Variante B: USB-C mit AA-Wechselpack](docs/receiver-usb.md)
 - [Simulatoren](docs/simulators.md)

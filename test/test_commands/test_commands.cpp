@@ -112,6 +112,21 @@ static void test_replace_offline_holder_untouched() {
   TEST_ASSERT_FALSE(planReceiverCommand("replace 4 24:6F:28:AA:00:09", reg, 20000).error.empty());
 }
 
+static void test_unpair_and_registry_remove() {
+  ReceiverRegistry reg;
+  report(reg, kA, 5, 1000);
+  report(reg, kB, 6, 1000);
+  CommandPlan p = planReceiverCommand("unpair 5", reg, 1500);
+  TEST_ASSERT_TRUE(p.error.empty());
+  TEST_ASSERT_EQUAL(1, p.commands.size());
+  TEST_ASSERT_TRUE(p.commands[0].type == CommandType::Unpair);
+  TEST_ASSERT_TRUE(p.commands[0].mac == kA);
+  TEST_ASSERT_FALSE(planReceiverCommand("unpair", reg, 1500).error.empty());
+  reg.remove(kA);
+  TEST_ASSERT_EQUAL(1, reg.all().size());
+  TEST_ASSERT_TRUE(reg.find(kA) == nullptr);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_mac);
@@ -122,5 +137,6 @@ int main() {
   RUN_TEST(test_brightness_range);
   RUN_TEST(test_replace_clears_old_online_holder);
   RUN_TEST(test_replace_offline_holder_untouched);
+  RUN_TEST(test_unpair_and_registry_remove);
   return UNITY_END();
 }

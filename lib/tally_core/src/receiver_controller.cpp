@@ -29,18 +29,39 @@ void ReceiverController::onRadioFrame(const std::uint8_t* data, std::size_t len,
                                       std::uint32_t nowMs) {
   FrameHeader header;
   if (peekHeader(data, len, header) != DecodeResult::Ok) return;
-  if (header.networkId != settings_.networkId) return;
+  if (header.networkId == kPairingNetwork) {
+    if (header.type == FrameType::PairOffer) {
+      PairOfferFrame offer;
+      if (decode(data, len, offer) == DecodeResult::Ok) pairing_.onOffer(offer, rssi, nowMs);
+    } else if (header.type == FrameType::PairAccept) {
+      PairAcceptFrame accept;
+      if (decode(data, len, accept) == DecodeResult::Ok && pairing_.onAccept(accept, mac_, nowMs)) {
+        const PairOfferFrame& station = pairing_.station();
+        settings_.networkId = station.networkId;
+        settings_.key = station.key;
+        pairedChannel_ = station.channel;
+        settingsChanged_ = true;
+        link_ = LinkMonitor();
+        haveFrame_ = false;
+        identifying_ = true;  // blink white as confirmation
+        identifyUntil_ = nowMs + kPairedBlinkMs;
+        nextStatusMs_ = nowMs + 200;  // introduce ourselves soon
+      }
+    }
+    return;
+  }
+  if (!paired() || header.networkId != settings_.networkId) return;
 
   if (header.type == FrameType::Tally) {
     TallyFrame frame;
-    if (decode(data, len, settings_.networkId, frame) != DecodeResult::Ok) return;
+    if (decode(data, len, settings_.networkId, frame, settings_.key) != DecodeResult::Ok) return;
     link_.onFrame(nowMs, frame.header.sequence);
     lastFrame_ = frame;
     haveFrame_ = true;
     rssi_ = rssi;
   } else if (header.type == FrameType::Command) {
     CommandFrame cmd;
-    if (decode(data, len, settings_.networkId, cmd) != DecodeResult::Ok) return;
+    if (decode(data, len, settings_.networkId, cmd, settings_.key) != DecodeResult::Ok) return;
     if (cmd.targetMac == mac_) handleCommand(cmd, nowMs);
   }
 }
@@ -66,6 +87,13 @@ void ReceiverController::handleCommand(const CommandFrame& cmd, std::uint32_t no
         nextStatusMs_ = nowMs;
       }
       break;
+    case CommandType::Unpair:
+      settings_.networkId = kPairingNetwork;
+      settings_.key = NetworkKey{};
+      settingsChanged_ = true;
+      haveFrame_ = false;
+      link_ = LinkMonitor();
+      break;
   }
 }
 
@@ -74,12 +102,23 @@ void ReceiverController::onButton(bool pressed, std::uint32_t nowMs) {
     pressed_ = true;
     pressStartMs_ = nowMs;
     longFired_ = false;
+    pairFired_ = false;
   } else if (pressed && pressed_ && !longFired_ && nowMs - pressStartMs_ >= kLongPressMs) {
     longFired_ = true;
-    onLongPress(nowMs);
+    if (!pairing_.active()) onLongPress(nowMs);
+  } else if (pressed && pressed_ && !pairFired_ && nowMs - pressStartMs_ >= kPairHoldMs) {
+    pairFired_ = true;
+    selecting_ = false;  // the long press opened the number selection; drop it
+    startPairing(nowMs);
   } else if (!pressed && pressed_) {
     pressed_ = false;
-    if (!longFired_ && nowMs - pressStartMs_ <= kShortPressMaxMs) onShortPress(nowMs);
+    if (!longFired_ && nowMs - pressStartMs_ <= kShortPressMaxMs) {
+      if (pairing_.active()) {
+        pairing_.cancel();  // short press stops the search
+      } else {
+        onShortPress(nowMs);
+      }
+    }
   }
   if (selecting_ && nowMs - lastInteractionMs_ > kSelectTimeoutMs) selecting_ = false;
 }
@@ -135,6 +174,13 @@ void ReceiverController::onLongPress(std::uint32_t nowMs) {
   }
 }
 
+void ReceiverController::poll(std::uint32_t nowMs) { pairing_.poll(nowMs); }
+
+void ReceiverController::startPairing(std::uint32_t nowMs) {
+  pairing_.start(nowMs);
+  identifying_ = false;
+}
+
 void ReceiverController::setBattery(std::uint16_t millivolts, bool usbPower) {
   batteryMv_ = millivolts;
   usbPower_ = usbPower;
@@ -164,6 +210,11 @@ IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
   in.frontShowsPreview = settings_.frontShowsPreview;
   IndicatorOutput out = indicatorFor(in);
   if (selecting_) out.front = color::kOff;  // never show tally while choosing
+  if (pairing_.active()) {
+    // Searching for a station: front dark, back white at 1 Hz.
+    out.front = color::kOff;
+    out.back = (nowMs % 1000) < 500 ? color::kWhite : color::kOff;
+  }
   if (usingPack() && !pack_.ledsAllowed()) out.front = out.back = color::kOff;
   return out;
 }
@@ -171,9 +222,19 @@ IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
 DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
   DisplayModel d;
   d.id = selecting_ ? candidate_ : settings_.id;
-  d.mode = selecting_ ? DisplayModel::Mode::SelectId
+  const PairingClient::State ps = pairing_.state();
+  d.mode = pairing_.active() ? DisplayModel::Mode::Pairing
+           : ps == PairingClient::State::Paired || ps == PairingClient::State::Failed
+               ? DisplayModel::Mode::PairResult
+           : selecting_              ? DisplayModel::Mode::SelectId
+           : !paired()               ? DisplayModel::Mode::Unpaired
            : !link_.linkAlive(nowMs) ? DisplayModel::Mode::NoSignal
                                      : DisplayModel::Mode::Normal;
+  d.pairState = ps;
+  d.pairSecondsLeft = pairing_.secondsLeft(nowMs);
+  if (ps == PairingClient::State::Joining || ps == PairingClient::State::Paired) {
+    for (std::size_t i = 0; i <= kStationNameMax; ++i) d.stationName[i] = pairing_.station().name[i];
+  }
   d.idBlink = selecting_ && (nowMs % 600) < 300;
   d.state = haveFrame_ ? lastFrame_.stateFor(settings_.id) : TallyState::Off;
   d.sourceConnected = haveFrame_ && lastFrame_.sourceConnected();
@@ -205,6 +266,8 @@ std::size_t ReceiverController::pollStatus(std::uint32_t nowMs, std::uint8_t* ou
     // Spread receivers over the interval so they don't all send at once.
     nextStatusMs_ = nowMs + (mac_[5] * 7u) % kStatusIntervalMs;
   }
+  if (pairing_.active()) return pairing_.pollRequest(nowMs, mac_, settings_.id, out, capacity);
+  if (!paired()) return 0;
   if (static_cast<std::int32_t>(nowMs - nextStatusMs_) < 0) return 0;
   nextStatusMs_ = nowMs + kStatusIntervalMs;
 
@@ -233,7 +296,7 @@ std::size_t ReceiverController::pollStatus(std::uint32_t nowMs, std::uint8_t* ou
   lostAtLastStatus_ = link_.lostFrames();
   s.firmwareVersion = kFirmwareVersion;
   s.brightness = settings_.brightness;
-  return encode(s, out, capacity);
+  return encode(s, out, capacity, settings_.key);
 }
 
 }  // namespace tally

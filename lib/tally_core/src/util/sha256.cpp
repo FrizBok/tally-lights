@@ -86,4 +86,28 @@ Sha256Digest Sha256::finish() {
   return out;
 }
 
+Sha256Digest hmacSha256(const std::uint8_t* key, std::size_t keyLen, const std::uint8_t* data,
+                        std::size_t len) {
+  std::array<std::uint8_t, 64> k{};
+  if (keyLen > k.size()) {
+    Sha256 h;
+    h.update(key, keyLen);
+    const Sha256Digest d = h.finish();
+    std::copy(d.begin(), d.end(), k.begin());
+  } else {
+    std::copy(key, key + keyLen, k.begin());
+  }
+  std::array<std::uint8_t, 64> pad;
+  for (std::size_t i = 0; i < pad.size(); ++i) pad[i] = k[i] ^ 0x36;
+  Sha256 inner;
+  inner.update(pad.data(), pad.size());
+  inner.update(data, len);
+  const Sha256Digest innerDigest = inner.finish();
+  for (std::size_t i = 0; i < pad.size(); ++i) pad[i] = k[i] ^ 0x5c;
+  Sha256 outer;
+  outer.update(pad.data(), pad.size());
+  outer.update(innerDigest.data(), innerDigest.size());
+  return outer.finish();
+}
+
 }  // namespace tally

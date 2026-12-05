@@ -31,7 +31,7 @@
   th { font-weight:500; color:var(--muted); font-size:13px; }
   tr:last-child td { border-bottom:none; }
   .num { font-variant-numeric:tabular-nums; }
-  .bad { color:var(--pgm); } .warn { color:var(--warn); } .muted { color:var(--muted); }
+  .ok { color:var(--pvw); } .bad { color:var(--pgm); } .warn { color:var(--warn); } .muted { color:var(--muted); }
   .scroll { overflow-x:auto; }
   form.card, .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; }
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
@@ -67,6 +67,10 @@
   <div class="grid" id="tally"></div>
 
   <h2>Empfänger</h2>
+  <div class="row" id="pairBar">
+    <button type="button" id="pairBtn" onclick="togglePairing()">Pairing starten</button>
+    <span id="pairTxt" class="muted">Neue Empfänger koppeln: hier starten, dann am Empfänger den Knopf 5 s halten.</span>
+  </div>
   <div id="swap"></div>
   <div id="rxMsg" class="muted"></div>
   <div class="scroll"><table>
@@ -87,7 +91,7 @@
       <label>Port<input id="srcPort" class="short" inputmode="numeric"></label>
       <label id="pwLabel">OBS-Passwort<input id="srcPassword" class="mid" type="password"
         placeholder="unverändert"></label>
-      <label>Netz-ID<input id="network" class="short" inputmode="numeric"></label>
+      <label>Stationsname<input id="stationName" class="mid" maxlength="12"></label>
       <label>Funkkanal<select id="channel"></select></label>
     </div>
     <p class="hint" id="slotHint"></p>
@@ -116,6 +120,12 @@ async function refresh() {
   $('txtEth').textContent = 'Ethernet ' + s.ethernet;
   dot($('dotRadio'), s.radio.ok ? 'ok' : 'bad');
   $('txtRadio').textContent = 'Funk Kanal ' + s.radio.channel + ', Netz ' + s.radio.network;
+  pairingSeconds = s.radio.pairing || 0;
+  $('pairBtn').textContent = pairingSeconds ? 'Pairing stoppen' : 'Pairing starten';
+  $('pairTxt').className = pairingSeconds ? 'ok' : 'muted';
+  $('pairTxt').textContent = pairingSeconds
+    ? `Pairing aktiv, noch ${pairingSeconds} s: am Empfänger den Knopf 5 s halten.`
+    : 'Neue Empfänger koppeln: hier starten, dann am Empfänger den Knopf 5 s halten.';
   $('txtFw').textContent = 'Firmware ' + s.firmware;
 
   const used = config ? config.slots.map(x => x.kind !== 'none') : s.tally.map(() => true);
@@ -127,6 +137,17 @@ async function refresh() {
 }
 
 let lastReceivers = [];
+let pairingSeconds = 0;
+
+function togglePairing() {
+  if (pairingSeconds) command('pair stop', 'Pairing beendet.');
+  else command('pair', 'Pairing für 60 s offen.');
+}
+
+function unpair(mac, id) {
+  if (!confirm(`${id ? 'Nr. ' + id : mac} von dieser Station entkoppeln?`)) return;
+  command('unpair ' + mac, `${mac} ist entkoppelt.`);
+}
 
 function renderReceivers(list) {
   lastReceivers = list;
@@ -181,7 +202,8 @@ function renderReceivers(list) {
       <td>${r.firmware}</td>
       <td class="num">${r.online ? 'vor ' + r.seenAgo + ' s' : '<span class="bad">offline</span>'}</td>
       <td class="muted">${r.mac}</td>
-      <td>${r.online ? `<button class="ghost" type="button" onclick="identify('${r.mac}')">Blinken</button>` : ''}</td>
+      <td>${r.online ? `<button class="ghost" type="button" onclick="identify('${r.mac}')">Blinken</button>
+        <button class="ghost" type="button" onclick="unpair('${r.mac}', ${r.id})">Entkoppeln</button>` : ''}</td>
     </tr>`;
   });
   if (rows.length) $('receivers').innerHTML = rows.join('');
@@ -268,7 +290,7 @@ async function loadConfig() {
   $('srcHost').value = config.source.host;
   $('srcPort').value = config.source.type === 'none' ? '' : config.source.port;
   $('srcPassword').placeholder = config.source.hasPassword ? 'unverändert' : 'kein Passwort';
-  $('network').value = config.network;
+  $('stationName').value = config.name;
   $('channel').innerHTML = Array.from({length: 13}, (_, i) =>
     `<option ${i + 1 === config.channel ? 'selected' : ''}>${i + 1}</option>`).join('');
   $('slots').innerHTML = '';
@@ -280,7 +302,8 @@ function toLines() {
   if (type === 'none') lines.push('source none');
   else lines.push(`source ${type} ${$('srcHost').value.trim()} ${$('srcPort').value.trim()}`.trim());
   if ($('srcPassword').value) lines.push('password ' + $('srcPassword').value);
-  lines.push('network ' + $('network').value.trim(), 'channel ' + $('channel').value);
+  if ($('stationName').value.trim()) lines.push('name ' + $('stationName').value.trim());
+  lines.push('channel ' + $('channel').value);
   for (const s of readSlots()) {
     if (s.kind === 'input' && s.input) {
       let l = `assign ${s.slot} input ${s.input}`;

@@ -7,6 +7,7 @@
 //   brightness <slot|mac> <0-255>
 //   replace <slot> <mac>               device <mac> takes over <slot>; any other
 //                                      online device with that number is set to 0
+//   unpair <slot|mac>                  receiver forgets this station
 #pragma once
 
 #include <cstdint>

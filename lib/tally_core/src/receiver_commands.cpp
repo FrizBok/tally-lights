@@ -68,7 +68,8 @@ CommandPlan planReceiverCommand(const std::string& line, const ReceiverRegistry&
   CommandPlan plan;
   if (w.empty()) return plan;
   const std::string& cmd = w[0];
-  if (cmd != "identify" && cmd != "renumber" && cmd != "brightness" && cmd != "replace") {
+  if (cmd != "identify" && cmd != "renumber" && cmd != "brightness" && cmd != "replace" &&
+      cmd != "unpair") {
     return plan;
   }
   plan.recognized = true;
@@ -94,9 +95,10 @@ CommandPlan planReceiverCommand(const std::string& line, const ReceiverRegistry&
     return plan;
   }
 
-  const bool needsValue = cmd != "identify";
+  const bool needsValue = cmd != "identify" && cmd != "unpair";
   if (w.size() != (needsValue ? 3u : 2u)) {
     plan.error = cmd == "identify" ? "usage: identify <slot|mac>"
+                 : cmd == "unpair" ? "usage: unpair <slot|mac>"
                  : cmd == "renumber" ? "usage: renumber <slot|mac> <new 0-40>"
                                      : "usage: brightness <slot|mac> <0-255>";
     return plan;
@@ -105,6 +107,8 @@ CommandPlan planReceiverCommand(const std::string& line, const ReceiverRegistry&
   if (cmd == "identify") {
     base.type = CommandType::Identify;
     base.argument = kIdentifySeconds;
+  } else if (cmd == "unpair") {
+    base.type = CommandType::Unpair;
   } else {
     unsigned value = 0;
     const unsigned max = cmd == "renumber" ? kMaxReceivers : 255;

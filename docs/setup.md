@@ -18,11 +18,13 @@ ersten Mal geprüft werden soll, steht in der [Prüfliste](hardware-checklist.md
 2. `pio run -e bridge -t upload`
 3. `pio device monitor -e bridge` öffnen. Es erscheint `tally bridge 0.x`.
 4. Netzwerkkabel ins Regienetz stecken, `status` eingeben: dort steht die
-   IP-Adresse.
+   IP-Adresse (mit Bedienteil auch auf dem OLED). Beim ersten Start legt die
+   Station ihr eigenes Funknetz an (`new station network ...`).
 
 ## 3. Quelle einstellen
 
-Im Browser `http://<ip-der-bridge>/` öffnen, unter **Einstellungen**:
+Mit Bedienteil geht das am Gerät: Rad drücken → *Quelle* → Typ → IP-Adresse
+(siehe [station.md](station.md)). Oder im Browser `http://<ip-der-bridge>/` öffnen, unter **Einstellungen**:
 
 - **ATEM:** Quelle ATEM, IP des Mischers. Empfänger 1 bis n folgen
   standardmäßig Eingang 1 bis n auf der Haupt-M/E.
@@ -42,8 +44,10 @@ Nach **Speichern** zeigt die Kopfzeile grün „connected“.
 3. Nummer vergeben: Drehschalter auf die Kameranummer stellen (1 bis 16).
    Für 17 bis 40: Taster 1,5 s halten, mit kurzen Drücken hochzählen,
    wieder 1,5 s halten. Alternativ in der Empfänger-Konsole `id 3`.
-4. Der Empfänger sucht den Funkkanal selbst und erscheint nach wenigen
-   Sekunden in der Weboberfläche unter **Empfänger**.
+4. Koppeln: an der Station den Pair-Knopf drücken (oder in der
+   Weboberfläche *Pairing starten*), dann am Empfänger den Knopf 5 s halten.
+   Er zeigt „GEKOPPELT“ und erscheint in der Weboberfläche unter
+   **Empfänger**. Einmal pro Empfänger nötig, siehe [station.md](station.md).
 
 ## 5. Prüfen
 
@@ -54,6 +58,7 @@ Nach **Speichern** zeigt die Kopfzeile grün „connected“.
 
 ## Mehrere Systeme
 
-Laufen zwei Tally-Systeme im selben Saal, bekommt jedes eine andere
-**Netz-ID** (Bridge: Einstellungen; Empfänger: Konsole `network 2`) und
-möglichst einen anderen Funkkanal.
+Jede Station hat ihr eigenes Netz mit eigenem Schlüssel; Empfänger hören nur
+auf die Station, mit der sie gekoppelt sind. Zwei Systeme im selben Saal
+brauchen also nichts weiter. Am besten liegen sie auf verschiedenen Kanälen
+(1, 6, 11), das sucht jede Station beim ersten Start selbst aus.

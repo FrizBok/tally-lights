@@ -11,7 +11,11 @@ Stored load() {
     s.settings.id = p.getUChar("id", tally::kUnassignedReceiver);
     s.settings.brightness = p.getUChar("bright", s.settings.brightness);
     s.settings.frontShowsPreview = p.getBool("frontpvw", false);
-    s.settings.networkId = p.getUShort("network", 1);
+    // Not paired until a station was chosen (network 0, no key).
+    s.settings.networkId = p.getUShort("network", tally::kPairingNetwork);
+    if (p.getBytesLength("key") == s.settings.key.size()) {
+      p.getBytes("key", s.settings.key.data(), s.settings.key.size());
+    }
     s.settings.powerMode = static_cast<tally::PowerMode>(p.getUChar("power", 0));
     s.settings.packMinutes = p.getUShort("packmin", s.settings.packMinutes);
     s.settings.dialEnabled = p.getBool("dial", true);
@@ -29,6 +33,7 @@ void save(const Stored& s) {
   p.putUChar("bright", s.settings.brightness);
   p.putBool("frontpvw", s.settings.frontShowsPreview);
   p.putUShort("network", s.settings.networkId);
+  p.putBytes("key", s.settings.key.data(), s.settings.key.size());
   p.putUChar("power", static_cast<std::uint8_t>(s.settings.powerMode));
   p.putUShort("packmin", s.settings.packMinutes);
   p.putBool("dial", s.settings.dialEnabled);

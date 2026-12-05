@@ -43,6 +43,9 @@ class ReceiverRegistry {
   std::vector<const ReceiverInfo*> withId(ReceiverId id, std::uint32_t nowMs) const;
   const ReceiverInfo* find(const MacAddress& mac) const;
 
+  // Forgets one receiver (after it was unpaired).
+  void remove(const MacAddress& mac);
+
   // Drops receivers not heard for `maxAgeMs`.
   void prune(std::uint32_t nowMs, std::uint32_t maxAgeMs = 10 * 60 * 1000);
 

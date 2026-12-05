@@ -18,6 +18,7 @@ struct BridgeStatus {
   bool sourceConnected = false;
   bool radioOk = false;
   std::uint32_t uptimeMs = 0;
+  std::uint32_t pairingSeconds = 0;  // > 0 while the pairing window is open
   const TallyFrame* frame = nullptr;
   const ReceiverRegistry* receivers = nullptr;
 };

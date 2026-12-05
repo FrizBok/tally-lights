@@ -8,6 +8,8 @@
 //   source obs 192.168.10.5 4455
 //   password secret words               OBS websocket password (rest of line)
 //   network 1                           radio network id (1..65535)
+//   key 00112233445566778899aabbccddeeff  station key, 32 hex digits
+//   name Regie                          station name shown on receivers (12 chars)
 //   channel 6                           radio channel (1..13)
 //   assign 3 input 3                    slot 3 follows input 3, main tally
 //   assign 3 input 5 me 2               ... program/preview of M/E 2
@@ -19,6 +21,7 @@
 #include <cstdint>
 #include <string>
 
+#include "radio_protocol.h"
 #include "sources/source_session.h"
 #include "tally_mapping.h"
 
@@ -35,7 +38,11 @@ struct SourceConfig {
 
 struct BridgeConfig {
   SourceConfig source;
+  // Network id and key are created at the first start (createNetwork()) and
+  // handed to receivers when they pair.
   std::uint16_t networkId = 1;
+  NetworkKey key{};
+  std::string name = "Station";
   std::uint8_t channel = 1;
   AssignmentTable assignments;
 
@@ -54,6 +61,18 @@ int applyConfigText(BridgeConfig& config, const std::string& text);
 // Writes the configuration as command lines that applyConfigText() reads
 // back into an equal configuration.
 std::string serializeConfig(const BridgeConfig& config);
+
+// True while the station has no key yet (fresh or from firmware before 0.8).
+bool needsNetwork(const BridgeConfig& config);
+
+// Gives the station its own network: random id (1..65534) and key from
+// `random32` (a hardware random source on the ESP32), and the radio channel.
+void createNetwork(BridgeConfig& config, std::uint32_t (*random32)(), std::uint8_t channel);
+
+// Of the non-overlapping channels 1, 6 and 11, the one least used by Wi-Fi
+// networks nearby. `channels`/`rssi` describe each network found by a scan.
+std::uint8_t pickQuietChannel(const std::uint8_t* channels, const std::int8_t* rssi,
+                              std::size_t count);
 
 // One line describing an assignment, e.g. "input 5 me 2".
 std::string describeAssignment(const Assignment& a);
