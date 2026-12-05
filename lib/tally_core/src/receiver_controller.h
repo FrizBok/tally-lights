@@ -28,15 +28,14 @@ struct ReceiverSettings {
   NetworkKey key{};
   PowerMode powerMode = PowerMode::Battery;
   std::uint16_t packMinutes = 300;  // expected runtime of one AA pack
-  // 16-position hex rotary switch for the number (position 0..15 = number 1..16).
-  bool dialEnabled = true;
-  std::uint8_t dialPosition = kNoDialPosition;  // last position applied to `id`
   LinkMode link = LinkMode::EspNow;
-  static constexpr std::uint8_t kNoDialPosition = 0xFF;
 };
 
 // Li-ion cell voltage to charge percent (rough, at low load).
 std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv);
+
+// What releasing the held button would do right now.
+enum class HoldAction : std::uint8_t { None, Number, Save, Pair, Cancel };
 
 struct DisplayModel {
   enum class Mode : std::uint8_t { Normal, SelectId, NoSignal, Unpaired, Pairing, PairResult };
@@ -57,30 +56,31 @@ struct DisplayModel {
   std::uint16_t bufferSeconds = 0;   // until LEDs off, or until sleep once they are
   std::uint32_t packMinutesUsed = 0;
   bool packLow = false;              // 20 % or less of the expected runtime left
-  // Number dial: the number was changed from the bridge and no longer
-  // matches the switch; dialNumber is what the switch says.
-  bool dialDiffers = false;
-  ReceiverId dialNumber = kUnassignedReceiver;
   // Pairing and PairResult.
   PairingClient::State pairState = PairingClient::State::Idle;
   std::uint32_t pairSecondsLeft = 0;
   char stationName[kStationNameMax + 1] = {};  // chosen or joined station
+  // Button held (from kShortPressMaxMs on): what releasing does now, what
+  // comes next if held longer, and how far it is to that (0..100).
+  bool holding = false;
+  HoldAction hold = HoldAction::None;
+  HoldAction holdNext = HoldAction::None;
+  std::uint8_t holdProgress = 0;
 };
 
 class ReceiverController {
  public:
   static constexpr std::uint32_t kShortPressMaxMs = 700;
+  // The button acts on release; the longer it was held, the further down
+  // this list: 1.5 s number selection (or save while selecting), 5 s
+  // pairing, 8 s nothing (cancel). Power is a slide switch, not the button.
   static constexpr std::uint32_t kLongPressMs = 1500;
-  // Holding the button this long starts pairing (passes through the number
-  // selection at kLongPressMs, which is then cancelled).
   static constexpr std::uint32_t kPairHoldMs = 5000;
+  static constexpr std::uint32_t kCancelHoldMs = 8000;
   static constexpr std::uint32_t kPairedBlinkMs = 2000;
   static constexpr std::uint32_t kSelectTimeoutMs = 10000;
   static constexpr std::uint32_t kStatusIntervalMs = 2000;
   static constexpr std::uint8_t kBrightnessLevels[3] = {32, 96, 255};
-  // A hex switch passes through other codes while it turns; a position
-  // counts once it has been read unchanged for this long.
-  static constexpr std::uint32_t kDialSettleMs = 300;
 
   ReceiverController(const ReceiverSettings& settings, const MacAddress& ownMac);
 
@@ -88,13 +88,8 @@ class ReceiverController {
                     std::uint32_t nowMs);
   // Call every loop with the debounced button state.
   void onButton(bool pressed, std::uint32_t nowMs);
-  // Call every loop with the raw switch code (0..15). A new position sets the
-  // number to position + 1. At power-up the number is only taken from the
-  // switch if the switch was turned since it was last applied, so a number
-  // given from the bridge stays until someone turns the switch.
-  void onDial(std::uint8_t position, std::uint32_t nowMs);
-  // Settled switch position, or ReceiverSettings::kNoDialPosition.
-  std::uint8_t dialPosition() const { return dialStable_; }
+  // Action a release would trigger after holding for heldMs.
+  HoldAction holdAction(std::uint32_t heldMs) const;
   // Call every loop: advances pairing.
   void poll(std::uint32_t nowMs);
   void startPairing(std::uint32_t nowMs);
@@ -147,7 +142,7 @@ class ReceiverController {
   void handleCommand(const CommandFrame& cmd, std::uint32_t nowMs);
   bool usingPack() const;
   void onShortPress(std::uint32_t nowMs);
-  void onLongPress(std::uint32_t nowMs);
+  void onRelease(HoldAction action, std::uint32_t nowMs);
 
   ReceiverSettings settings_;
   MacAddress mac_;
@@ -167,14 +162,8 @@ class ReceiverController {
   ReceiverId candidate_ = 1;
   std::uint32_t lastInteractionMs_ = 0;
 
-  std::uint8_t dialRaw_ = ReceiverSettings::kNoDialPosition;
-  std::uint8_t dialStable_ = ReceiverSettings::kNoDialPosition;
-  std::uint32_t dialSinceMs_ = 0;
-
   bool pressed_ = false;
   std::uint32_t pressStartMs_ = 0;
-  bool longFired_ = false;
-  bool pairFired_ = false;
 
   PairingClient pairing_;
   std::uint8_t pairedChannel_ = 0;

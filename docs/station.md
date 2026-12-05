@@ -35,8 +35,8 @@ eingestellt hat. Solche Stationen bilden einen Verbund:
   *Bank* oder in der Weboberfläche lässt sich die Bank fest einstellen.
   Eine automatische Bank bleibt, auch wenn die andere Station mal weg ist,
   damit sich während einer Sendung keine Nummer ändert.
-- Der Drehschalter am Empfänger bleibt bei 1 bis 16. Ein Empfänger an der
-  zweiten Station mit Stellung 3 zeigt **19** an. Display und Startseite der
+- Die Nummer am Empfänger bleibt bei 1 bis 16. Ein Empfänger an der
+  zweiten Station mit Nummer 3 zeigt **19** an. Display und Startseite der
   Station zeigen ebenfalls 17–32.
 - Eingänge folgen der Bank: Platz 3 der zweiten Station hört standardmäßig
   auf Eingang 19. Selbst geänderte Zuordnungen bleiben, wie sie sind.
@@ -60,8 +60,8 @@ Version 3).
 1. An der Station im Menü *Pairing starten* wählen (oder
    Weboberfläche → *Pairing starten*, Konsole `pair`). Die Station ist 60 s
    koppelbar, das Display zählt herunter, der Leuchtring blinkt schnell.
-2. Am Empfänger den **Knopf 5 s halten** (nach 1,5 s erscheint kurz die
-   Nummernwahl, einfach weiter halten). Der Empfänger zeigt „PAIRING, Suche
+2. Am Empfänger den **Knopf 5 s halten**, bis das Display „PAIRING“ zeigt
+   (vorher zeigt es NUMMER), dann loslassen. Der Empfänger zeigt „PAIRING, Suche
    Station“, hinten blinkt die LED weiß.
 3. Er hört alle Kanäle ab (gut 3 s), nimmt die Station mit dem stärksten
    Signal und fragt dort an. Die Station bestätigt, der Empfänger blinkt
@@ -72,7 +72,7 @@ Version 3).
 Kurzer Druck am Empfänger bricht die Suche ab. Findet er 60 s lang keine
 Station, zeigt er „KEINE STATION“ und bleibt bei seiner bisherigen Station.
 
-Die Kameranummer kommt weiter vom Drehschalter; Pairing ändert nur, zu
+Die Kameranummer bleibt, wie sie ist (Taster oder Weboberfläche); Pairing ändert nur, zu
 welcher Station ein Empfänger gehört.
 
 **Sicherheit:** Während das Fenster offen ist, sendet die Station ihren

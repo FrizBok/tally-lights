@@ -7,13 +7,11 @@
 //   D3        4     push button to GND (internal pull-up)
 //   D4        5     OLED SDA
 //   D5        6     OLED SCL
-//   D6        43    number dial bit 1 (16-position hex switch, real code,
-//   D7        44    number dial bit 2   common pin to GND, internal pull-ups;
-//   D9        8     number dial bit 4   a closed contact reads LOW)
-//   D10       9     number dial bit 8
+//   D6, D7, D9, D10 free
 //   D8        7     variant B only: USB-C input voltage via 2 x 100 kOhm divider
 //                   (D0 then measures the supercap instead of the cell)
-//   5V / GND        LED power from the 5 V boost output of the battery module
+//   5V / GND        5 V boost output of the battery module (variant A; the
+//                   slide switch on the board sits between charger and boost)
 //
 // The OLED is mounted upside down (pins at the bottom), so the picture is
 // rotated by 180 degrees in main.cpp. Build guide: docs/bauanleitung-empfaenger.md
@@ -29,7 +27,6 @@ constexpr int kButton = 4;
 constexpr int kSda = 5;
 constexpr int kScl = 6;
 constexpr int kUsbSenseAdc = 7;  // variant B
-constexpr int kDialBits[4] = {43, 44, 8, 9};  // bit 1, 2, 4, 8 of the hex switch
 }  // namespace pins
 
 namespace hw {

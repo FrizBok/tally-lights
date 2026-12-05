@@ -49,11 +49,11 @@ bitte mit Datum, Firmware-Version und Gerätemodell hier eintragen.
 - [ ] Blau-Blinken spätestens 2 s nach Abschalten der Bridge
 - [ ] Spannungsteiler: angezeigte Akkuspannung ±50 mV gegen Multimeter
 - [ ] USB-Erkennung über „Zelle voll“ ist zu ungenau? Dann eigenen Sense-Pin vorsehen
-- [ ] Taster: Helligkeit, Nummernwahl und Pairing (5 s) funktionieren mit Handschuhen
+- [ ] Taster in der Rückwand: Helligkeit, Nummernwahl (1,5 s) und Pairing (5 s) funktionieren mit Handschuhen; Display und Rück-LED zeigen beim Halten jeweils, was beim Loslassen passiert
+- [ ] Variante A: Schiebeschalter rastet sauber, Knopf schleift nicht am Schlitz, Schalter bleibt beim Schalten in der Halterung; aus = alles dunkel, Akku lädt trotzdem
 - [ ] Display bei Sonnenlicht ablesbar
-- [ ] Drehschalter: alle 16 Stellungen ergeben Nummer 1 bis 16 (`info`), beim Drehen keine Zwischennummern an der Bridge
-- [ ] Drehschalter gegen Weboberfläche: „Ersetzt Nr. X“ bleibt nach Neustart, Drehen übernimmt wieder die Schalternummer
-- [ ] D6/D7 (GPIO 43/44) als Eingänge: serielle Konsole über USB bleibt nutzbar
+- [ ] Nummernwahl per Taster: Nummer 1 bis 16 wählbar, bleibt nach Neustart, Bridge zeigt sie sofort
+- [ ] Nummer aus der Weboberfläche („Ersetzt Nr. X“) bleibt nach Neustart
 - [ ] Tausch im Betrieb: Empfänger ausschalten, Ersatzgerät ohne Nummer einschalten, in der Weboberfläche „Ersetzt Nr. X“; Ersatzgerät zeigt innerhalb 1 s das richtige Tally
 - [ ] Nummer per Weboberfläche ändern kommt beim ersten Versuch an (Befehle sind unbestätigt, 3× gesendet)
 

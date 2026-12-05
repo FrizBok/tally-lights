@@ -3,7 +3,6 @@
 namespace tally {
 
 constexpr std::uint8_t ReceiverController::kBrightnessLevels[3];
-constexpr std::uint8_t ReceiverSettings::kNoDialPosition;
 
 std::uint8_t batteryPercentFromMillivolts(std::uint16_t mv) {
   struct Point {
@@ -106,43 +105,58 @@ void ReceiverController::onButton(bool pressed, std::uint32_t nowMs) {
   if (pressed && !pressed_) {
     pressed_ = true;
     pressStartMs_ = nowMs;
-    longFired_ = false;
-    pairFired_ = false;
-  } else if (pressed && pressed_ && !longFired_ && nowMs - pressStartMs_ >= kLongPressMs) {
-    longFired_ = true;
-    if (!pairing_.active()) onLongPress(nowMs);
-  } else if (pressed && pressed_ && !pairFired_ && nowMs - pressStartMs_ >= kPairHoldMs) {
-    pairFired_ = true;
-    selecting_ = false;  // the long press opened the number selection; drop it
-    startPairing(nowMs);
+    lastInteractionMs_ = nowMs;  // no selection timeout while held
   } else if (!pressed && pressed_) {
     pressed_ = false;
-    if (!longFired_ && nowMs - pressStartMs_ <= kShortPressMaxMs) {
-      if (pairing_.active()) {
-        pairing_.cancel();  // short press stops the search
+    const std::uint32_t held = nowMs - pressStartMs_;
+    if (pairing_.active()) {
+      // While searching, any release stops the search; a long hold starts over.
+      const HoldAction a = holdAction(held);
+      if (a == HoldAction::Pair) {
+        onRelease(a, nowMs);
       } else {
-        onShortPress(nowMs);
+        pairing_.cancel();
       }
+    } else if (held <= kShortPressMaxMs) {
+      onShortPress(nowMs);
+    } else {
+      onRelease(holdAction(held), nowMs);
     }
   }
-  if (selecting_ && nowMs - lastInteractionMs_ > kSelectTimeoutMs) selecting_ = false;
+  if (selecting_ && !pressed_ && nowMs - lastInteractionMs_ > kSelectTimeoutMs) selecting_ = false;
 }
 
-void ReceiverController::onDial(std::uint8_t position, std::uint32_t nowMs) {
-  if (!settings_.dialEnabled || position > 15) return;
-  if (position != dialRaw_) {
-    dialRaw_ = position;
-    dialSinceMs_ = nowMs;
-    return;
+HoldAction ReceiverController::holdAction(std::uint32_t heldMs) const {
+  if (heldMs >= kCancelHoldMs) return HoldAction::Cancel;
+  if (selecting_) return heldMs >= kLongPressMs ? HoldAction::Save : HoldAction::None;
+  if (heldMs >= kPairHoldMs) return HoldAction::Pair;
+  if (heldMs >= kLongPressMs && !pairing_.active()) return HoldAction::Number;
+  return HoldAction::None;
+}
+
+void ReceiverController::onRelease(HoldAction action, std::uint32_t nowMs) {
+  lastInteractionMs_ = nowMs;
+  switch (action) {
+    case HoldAction::Number:
+      selecting_ = true;
+      candidate_ = isValidReceiverId(settings_.id) ? settings_.id : 1;
+      break;
+    case HoldAction::Save:
+      selecting_ = false;
+      if (settings_.id != candidate_) {
+        settings_.id = candidate_;
+        settingsChanged_ = true;
+        nextStatusMs_ = nowMs;
+      }
+      break;
+    case HoldAction::Pair:
+      selecting_ = false;
+      startPairing(nowMs);
+      break;
+    case HoldAction::None:
+    case HoldAction::Cancel:
+      break;
   }
-  if (position == dialStable_ || nowMs - dialSinceMs_ < kDialSettleMs) return;
-  dialStable_ = position;
-  if (settings_.dialPosition == position) return;  // not turned since last applied
-  settings_.dialPosition = position;
-  settings_.id = static_cast<ReceiverId>(position + 1);
-  selecting_ = false;
-  settingsChanged_ = true;
-  nextStatusMs_ = nowMs;  // tell the bridge right away
 }
 
 void ReceiverController::onShortPress(std::uint32_t nowMs) {
@@ -162,21 +176,6 @@ void ReceiverController::onShortPress(std::uint32_t nowMs) {
   }
   settings_.brightness = kBrightnessLevels[next];
   settingsChanged_ = true;
-}
-
-void ReceiverController::onLongPress(std::uint32_t nowMs) {
-  lastInteractionMs_ = nowMs;
-  if (!selecting_) {
-    selecting_ = true;
-    candidate_ = isValidReceiverId(settings_.id) ? settings_.id : 1;
-    return;
-  }
-  selecting_ = false;
-  if (settings_.id != candidate_) {
-    settings_.id = candidate_;
-    settingsChanged_ = true;
-    nextStatusMs_ = nowMs;
-  }
 }
 
 void ReceiverController::poll(std::uint32_t nowMs) { pairing_.poll(nowMs); }
@@ -220,6 +219,16 @@ IndicatorOutput ReceiverController::leds(std::uint32_t nowMs) const {
     out.front = color::kOff;
     out.back = (nowMs % 1000) < 500 ? color::kWhite : color::kOff;
   }
+  if (pressed_ && nowMs - pressStartMs_ > kShortPressMaxMs) {
+    // Holding the button: the back LED shows what a release would do.
+    switch (holdAction(nowMs - pressStartMs_)) {
+      case HoldAction::Number:
+      case HoldAction::Save: out.back = color::kWhite; break;
+      case HoldAction::Pair: out.back = color::kBlue; break;
+      case HoldAction::None:
+      case HoldAction::Cancel: out.back = color::kOff; break;
+    }
+  }
   if (usingPack() && !pack_.ledsAllowed()) out.front = out.back = color::kOff;
   return out;
 }
@@ -249,10 +258,6 @@ DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
   d.rssi = rssi_;
   d.brightness = settings_.brightness;
   d.powerMode = settings_.powerMode;
-  if (settings_.dialEnabled && dialStable_ <= 15) {
-    d.dialNumber = static_cast<ReceiverId>(dialStable_ + 1);
-    d.dialDiffers = !selecting_ && settings_.id != d.dialNumber;
-  }
   if (usingPack()) {
     d.onBuffer = pack_.onBuffer();
     d.ledsOff = !pack_.ledsAllowed();
@@ -261,6 +266,25 @@ DisplayModel ReceiverController::display(std::uint32_t nowMs) const {
     d.batteryPercent = pack_.packPercent(lastPowerMs_, settings_.packMinutes);
     d.packLow = d.batteryPercent != 255 && d.batteryPercent <= 20;
     d.usbPower = !d.onBuffer;
+  }
+  if (pressed_ && nowMs - pressStartMs_ > kShortPressMaxMs) {
+    const std::uint32_t held = nowMs - pressStartMs_;
+    d.holding = true;
+    d.hold = holdAction(held);
+    // Next step: the first later threshold whose action differs.
+    const std::uint32_t steps[] = {kLongPressMs, kPairHoldMs, kCancelHoldMs};
+    std::uint32_t from = kShortPressMaxMs;
+    for (std::uint32_t t : steps) {
+      if (t <= held) {
+        from = t;
+        continue;
+      }
+      const HoldAction next = holdAction(t);
+      if (next == d.hold) continue;
+      d.holdNext = next;
+      d.holdProgress = static_cast<std::uint8_t>((held - from) * 100u / (t - from));
+      break;
+    }
   }
   return d;
 }

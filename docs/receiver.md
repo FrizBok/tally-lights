@@ -16,18 +16,10 @@ ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
 | D3 | 4 | Taster gegen GND |
 | D4 | 5 | OLED SDA |
 | D5 | 6 | OLED SCL |
-| D6 | 43 | Drehschalter Bit 1 |
-| D7 | 44 | Drehschalter Bit 2 |
-| D9 | 8 | Drehschalter Bit 4 |
-| D10 | 9 | Drehschalter Bit 8 |
-| 5V | – | 5-V-Ausgang des Mini-Boosts hinter der TP4056-Ladeplatine (versorgt XIAO und LEDs) |
+| 5V | – | 5-V-Ausgang des Mini-Boosts hinter der TP4056-Ladeplatine (versorgt XIAO und LEDs); bei A schaltet der Schiebeschalter den Akku zum Boost |
 | GND | – | gemeinsame Masse |
 
-Der Drehschalter ist ein 16-stelliger Hex-Kodierschalter mit Real-Code
-(Stellungen 0 bis F, Ausgänge 1, 2, 4, 8 und ein gemeinsamer Anschluss C).
-C kommt an GND, die vier Ausgänge direkt an die Pins; die Pull-ups sind im
-ESP32 eingeschaltet. Stellung 0 ist Nummer 1, Stellung F ist Nummer 16. Am
-besten die Skala am Gehäuse gleich mit 1 bis 16 beschriften.
+D6, D7, D9 und D10 sind frei.
 
 Die Antenne kommt an die u.FL-Buchse des XIAO. Die Pinbelegung steht auch in
 `src/receiver/pins.h`; die Zahl der LEDs vorne (8) wird dort eingestellt. Das
@@ -48,31 +40,32 @@ Unten im Display stehen Akkustand und Empfangsstärke.
 
 ## Bedienung am Gerät
 
-- **Drehschalter:** stellt die Nummer 1 bis 16 ein. Die neue Nummer gilt
-  0,3 s nach dem Drehen und wird sofort an die Bridge gemeldet.
-- **Kurz drücken:** Helligkeit vorne wechseln (niedrig, mittel, hoch).
-- **1,5 s halten:** Nummer wählen. Die Nummer blinkt; kurz drücken zählt
-  hoch (nach 16 wieder 1), erneut 1,5 s halten speichert. Ohne Eingabe
-  bricht die Auswahl nach 10 s ab. Das braucht man nur noch ohne
-  Drehschalter.
+Es gibt nur einen Taster; er sitzt versenkt in der Rückwand. Er wirkt beim
+**Loslassen**, und wie lange man gehalten hat, entscheidet, was passiert.
+Ab 0,7 s zeigt das Display groß, was beim Loslassen passiert, darunter
+einen Balken bis zum nächsten Schritt; die LED hinten zeigt es in Farbe:
+
+| Halten | Display | LED hinten | beim Loslassen |
+| --- | --- | --- | --- |
+| kurz (unter 0,7 s) | – | – | Helligkeit vorne wechseln (niedrig, mittel, hoch) |
+| 0,7–1,5 s | NICHTS | aus | nichts |
+| ab 1,5 s | NUMMER | weiß | Nummernwahl |
+| ab 5 s | PAIRING | blau | Station suchen und koppeln |
+| ab 8 s | NICHTS | aus | nichts (zum Abbrechen einfach weiter halten) |
+
+- **Nummer wählen:** Die Nummer blinkt; kurz drücken zählt hoch (nach 16
+  wieder 1), 1,5 s halten speichert (Display „SPEICHERN“). Ohne Eingabe
+  bricht die Auswahl nach 10 s ab. Die neue Nummer wird sofort an die
+  Bridge gemeldet. Alternativ setzt man die Nummer in der Weboberfläche
+  (Spalte „Nr.“); es gilt immer die letzte Änderung, auch nach Aus- und
+  Einschalten.
 - **Kameras 17 bis 48:** Der Empfänger zählt immer 1 bis 16 an seiner
   Station. Ist er an eine zweite Station am selben Mischer gekoppelt (Bank 2),
-  zeigt er 16 mehr an: Schalterstellung 3 = Kamera 19.
-
-### Drehschalter und Nummer aus der Weboberfläche
-
-Es gilt immer die letzte Änderung:
-
-- Wird der Schalter gedreht, übernimmt der Empfänger dessen Nummer.
-- Wird die Nummer aus der Weboberfläche oder per Konsole geändert (z. B.
-  „Ersetzt Nr. X“ beim Tausch im Betrieb), bleibt diese Nummer, auch nach
-  Aus- und Einschalten, bis jemand den Schalter dreht. Das Display zeigt
-  dann rechts „Schalter auf N“, damit man den Unterschied sieht.
-- Wurde der Schalter im ausgeschalteten Zustand gedreht, gilt beim
-  Einschalten die Schalterstellung.
-
-Empfänger ohne Drehschalter: in der Konsole `dial off`. Sonst lesen die
-offenen Eingänge Stellung 0 und der Empfänger nimmt Nummer 1.
+  zeigt er 16 mehr an: Nummer 3 = Kamera 19.
+- **Ein/Aus:** bei A der Schiebeschalter an der rechten Seite, bei B der
+  Schalter am AA-Pack. Der Taster schaltet nicht aus.
+- Während der Station-Suche (Pairing) bricht jedes Loslassen die Suche ab,
+  außer nach 5 s (Suche neu starten).
 
 ## Funkkanal
 
@@ -99,7 +92,6 @@ key <32 hex>      Schlüssel von Hand (Bridge: `show` zeigt ihn)
 preview on|off    vorne auch Preview (grün) zeigen
 power battery|pack  Variante A (Akku) oder B (AA-Pack, siehe receiver-usb.md)
 packtime 300      Variante B: erwartete Pack-Laufzeit in Minuten
-dial on|off       Drehschalter benutzen (Standard on); `on` übernimmt sofort die Stellung
 ```
 
 Für den WLAN-Modus (siehe unten):
@@ -124,7 +116,7 @@ normales WLAN vom PC-Hub bekommen (Windows-Programm, eigener PR). Gedacht ist
 ein eigenes WLAN bzw. VLAN nur für Tallys und PC: 2,4 GHz, 20 MHz, Kanal fest,
 DTIM 1. Der PC hängt per Kabel in diesem Netz und hat dort eine feste Adresse.
 
-Einrichten per USB (Ein/Aus auf Aus, USB-C des XIAO am Laptop), in der
+Einrichten per USB (bei A den Schiebeschalter auf Aus, USB-C des XIAO am Laptop), in der
 Einrichtungsseite des Hubs oder in jeder seriellen Konsole:
 
 ```
@@ -196,8 +188,8 @@ Empfängerknopf 5 s). Den Funkkanal findet es selbst. Dann eine der drei Wege:
   zeigt sofort das Tally dieser Kamera. Ist das alte Gerät noch an, verliert
   es seine Nummer. Jede Nummer lässt sich außerdem direkt in der Spalte
   „Nr.“ ändern; doppelte Nummern werden rot markiert.
-- **Am Gerät:** Drehschalter auf die Nummer stellen (1 bis 16), oder
-  Taste 1,5 s halten, Nummer wählen, 1,5 s halten.
+- **Am Gerät:** Taste 1,5 s halten, Nummer wählen (1 bis 16), 1,5 s
+  halten.
 - **Bridge-Konsole:** `replace 4 <mac>`.
 
 Ein Ersatzgerät, das schon eine Nummer hat, zeigt einfach dieses Tally;

@@ -27,15 +27,42 @@ erzeugt.
 ![Tally A Explosion](img/tally-a-explosion.png)
 ![Tally A Schnitt](img/tally-a-schnitt.png)
 ![Tally A Schnitt XIAO](img/tally-a-schnitt-xiao.png)
+![Tally A rechte Seite: Ladebuchse mit Blitz, Schiebeschalter](img/tally-a-rechts.png)
+![Tally A linke Seite: XIAO-Buchse mit Code-Symbol](img/tally-a-links.png)
 
 Platz für jedes Modul: LiPo 68 × 36 × 11 hochkant mit 0,6 mm Luft rundum,
 Lochraster 70 × 30 in Führungsnuten 1,7 mm (1,7 tief), XIAO mit USB-C links,
 TP4056 mit USB-C rechts (beide Durchbrüche hochkant 10 × 4,4), Boost,
-OLED auf vier Stiften hinter dem Fenster 23 × 12, Drehschalter mit Achse in
-der Mulde Ø 13 und Tasche Ø 22 × 1,2 für den Skalenring, Rück-LED Ø 5,
-Schiebeschalter rechts, Lichtleiste auf der Trennwand 8 mm hinter dem
-Diffusor, FPC-Antenne in einer 0,3-mm-Mulde unter dem Deckel, 6×6-Taster in
-einer Fassung im Deckel, 1/4″-Gewinde im Boden.
+OLED auf vier Stiften hinter dem Fenster 23 × 12, Rück-LED Ø 5,
+Lichtleiste auf der Trennwand 8 mm hinter dem Diffusor, FPC-Antenne in einer
+0,3-mm-Mulde unter dem Deckel, 6×6-Taster auf der Platinen-Rückseite mit
+gedrucktem Knopf durch die Rückwand (Öffnung Ø 6,6, Knopf 0,5 mm versenkt,
+der Kragen innen hält ihn), 1/4″-Gewinde im Boden.
+
+### Ein/Aus: Schiebeschalter in einer gedruckten Halterung
+
+![Schnitt durch den Schiebeschalter](img/tally-a-schnitt-schalter.png)
+
+Der vorhandene Schiebeschalter (1P2T, 12,7 × 6,6 × 13,2 mm, Knopf 5 mm)
+passt nicht auf die Lochrasterplatte: Seine Lötfahnen sind flach
+(6,8 × 1,3 mm) und haben nicht das 2,54-mm-Raster. Er wird deshalb **nicht
+auf die Platine gelötet**, sondern sitzt rechts hinter der Platine in einer
+Halterung, die mit dem Gehäuse gedruckt wird:
+
+- Er liegt quer, der Knopf zeigt nach rechts durch einen Schlitz in der
+  Seitenwand (3,6 × 7,6 mm) und steht etwa 1,4 mm vor. Ein 1,5-mm-Rahmen an
+  der Seitenwand füllt den Abstand und führt den Knopf.
+- Zwei Leisten an der Rückwand halten ihn oben und unten; sie nehmen die
+  Schaltkraft auf. Nach vorne hält ihn die Hauptplatine, die direkt davor
+  in den Nuten steckt. Die Nut ist an der Stelle ausgespart.
+- Die geraden Lötfahnen zeigen nach innen zur Platine. Zwei rote Litzen
+  (je 40 mm, Schrumpfschlauch) gehen von der Mitte zur Ladeplatine OUT+ und
+  von einer äußeren Fahne zum Boost-Eingang.
+
+Warum so: kein Bohren und Feilen, der Schalter sitzt fest, ohne Kleber,
+und die Platine bleibt wie sie ist. Einsetzen: von vorne zwischen die
+Leisten legen, nach rechts schieben, bis der Knopf im Schlitz sitzt, dann
+die Platine einschieben.
 
 ### Verschluss: Empfehlung M2-Einschmelzmuttern + Schrauben
 
@@ -92,7 +119,7 @@ Verbinder unten hinten). Die Box sitzt mittig in 1 HE, Langlöcher 10 × 6,4 in
 | Tally-Gehäuse | PETG oder ASA, dunkel | Boden unten | keine | Lichtkammer innen weiß, falls Mehrfarbdruck; sonst weiß lackieren oder Alufolie |
 | Tally-Deckel | PETG/ASA | so wie exportiert (Oberseite unten) | keine | |
 | Diffusor | PETG transparent/natur, oder opales Acryl 2 mm | Sichtseite unten | keine | 2 Wände, 100 % Füllung; erst eine Probe |
-| Tasterknopf | PETG | Kragen unten | keine | |
+| Tasterknopf | PETG | Kragen unten | keine | Ø 8 × 3,9, Schaft Ø 6 |
 | Station Wanne | PETG/ASA | Boden unten | keine | Kopfsenkungen sind unten offen |
 | Station Haube | PETG/ASA | Oberseite unten | keine | |
 | Station Blende | PETG/ASA | stehend auf der Unterkante | keine | Brim 5 mm; Sichtseite wird glatt |
@@ -102,8 +129,7 @@ Verbinder unten hinten). Die Box sitzt mittig in 1 HE, Langlöcher 10 × 6,4 in
 Allgemein: 0,4-mm-Düse, 0,2 mm Schichthöhe, 3 Wände, 20–25 % Füllung,
 Rand um Einschmelzlöcher mindestens 3 Wände. Druckt ohne Stützen; die
 größten Überhänge (Dome unter dem Deckel, Zentrierrand) sind mit 40–45°
-angeschrägt. Der Kragen um die Drehschalter-Mulde steht 2,2 mm aus der
-Rückwand und hat unten einen kurzen Überhang, der ohne Stützen druckt.
+angeschrägt.
 
 ### Gewindeeinsätze und Schrauben
 
@@ -125,12 +151,11 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 
 | Maß | Parameter | Angenommen | Folge, wenn falsch |
 | --- | --- | --- | --- |
-| Tally: Höhe Drehschalter ERD216RSZ über Platine | `DIAL_BODY` | 6,8 mm | Kragen hinten wächst oder schrumpft automatisch |
 | Tally: Lochabstand OLED-Eckbohrungen | `OLED_HOLE_DX/DZ` | 23,5 × 23,8 | Stifte treffen nicht |
 | Tally: Lage Fenster auf dem OLED-Glas | `OLED_WIN_DZ` | 3,4 mm unter Modulmitte | Bild sitzt schief im Fenster |
 | Tally: Glasdicke OLED | `OLED_GLASS_T` | 1,8 | Abstand Stift-Schulter |
-| Tally: Schiebeschalter Körper / Hebelweg | `SW`, `SW_SLOT` | 3,6 × 8,6 × 4, Schlitz 2,2 × 5 | Tasche zu eng |
-| Tally: Bauhöhe 6×6-Taster | `BTN_H` | 4,3 | Knopf steht zu weit heraus |
+| Tally: Bauhöhe 6×6-Taster inkl. Stößel | `BTN_H` | 4,3 | Knopflänge wird daraus berechnet; falsch = Knopf drückt dauernd oder hat Spiel |
+| Tally: Schiebeschalter Körper (ohne Knopf), Knopf, Schiebeweg | `SW_BODY`, `SW_KNOB`, `SW_TRAVEL` | 8,2 × 6,6 × 12,7; Knopf 5 × 3 × 3; 4 mm | Schalter klemmt oder wackelt in der Halterung, Schlitz zu kurz |
 | Tally: LiPo | `BAT` | 68 × 11 × 36 | Schacht zu eng |
 | Station: Bohrbild Olimex (ab Rev. K) | `OLI_HOLES` | 3 mm vom Rand, 22 × 77 mm | Dome treffen nicht |
 | Station: Display-Modul, Dicke, Sichtfläche | `DISP_MOD`, `DISP_T`, `DISP_ACTIVE_DX/DZ` | 51,2 × 27,3, 3,4 | Führungen klemmen, Bild nicht mittig |
@@ -140,12 +165,18 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 
 ## Was sich gegenüber dem Entwurf geändert hat
 
-- **Tally, Kragen hinten:** Die Rückwand ist 2 mm dick, der Knopf 4 mm hoch.
-  Damit er versenkt bleibt, steht um die Mulde ein Kragen Ø 23 × 2,2 mm aus
-  der Rückwand (bei 6,8 mm Schalterhöhe). Der Skalenring liegt in dessen
-  Stirnseite.
-- **Tally, Ein/Aus-Schalter** sitzt etwas tiefer (Mitte 22 mm über dem
-  Boden statt 34), weil oben hinten rechts der Schraubdom des Deckels steht.
+- **Tally, Rückwand glatt:** Der Drehschalter für die Nummer ist entfallen
+  (Nummer nur noch per Taster oder Weboberfläche), damit auch Mulde, Kragen
+  und Skalentasche.
+- **Tally, Taster in der Rückwand:** Der Taster sitzt auf der Hauptplatine
+  (wo vorher der Drehschalter war), der Knopf geht durch die Rückwand. Die
+  Taster-Fassung im Deckel ist entfallen.
+- **Tally, Buchsen beschriftet:** Blitz neben der Ladebuchse, „</>“ neben
+  der XIAO-Buchse, 4 mm hoch, 0,5 mm vertieft, zum Ausmalen mit weißem
+  Lackstift. Abschaltbar mit `LABEL_CHG` und `LABEL_DATA`, Größe
+  `LABEL_H`, Tiefe `LABEL_D` in `tally-a.scad`.
+- **Tally, Schiebeschalter in einer gedruckten Halterung** an der rechten Seitenwand, mit Litzen statt auf der Platine
+  (siehe oben).
 - **Tally, Deckelschrauben M2** statt M2,5 (siehe oben).
 - **Station, Bedienplatine** steht 13,5 mm statt 16,5 mm hinter der Front,
   damit der 7-mm-Gewindehals des Drehgebers 2,5 mm vorne herausschaut und
