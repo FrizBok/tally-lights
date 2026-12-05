@@ -14,6 +14,8 @@ Stored load() {
     s.settings.networkId = p.getUShort("network", 1);
     s.settings.powerMode = static_cast<tally::PowerMode>(p.getUChar("power", 0));
     s.settings.packMinutes = p.getUShort("packmin", s.settings.packMinutes);
+    s.settings.dialEnabled = p.getBool("dial", true);
+    s.settings.dialPosition = p.getUChar("dialpos", tally::ReceiverSettings::kNoDialPosition);
     s.channel = p.getUChar("channel", 1);
     p.end();
   }
@@ -29,6 +31,8 @@ void save(const Stored& s) {
   p.putUShort("network", s.settings.networkId);
   p.putUChar("power", static_cast<std::uint8_t>(s.settings.powerMode));
   p.putUShort("packmin", s.settings.packMinutes);
+  p.putBool("dial", s.settings.dialEnabled);
+  p.putUChar("dialpos", s.settings.dialPosition);
   p.putUChar("channel", s.channel);
   p.end();
 }

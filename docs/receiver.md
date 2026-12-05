@@ -14,8 +14,18 @@ ohne Akku, versorgt aus einem AA-Wechselpack über USB-C, steht in
 | D3 | 4 | Taster gegen GND |
 | D4 | 5 | OLED SDA |
 | D5 | 6 | OLED SCL |
+| D6 | 43 | Drehschalter Bit 1 |
+| D7 | 44 | Drehschalter Bit 2 |
+| D9 | 8 | Drehschalter Bit 4 |
+| D10 | 9 | Drehschalter Bit 8 |
 | 5V | – | 5-V-Ausgang des Lade-/Boostmoduls (versorgt XIAO und LEDs) |
 | GND | – | gemeinsame Masse |
+
+Der Drehschalter ist ein 16-stelliger Hex-Kodierschalter mit Real-Code
+(Stellungen 0 bis F, Ausgänge 1, 2, 4, 8 und ein gemeinsamer Anschluss C).
+C kommt an GND, die vier Ausgänge direkt an die Pins; die Pull-ups sind im
+ESP32 eingeschaltet. Stellung 0 ist Nummer 1, Stellung F ist Nummer 16. Am
+besten die Skala am Gehäuse gleich mit 1 bis 16 beschriften.
 
 Die Antenne kommt an die u.FL-Buchse des XIAO. Die Pinbelegung steht auch in
 `src/receiver/pins.h`; Ringgröße (12 oder 16 LEDs) wird dort eingestellt.
@@ -35,10 +45,28 @@ Unten im Display stehen Akkustand und Empfangsstärke.
 
 ## Bedienung am Gerät
 
+- **Drehschalter:** stellt die Nummer 1 bis 16 ein. Die neue Nummer gilt
+  0,3 s nach dem Drehen und wird sofort an die Bridge gemeldet.
 - **Kurz drücken:** Helligkeit vorne wechseln (niedrig, mittel, hoch).
 - **1,5 s halten:** Nummer wählen. Die Nummer blinkt; kurz drücken zählt
   hoch (nach 40 wieder 1), erneut 1,5 s halten speichert. Ohne Eingabe
-  bricht die Auswahl nach 10 s ab.
+  bricht die Auswahl nach 10 s ab. Das braucht man nur noch für die
+  Nummern 17 bis 40 oder ohne Drehschalter.
+
+### Drehschalter und Nummer aus der Weboberfläche
+
+Es gilt immer die letzte Änderung:
+
+- Wird der Schalter gedreht, übernimmt der Empfänger dessen Nummer.
+- Wird die Nummer aus der Weboberfläche oder per Konsole geändert (z. B.
+  „Ersetzt Nr. X“ beim Tausch im Betrieb), bleibt diese Nummer, auch nach
+  Aus- und Einschalten, bis jemand den Schalter dreht. Das Display zeigt
+  dann rechts „Schalter auf N“, damit man den Unterschied sieht.
+- Wurde der Schalter im ausgeschalteten Zustand gedreht, gilt beim
+  Einschalten die Schalterstellung.
+
+Empfänger ohne Drehschalter: in der Konsole `dial off`. Sonst lesen die
+offenen Eingänge Stellung 0 und der Empfänger nimmt Nummer 1.
 
 ## Funkkanal
 
@@ -56,6 +84,7 @@ network 1         Netz-ID, muss zur Bridge passen
 preview on|off    vorne auch Preview (grün) zeigen
 power battery|pack  Variante A (Akku) oder B (AA-Pack, siehe receiver-usb.md)
 packtime 300      Variante B: erwartete Pack-Laufzeit in Minuten
+dial on|off       Drehschalter benutzen (Standard on); `on` übernimmt sofort die Stellung
 ```
 
 ## Von der Bridge aus
@@ -88,7 +117,8 @@ Es findet den Funkkanal selbst. Dann eine der drei Wege:
   zeigt sofort das Tally dieser Kamera. Ist das alte Gerät noch an, verliert
   es seine Nummer. Jede Nummer lässt sich außerdem direkt in der Spalte
   „Nr.“ ändern; doppelte Nummern werden rot markiert.
-- **Am Gerät:** Taste 1,5 s halten, Nummer wählen, 1,5 s halten.
+- **Am Gerät:** Drehschalter auf die Nummer stellen (1 bis 16), oder
+  Taste 1,5 s halten, Nummer wählen, 1,5 s halten.
 - **Bridge-Konsole:** `replace 4 <mac>`.
 
 Ein Ersatzgerät, das schon eine Nummer hat, zeigt einfach dieses Tally;

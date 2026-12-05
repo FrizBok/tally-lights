@@ -39,7 +39,8 @@ Nach **Speichern** zeigt die Kopfzeile grün „connected“.
 
 1. Empfänger nach [docs/receiver.md](receiver.md) verdrahten.
 2. `pio run -e receiver -t upload`
-3. Nummer vergeben: Taster 1,5 s halten, mit kurzen Drücken hochzählen,
+3. Nummer vergeben: Drehschalter auf die Kameranummer stellen (1 bis 16).
+   Für 17 bis 40: Taster 1,5 s halten, mit kurzen Drücken hochzählen,
    wieder 1,5 s halten. Alternativ in der Empfänger-Konsole `id 3`.
 4. Der Empfänger sucht den Funkkanal selbst und erscheint nach wenigen
    Sekunden in der Weboberfläche unter **Empfänger**.

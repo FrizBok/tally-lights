@@ -21,6 +21,10 @@ struct ReceiverSettings {
   std::uint16_t networkId = 1;
   PowerMode powerMode = PowerMode::Battery;
   std::uint16_t packMinutes = 300;  // expected runtime of one AA pack
+  // 16-position hex rotary switch for the number (position 0..15 = number 1..16).
+  bool dialEnabled = true;
+  std::uint8_t dialPosition = kNoDialPosition;  // last position applied to `id`
+  static constexpr std::uint8_t kNoDialPosition = 0xFF;
 };
 
 // Li-ion cell voltage to charge percent (rough, at low load).
@@ -44,6 +48,10 @@ struct DisplayModel {
   std::uint16_t bufferSeconds = 0;   // until LEDs off, or until sleep once they are
   std::uint32_t packMinutesUsed = 0;
   bool packLow = false;              // 20 % or less of the expected runtime left
+  // Number dial: the number was changed from the bridge and no longer
+  // matches the switch; dialNumber is what the switch says.
+  bool dialDiffers = false;
+  ReceiverId dialNumber = kUnassignedReceiver;
 };
 
 class ReceiverController {
@@ -53,6 +61,9 @@ class ReceiverController {
   static constexpr std::uint32_t kSelectTimeoutMs = 10000;
   static constexpr std::uint32_t kStatusIntervalMs = 2000;
   static constexpr std::uint8_t kBrightnessLevels[3] = {32, 96, 255};
+  // A hex switch passes through other codes while it turns; a position
+  // counts once it has been read unchanged for this long.
+  static constexpr std::uint32_t kDialSettleMs = 300;
 
   ReceiverController(const ReceiverSettings& settings, const MacAddress& ownMac);
 
@@ -60,6 +71,13 @@ class ReceiverController {
                     std::uint32_t nowMs);
   // Call every loop with the debounced button state.
   void onButton(bool pressed, std::uint32_t nowMs);
+  // Call every loop with the raw switch code (0..15). A new position sets the
+  // number to position + 1. At power-up the number is only taken from the
+  // switch if the switch was turned since it was last applied, so a number
+  // given from the bridge stays until someone turns the switch.
+  void onDial(std::uint8_t position, std::uint32_t nowMs);
+  // Settled switch position, or ReceiverSettings::kNoDialPosition.
+  std::uint8_t dialPosition() const { return dialStable_; }
   void setBattery(std::uint16_t millivolts, bool usbPower);
   // Variant B: measured USB input and supercap voltage.
   void setPackPower(std::uint16_t usbMv, std::uint16_t capMv, std::uint32_t nowMs);
@@ -111,6 +129,10 @@ class ReceiverController {
   bool selecting_ = false;
   ReceiverId candidate_ = 1;
   std::uint32_t lastInteractionMs_ = 0;
+
+  std::uint8_t dialRaw_ = ReceiverSettings::kNoDialPosition;
+  std::uint8_t dialStable_ = ReceiverSettings::kNoDialPosition;
+  std::uint32_t dialSinceMs_ = 0;
 
   bool pressed_ = false;
   std::uint32_t pressStartMs_ = 0;
