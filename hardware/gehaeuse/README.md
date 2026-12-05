@@ -35,8 +35,32 @@ OLED auf vier Stiften hinter dem Fenster 23 × 12, Rück-LED Ø 5,
 Lichtleiste auf der Trennwand 8 mm hinter dem Diffusor, FPC-Antenne in einer
 0,3-mm-Mulde unter dem Deckel, 6×6-Taster auf der Platinen-Rückseite mit
 gedrucktem Knopf durch die Rückwand (Öffnung Ø 6,6, Knopf 0,5 mm versenkt,
-der Kragen innen hält ihn), 1/4″-Gewinde im Boden. Kein Schiebeschalter:
-Ein/Aus macht der Taster.
+der Kragen innen hält ihn), 1/4″-Gewinde im Boden.
+
+### Ein/Aus: Schiebeschalter in einer gedruckten Halterung
+
+![Schnitt durch den Schiebeschalter](img/tally-a-schnitt-schalter.png)
+
+Der vorhandene Schiebeschalter (1P2T, 12,7 × 6,6 × 13,2 mm, Knopf 5 mm)
+passt nicht auf die Lochrasterplatte: Seine Lötfahnen sind flach
+(6,8 × 1,3 mm) und haben nicht das 2,54-mm-Raster. Er wird deshalb **nicht
+auf die Platine gelötet**, sondern sitzt rechts hinter der Platine in einer
+Halterung, die mit dem Gehäuse gedruckt wird:
+
+- Er liegt quer, der Knopf zeigt nach rechts durch einen Schlitz in der
+  Seitenwand (3,6 × 7,6 mm) und steht etwa 1,4 mm vor. Ein 1,5-mm-Rahmen an
+  der Seitenwand füllt den Abstand und führt den Knopf.
+- Zwei Leisten an der Rückwand halten ihn oben und unten; sie nehmen die
+  Schaltkraft auf. Nach vorne hält ihn die Hauptplatine, die direkt davor
+  in den Nuten steckt. Die Nut ist an der Stelle ausgespart.
+- Die geraden Lötfahnen zeigen nach innen zur Platine. Zwei rote Litzen
+  (je 40 mm, Schrumpfschlauch) gehen von der Mitte zur Ladeplatine OUT+ und
+  von einer äußeren Fahne zum Boost-Eingang.
+
+Warum so: kein Bohren und Feilen, der Schalter sitzt fest, ohne Kleber,
+und die Platine bleibt wie sie ist. Einsetzen: von vorne zwischen die
+Leisten legen, nach rechts schieben, bis der Knopf im Schlitz sitzt, dann
+die Platine einschieben.
 
 ### Verschluss: Empfehlung M2-Einschmelzmuttern + Schrauben
 
@@ -129,6 +153,7 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
 | Tally: Lage Fenster auf dem OLED-Glas | `OLED_WIN_DZ` | 3,4 mm unter Modulmitte | Bild sitzt schief im Fenster |
 | Tally: Glasdicke OLED | `OLED_GLASS_T` | 1,8 | Abstand Stift-Schulter |
 | Tally: Bauhöhe 6×6-Taster inkl. Stößel | `BTN_H` | 4,3 | Knopflänge wird daraus berechnet; falsch = Knopf drückt dauernd oder hat Spiel |
+| Tally: Schiebeschalter Körper (ohne Knopf), Knopf, Schiebeweg | `SW_BODY`, `SW_KNOB`, `SW_TRAVEL` | 8,2 × 6,6 × 12,7; Knopf 5 × 3 × 3; 4 mm | Schalter klemmt oder wackelt in der Halterung, Schlitz zu kurz |
 | Tally: LiPo | `BAT` | 68 × 11 × 36 | Schacht zu eng |
 | Station: Bohrbild Olimex (ab Rev. K) | `OLI_HOLES` | 3 mm vom Rand, 22 × 77 mm | Dome treffen nicht |
 | Station: Display-Modul, Dicke, Sichtfläche | `DISP_MOD`, `DISP_T`, `DISP_ACTIVE_DX/DZ` | 51,2 × 27,3, 3,4 | Führungen klemmen, Bild nicht mittig |
@@ -142,9 +167,10 @@ Einbau der Elektronik, beim Tally nie mit Akku im Gehäuse.
   (Nummer nur noch per Taster oder Weboberfläche), damit auch Mulde, Kragen
   und Skalentasche.
 - **Tally, Taster in der Rückwand:** Der Taster sitzt auf der Hauptplatine
-  (wo vorher der Drehschalter war), der Knopf geht durch die Rückwand. Der
-  Schiebeschalter und die Taster-Fassung im Deckel sind entfallen; Ein/Aus,
-  Nummer und Pairing laufen über den einen Taster.
+  (wo vorher der Drehschalter war), der Knopf geht durch die Rückwand. Die
+  Taster-Fassung im Deckel ist entfallen.
+- **Tally, Schiebeschalter in einer gedruckten Halterung** an der rechten Seitenwand, mit Litzen statt auf der Platine
+  (siehe oben).
 - **Tally, Deckelschrauben M2** statt M2,5 (siehe oben).
 - **Station, Bedienplatine** steht 13,5 mm statt 16,5 mm hinter der Front,
   damit der 7-mm-Gewindehals des Drehgebers 2,5 mm vorne herausschaut und

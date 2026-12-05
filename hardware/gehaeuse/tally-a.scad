@@ -71,6 +71,19 @@ KNOB_Y0 = PCB_Y + PCB[1] + BTN_H + 0.2;  // Knopfunterseite, 0,2 mm über dem St
 KNOB_BASE = [8, D - WALL - 0.2 - KNOB_Y0];  // Kragen innen (Ø, Höhe)
 KNOB_L = D - 0.5 - KNOB_Y0;                // Gesamtlänge, endet 0,5 mm unter der Wand
 
+// Ein/Aus: Schiebeschalter 1P2T des Nutzers (12,7 x 6,6, Schiebeknopf 5 mm,
+// Lötfahnen 6,8 mm) liegt hinter der Platine an der rechten Wand, Knopf
+// durch einen Schlitz in der Seitenwand. Mit Litzen verdrahtet, nicht auf
+// der Platine (Fahnen passen nicht ins Lochraster).
+SW_BODY = [8.2, 6.6, 12.7];  // X (Höhe ohne Knopf), Y, Z  MESSEN
+SW_PINS = 6.8;               // Lötfahnen
+SW_KNOB = [5, 3.0, 3.0];     // Knopf: Länge, Breite Y, Breite Z  MESSEN
+SW_TRAVEL = 4;               // Schiebeweg (Z)  MESSEN
+SW_GAP = 1.6;                // Abstand Gehäuse -> Wand innen, Knopf steht so 1,4 mm vor
+SW_C = [D - WALL - 0.1 - SW_BODY[1]/2, 15];  // Mitte Y, Z
+SW_X1 = W - WALL - SW_GAP;   // Schalterfront (Knopfseite)
+SW_X0 = SW_X1 - SW_BODY[0];
+
 // ---------- Diffusor ----------
 WIN_W = 62;                // Lichtfenster
 WIN_Z0 = 27;               // Unterkante Fenster
@@ -136,6 +149,15 @@ module body_solid() {
     rail_y0 = PCB_Y - (SLOT_W - PCB[1])/2 - 0.9;   // vordere Wange nur 0,9 (Ladeplatine davor)
     translate([WALL - e, rail_y0, FLOOR - e]) cube([PCB_X - SLOT_GAP + 2.1 - WALL + e, SLOT_W + 2.1, H - FLOOR + e]);
     translate([W - PCB_X - 1.7, rail_y0, FLOOR - e]) cube([PCB_X + 1.7 - WALL + e, SLOT_W + 2.1, H - FLOOR + e]);
+    // Schiebeschalter: Leisten oben und unten an der Rückwand, Distanzrahmen an der Seitenwand
+    for (dz = [-1, 1])
+        translate([SW_X0 + 1, SW_C[0] - SW_BODY[1]/2 + 0.6, SW_C[1] + dz*(SW_BODY[2]/2 + 0.15) + (dz < 0 ? -1.2 : 0)])
+            cube([W - WALL - (SW_X0 + 1) + e, D - WALL - (SW_C[0] - SW_BODY[1]/2 + 0.6) + e, 1.2]);
+    translate([SW_X1 + 0.1, SW_C[0] - SW_BODY[1]/2, SW_C[1] - SW_BODY[2]/2]) difference() {
+        cube([SW_GAP - 0.1 + e, SW_BODY[1], SW_BODY[2]]);
+        translate([-1, SW_BODY[1]/2 - SW_KNOB[1]/2 - 0.3, SW_BODY[2]/2 - (SW_KNOB[2] + SW_TRAVEL)/2 - 0.3])
+            cube([SW_GAP + 2, SW_KNOB[1] + 0.6, SW_KNOB[2] + SW_TRAVEL + 0.6]);
+    }
     // Führung für die Diffusor-Flügel
     // (bis an die Seitenwand, damit sie auch ohne Schraubdome halten)
     for (x = [[WALL - e, (W - WIN_W)/2 + 0.8], [(W + WIN_W)/2 - 0.8, W - WALL + e]])
@@ -165,6 +187,10 @@ module body() {
         // USB-C links (XIAO) und rechts (Laden), hochkant
         translate([-e, XIAO_USB_Y, XIAO_CZ]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 0.5);
         translate([W - WALL - 1, CHG_USB_Y, CHG_USB_Z]) rrect_x(USB_HOLE[1], USB_HOLE[0], 1.4, WALL + 2);
+        // Schiebeschalter: Platz in der Innenleiste, Schlitz für den Knopf
+        translate([SW_X0 - 0.2, SW_C[0] - SW_BODY[1]/2 - 0.15, SW_C[1] - SW_BODY[2]/2 - 0.15])
+            cube([SW_BODY[0] + 0.3, SW_BODY[1] + 0.3, SW_BODY[2] + 0.3]);
+        translate([W - WALL - 1, SW_C[0], SW_C[1]]) rrect_x(SW_KNOB[1] + 0.6, SW_KNOB[2] + SW_TRAVEL + 0.6, 0.6, WALL + 2);
         // Taster-Öffnung in der Rückwand, außen leicht angefast
         translate([BTN_C[0], D - WALL - 1, BTN_C[1]]) rotate([-90, 0, 0]) cylinder(d = BTN_HOLE, h = WALL + 2, $fn = 48);
         translate([BTN_C[0], D - 0.6, BTN_C[1]]) rotate([-90, 0, 0]) cylinder(d1 = BTN_HOLE, d2 = BTN_HOLE + 1.4, h = 0.6 + e, $fn = 48);
@@ -254,8 +280,11 @@ module modules(sel = -1, lid_dz = 0) {
     if (sel < 0 || sel == 11) color("#c8a24a") translate([TRIPOD_C[0], TRIPOD_C[1], 0.3]) cylinder(d = 8.7, h = 6.4);
     if (sel < 0 || sel == 12) translate([0, 0, lid_dz]) color("#d9a441") translate([ANT_X, ANT_Y, H - ANT[1] - 0.05]) cube([ANT[0], ANT[2], ANT[1]]);
     if (sel < 0 || sel == 13) color("#222") knob_in_place();
+    if (sel < 0 || sel == 14) color("#c8ccd2") translate([SW_X0, SW_C[0] - SW_BODY[1]/2, SW_C[1] - SW_BODY[2]/2]) cube(SW_BODY);
+    if (sel < 0 || sel == 15) color("#222") translate([SW_X1, SW_C[0] - SW_KNOB[1]/2, SW_C[1] - SW_KNOB[2]/2 + SW_TRAVEL/2]) cube(SW_KNOB);
+    if (sel < 0 || sel == 16) color("#b0b0b0") translate([SW_X0 - SW_PINS, SW_C[0] - 0.4, SW_C[1] - 5]) cube([SW_PINS, 0.8, 10]);
 }
-N_MODULES = 14;
+N_MODULES = 17;
 
 // ---------- Ausgabe ----------
 if (PART == "body") body();

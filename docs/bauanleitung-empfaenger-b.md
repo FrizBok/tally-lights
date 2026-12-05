@@ -180,10 +180,8 @@ Zum Flashen über das XIAO-USB den Jumper J1 ziehen, sonst arbeiten zwei
 5. Tasterknopf von innen in die Rückwand stecken, Platine in die Nuten
    schieben, Antenne unter den Deckel, Deckel zu.
 
-**Ein/Aus bei B:** Der Taster (3 s halten) schickt auch B in den Tiefschlaf,
-aber B hat keine LED-Abschaltung: Die WS2812B ziehen dabei weiter etwa
-5 mA aus dem Pack. Zum Ausschalten über längere Zeit den Schalter am Pack
-benutzen.
+**Ein/Aus bei B:** B selbst hat keinen Schalter; ein- und ausgeschaltet
+wird mit dem Schiebeschalter am Pack.
 
 ## Das AA-Pack (66 × 36 × 24 mm)
 

@@ -40,7 +40,7 @@ PARTS = {
 PLATES = {   # 3MF-Druckplatte (passt auf 180 x 180); Stationsteile einzeln drucken
     "tally-a": ["tally-a-gehaeuse", "tally-a-deckel", "tally-a-tasterknopf"],
 }
-N_MODULES = {"tally-a.scad": 14, "station.scad": 14}
+N_MODULES = {"tally-a.scad": 17, "station.scad": 14}
 # erwartete Berührungen (Modul sitzt auf Stiften / im Einsatz)
 EXPECTED = {("tally-a.scad", 7): "OLED auf den Stiften", ("tally-a.scad", 11): "1/4\"-Einsatz im Loch"}
 
@@ -132,6 +132,12 @@ SECTIONS = [  # Datei, Schnitt-X, Teile/Module mit Farbe und Beschriftung
             (6, "#3a7a50", "Boost"), (7, "#2a4fa8", "OLED"), (9, "#e0262f", "Lichtleiste"),
             (12, "#d9a441", "Antenne"), (11, "#c8a24a", "1/4\"-Einsatz"), (10, "#8e44ad", "Taster"),
             (13, "#dddddd", "Knopf")]]]),
+    ("tally-a.scad", "tally-a-schnitt-schalter.png", 68, "Tally A: Schnitt durch den Ein/Aus-Schalter (X = 68)", [
+        ('PART="body"', "#3b3f45", "Gehäuse"), ('PART="lid_in_place"', "#5a606a", "Deckel"),
+        ('PART="diffusor_in_place"', "#f0c8c8", "Diffusor"),
+        *[(f'PART="mod"; MOD={i}', c, n) for i, c, n in [
+            (0, "#2b2e33", "LiPo"), (1, "#1f7a3e", "Lochraster"), (4, "#2850a0", "Ladeplatine"),
+            (6, "#3a7a50", "Boost"), (14, "#c8ccd2", "Schiebeschalter"), (15, "#222222", "Schiebeknopf")]]]),
     ("tally-a.scad", "tally-a-schnitt-xiao.png", 16.4, "Tally A: Schnitt durch XIAO und USB-C links (X = 16,4)", [
         ('PART="body"', "#3b3f45", "Gehäuse"), ('PART="lid_in_place"', "#5a606a", "Deckel"),
         ('PART="diffusor_in_place"', "#f0c8c8", "Diffusor"),
