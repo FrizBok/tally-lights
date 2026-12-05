@@ -93,10 +93,10 @@ oben nach unten.
 | Lötpunkte Regler VIN / GND / OUT | vorne | Spalte 13, 14, 15, Reihe 9 |
 | J1 (3,3 V vom Regler zum XIAO) | vorne | Spalte 16–17, Reihe 9 |
 | LM66100 „USB“ auf Adapter | vorne | Spalte 19–21, Reihe 2 und 5 |
-| LM66100 „Puffer“ auf Adapter | vorne | Spalte 19–21, Reihe 6 und 9 |
+| LM66100 „Puffer“ auf Adapter | vorne | Spalte 18–20, Reihe 6 und 9 |
 | R5, R6 100 kΩ, stehend | vorne | Spalte 22 und 23, Reihe 1–4 |
 | Lötpunkte USB-C VBUS / GND | vorne | Spalte 24, Reihe 1 und 2 |
-| Drehschalter, Achse nach hinten | hinten | Spalte 22–24, Reihe 6 und 8 (Mitte Spalte 23, Reihe 7) |
+| Drehschalter, Achse nach hinten | hinten | Spalte 21–23, Reihe 6 und 8 (Achse Spalte 22, Reihe 7) |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 18, 19, 20, Reihe 1 |
 
 ### Verbindungen auf der Platine (Drahtbrücken, Rückseite)
@@ -178,7 +178,8 @@ Zum Flashen über das XIAO-USB den Jumper J1 ziehen, sonst arbeiten zwei
 2. Kondensatoren unten vorne einkleben, Regler flach auf den Boden vor der
    Platine (Schaumklebeband).
 3. USB-C-Breakout in die Tasche rechts kleben, Buchse bündig zur Wand.
-4. Diffusor, Lichtleiste, OLED, Rück-LED wie bei A.
+4. Diffusor, Lichtleiste, OLED, Rück-LED, Skalenring und Knopf wie bei A.
+   Die Rück-LED sitzt bei B links neben der Skala.
 5. Platine in die Nuten schieben, Antenne und Taster im Deckel, Deckel
    zu.
 

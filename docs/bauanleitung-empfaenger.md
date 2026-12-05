@@ -106,10 +106,10 @@ Ladeplatine ein Stück über.
 | Lötpunkte Taster | vorne | Spalte 13, 14, Reihe 1 |
 | Elko 470 µF, liegend | vorne | Spalte 12–14, Reihe 3–5 |
 | 100 nF | vorne | Spalte 15, Reihe 3–5 |
-| Lötpunkt 5 V vom Boost | vorne | Spalte 17, Reihe 10 |
-| Ladeplatine auf Schaumklebeband | vorne | Spalte 16–24 und rechter Rand, Reihe 1–6 (bis an die Oberkante), USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
+| Lötpunkt 5 V vom Boost | vorne | Spalte 15, Reihe 10 |
+| Ladeplatine auf Schaumklebeband | vorne | Spalte 16–24 und rechter Rand, Reihe 1–5, steht 2 mm über die Oberkante (Platz bis zum Deckel), USB-C nach rechts bündig zum Rand, Lötpads (OUT+, B+, B−, OUT−) links |
 | Boost auf Schaumklebeband | vorne | Spalte 18–24 und rechter Rand, Reihe 7–10 (bis an die Unterkante), Eingang (+/−) links, Ausgang (+/−) rechts |
-| Drehschalter, Achse nach hinten | hinten | Spalte 13–16, Reihe 7–10 |
+| Drehschalter, Achse nach hinten | hinten | Spalte 14–17, Reihe 6–9 (Achse in der Mitte, Spalte 16) |
 | Lötpunkte Rück-LED 5V / DIN / GND | hinten | Spalte 19, 20, 21, Reihe 1 |
 
 Der Reihenabstand des XIAO (hier 6 Raster) und die Pinlage des Drehschalters
@@ -134,7 +134,7 @@ am echten Teil nachmessen und die Lage notfalls um ein Raster verschieben.
 | JST-Buchse + / − | Ladeplatine B+ / B− | rot / schwarz | 40 mm |
 | Ladeplatine OUT+ | Ein/Aus-Schalter Mitte | rot | 40 mm |
 | Ein/Aus-Schalter außen | Boost Eingang + | rot | 50 mm |
-| Boost Ausgang + | 5-V-Lötpunkt Spalte 17, Reihe 10 | rot | 30 mm |
+| Boost Ausgang + | 5-V-Lötpunkt Spalte 15, Reihe 10 | rot | 30 mm |
 | Ladeplatine OUT−, Boost Eingang − und Ausgang − | GND-Bahn | schwarz | 30 mm |
 | Lötpunkte Lichtleiste | Lichtleiste 5V / DIN / GND | rot / orange / schwarz | 70 mm |
 | Lötpunkte Rück-LED | Rück-LED 5V / DIN / GND | rot / grün / schwarz | 40 mm |
@@ -158,7 +158,7 @@ das ist vernachlässigbar.
 - **Akku:** das Kabel kommt oben links aus dem Akku, läuft über die
   Oberkante nach hinten zur JST-Buchse.
 - **Ein/Aus-Schalter:** sitzt rechts hinter der Platine. Die zwei Litzen vom
-  Ladeplatine (OUT+) und zum Boost (Eingang +) durch ein freies Loch in Spalte 17, Reihe 7 auf die Rückseite führen.
+  Ladeplatine (OUT+) und zum Boost (Eingang +) durch ein freies Loch in Spalte 15, Reihe 1 auf die Rückseite führen.
 - **OLED und Rück-LED:** auf der Rückseite, kurze Wege. Die OLED-Pins
   zeigen nach unten.
 - **Taster und Antenne:** im Deckel. Die Taster-Litzen so lang lassen, dass
@@ -219,8 +219,12 @@ das ist vernachlässigbar.
 2. Diffusor einkleben, Lichtleiste auf den Halter kleben, Halter einsetzen.
 3. OLED mit den Eckbohrungen auf die Stifte an der Rückwand setzen, Rück-LED
    hinter ihr Fenster kleben.
-4. Achse des Drehschalters so kürzen, dass sie in der Mulde endet. Platine
-   von oben in die Nuten schieben, die Achse fädelt dabei ins Loch.
+4. Achse des Drehschalters so kürzen, dass der Knopf bündig mit der
+   Rückwand abschließt. Platine von oben in die Nuten schieben, die Achse
+   fädelt dabei in die Mulde. Skalenring in die Tasche um die Mulde kleben,
+   Schalter auf Stellung 0 drehen (Display zeigt 1) und den Knopf mit dem
+   Zeiger auf „1“ aufdrücken. Druckdateien und Anleitung:
+   [hardware/drehschalter](../hardware/drehschalter/README.md).
 5. Ein/Aus-Schalter rechts einsetzen.
 6. Akku in den Schacht, Kabel über die Oberkante, einstecken.
 7. Antenne unter den Deckel kleben, u.FL am XIAO einklicken, Taster im
